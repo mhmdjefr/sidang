@@ -1,149 +1,143 @@
 :root {
-    --sidebar-w: 260px;
     --topbar-h: 64px;
 
-    --color-bg: #f4f6fb;
+    /* --- Warna Utama & Aksen --- */
+    --primary: #004684;
+    --color-color-primary: #004684;
+
+    --color-secondary: #E8F1FA;
+    --color-tertiary: #00A6A6;
+
+    /* --- Latar Belakang (Background) --- */
+    --color-bg: #F4F4F4;
     --color-surface: #ffffff;
-    --color-border: #e5e9f2;
+    --color-border: #E8F1FA;
+    --bg-input: #F8FAFC;
+    --bg-side: #001D38; /* bg-side */
 
-    --color-text: #1e2338;
+    /* --- Status / Alert --- */
+    --success: #059669;
+    --warning: #FFC107;
+    --danger: #DC3545;
 
-    --color-primary: #5b5fef;
+    /* --- Teks --- */
+    --color-text:: #000000;         /* Teks Normal */
+    --color-text-desc: #64748B;    /* Teks Deskripsi / Sub-teks */
 
-    --sidebar-bg: #161a30;
-    --sidebar-bg-elevated: #1f2444;
-    --sidebar-text: #aeb2d4;
-    --sidebar-accent: #7b7fff;
+    
+     
+
+    
 
     --radius-sm: 8px;
 
     --shadow-sm: 0 1px 2px rgba(16, 20, 40, 0.06);
 }
 
+
 * { box-sizing: border-box; }
 
 body {
     background: var(--color-bg);
     color: var(--color-text);
-    font-family: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
     -webkit-font-smoothing: antialiased;
 }
 
-.app-shell {
-    display: flex;
-    min-height: 100vh;
-}
-
-.sidebar {
-    width: var(--sidebar-w);
-    flex-shrink: 0;
-    background: linear-gradient(180deg, var(--sidebar-bg) 0%, #10132a 100%);
-    color: var(--sidebar-text);
-    display: flex;
-    flex-direction: column;
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    z-index: 1030;
-    transition: transform 0.25s ease;
-}
-
-.sidebar-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 1.25rem 1.5rem;
-    color: #fff;
-    text-decoration: none;
-    font-weight: 700;
-    font-size: 1.1rem;
-    letter-spacing: 0.2px;
-}
-
-.sidebar-brand .brand-mark {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, var(--sidebar-accent), var(--color-primary));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1rem;
-    box-shadow: var(--shadow-sm);
-}
-
-.sidebar-nav {
-    list-style: none;
-    margin: 0;
-    padding: 0.25rem 0.9rem;
-    flex: 1;
-}
-
-.sidebar-nav .nav-link {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.65rem 0.85rem;
-    border-radius: var(--radius-sm);
-    color: var(--sidebar-text);
-    text-decoration: none;
-    font-size: 0.92rem;
-    font-weight: 500;
-    margin-bottom: 2px;
-    transition: background 0.15s ease, color 0.15s ease;
-}
-
-.sidebar-nav .nav-link i {
-    width: 1.1rem;
-    text-align: center;
-    font-size: 1rem;
-    opacity: 0.85;
-}
-
-.sidebar-nav .nav-link:hover {
-    background: var(--sidebar-bg-elevated);
-    color: #fff;
-}
-
-.sidebar-nav .nav-link.active {
-    background: linear-gradient(135deg, var(--color-primary), #7274ef);
-    color: #fff;
-    box-shadow: var(--shadow-sm);
-}
-
-.topbar {
-    height: var(--topbar-h);
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 1.5rem;
-    position: sticky;
-    top: 0;
-    z-index: 1020;
-}
-
 .main {
-    margin-left: var(--sidebar-w);
-    flex: 1;
-    display: flex;
-    flex-direction: column;
     min-width: 0;
 }
 
-.content {
-    padding: 1.75rem;
-    flex: 1;
+/* warna menu sidebar lewat variabel list-group Bootstrap (teks putih, hover/aktif transparan) */
+.list-group.sb-list {
+    --bs-list-group-bg: transparent;
+    --bs-list-group-color: #fff;
+    --bs-list-group-border-width: 0;
+    --bs-list-group-border-radius: 0;
+    --bs-list-group-action-color: #fff;
+
+    /* hover: #E8F1FA opacity 20%, tanpa radius */
+    --bs-list-group-action-hover-bg: rgba(232, 241, 250, .2);
+    --bs-list-group-action-hover-color: #fff;
+
+    /* ditekan dan aktif: #004684 */
+    --bs-list-group-action-active-bg: #004684;
+    --bs-list-group-action-active-color: #fff;
+    --bs-list-group-active-bg: #004684;
+    --bs-list-group-active-color: #fff;
+    --bs-list-group-active-border-color: transparent;
+
+    gap: 2px;
 }
 
-@media (max-width: 991.98px) {
-    .sidebar {
-        transform: translateX(-100%);
+.list-group.sb-list .list-group-item {
+    border-radius: 0;
+}
+
+/* jarak antar menu anak */
+.list-group.sb-list .sb-group .collapse .list-group-item {
+    margin-top: 2px;
+}
+.list-group.sb-list .sb-group .collapse .list-group-item:last-child {
+    margin-bottom: 2px;
+}
+
+/* menu TANPA anak, dan menu ANAK: saat focus / ditekan / aktif jadi #004684, radius 8px */
+.list-group.sb-list .list-group-item-action:focus:not(.sb-toggle),
+.list-group.sb-list .list-group-item-action:active:not(.sb-toggle),
+.list-group.sb-list .list-group-item.active:not(.sb-toggle) {
+    background-color: #004684;
+    color: #fff;
+    border-radius: 8px;
+}
+
+/* menu INDUK: saat focus, induk beserta anak-anaknya berwarna #E8F1FA opacity 20% */
+.list-group.sb-list .sb-group:focus-within {
+    background-color: rgba(232, 241, 250, .2);
+}
+/* terpisah dari aturan di atas karena :has() belum dikenal browser lama */
+.list-group.sb-list .sb-group:has(.active) {
+    background-color: rgba(232, 241, 250, .2);
+}
+
+/* baris induk dibuat transparan agar tidak tertumpuk dua lapis warna dengan pembungkusnya */
+.list-group.sb-list .sb-toggle:focus,
+.list-group.sb-list .sb-toggle:active,
+.list-group.sb-list .sb-group:focus-within .sb-toggle:hover {
+    background-color: transparent;
+}
+
+/* panah grup menu: naik saat terbuka, turun saat tertutup */
+.sb-chevron {
+    transition: transform .2s ease;
+}
+
+.sb-toggle.collapsed .sb-chevron {
+    transform: rotate(180deg);
+}
+
+/* ---------- Custom Thin Scrollbar untuk Sidebar ---------- */
+.sidebar nav,
+.offcanvas-body {
+    /* Untuk browser berbasis Webkit (Chrome, Safari, Edge, Opera) */
+    &::-webkit-scrollbar {
+        width: 5px; /* Lebar scrollbar sangat tipis */
     }
 
-    .main {
-        margin-left: 0;
+    &::-webkit-scrollbar-track {
+        background: transparent; /* Latar belakang jalur transparan */
     }
+
+    &::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.2); /* Warna batang scroll transparan putih */
+        border-radius: 10px; /* Membuat ujungnya melengkung halus */
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.4); /* Lebih terang saat di-hover */
+    }
+
+    /* Untuk Firefox */
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
