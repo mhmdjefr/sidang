@@ -17,7 +17,7 @@ composer install
 Create the database (empty — tables get created later as you generate resources):
 
 ```
-CREATE DATABASE tik_pbl;
+CREATE DATABASE sidang_pbl;
 ```
 
 Adjust the credentials in `config/database.php` if they differ from the default (`root` / no password / `localhost`).
