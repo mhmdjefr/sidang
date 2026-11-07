@@ -10,6 +10,7 @@ if (!$name || !preg_match('/^[A-Za-z]+$/', $name)) {
 
 $name  = ucfirst($name);
 $lower = strtolower($name);
+$table = strtolower(preg_replace('/(?<!^)([A-Z])/', '_$1', $name)); // ProgramStudi -> program_studi (nama tabel)
 $slug  = strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $name));
 
 $root = dirname(__DIR__);
@@ -54,18 +55,18 @@ class {{NAME}}Model
     public function getAll($search = null)
     {
         if ($search === null || $search === '') {
-            $stmt = $this->db->query("SELECT * FROM {{LOWER}} ORDER BY name ASC");
+            $stmt = $this->db->query("SELECT * FROM {{TABLE}} ORDER BY name ASC");
             return $stmt->fetchAll();
         }
 
-        $stmt = $this->db->prepare("SELECT * FROM {{LOWER}} WHERE name LIKE ? ORDER BY name ASC");
+        $stmt = $this->db->prepare("SELECT * FROM {{TABLE}} WHERE name LIKE ? ORDER BY name ASC");
         $stmt->execute(['%' . $search . '%']);
         return $stmt->fetchAll();
     }
 
     public function getById($id)
     {
-        $stmt = $this->db->prepare("SELECT * FROM {{LOWER}} WHERE id = ?");
+        $stmt = $this->db->prepare("SELECT * FROM {{TABLE}} WHERE id = ?");
         $stmt->execute([$id]);
         $row = $stmt->fetch();
         return $row === false ? null : $row;
@@ -75,7 +76,7 @@ class {{NAME}}Model
     {
         $id = Uuid::uuid4()->toString();
 
-        $stmt = $this->db->prepare("INSERT INTO {{LOWER}} (id, name) VALUES (?, ?)");
+        $stmt = $this->db->prepare("INSERT INTO {{TABLE}} (id, name) VALUES (?, ?)");
         $stmt->execute([$id, $data['name']]);
 
         return $id;
@@ -83,13 +84,13 @@ class {{NAME}}Model
 
     public function update($id, $data)
     {
-        $stmt = $this->db->prepare("UPDATE {{LOWER}} SET name = ? WHERE id = ?");
+        $stmt = $this->db->prepare("UPDATE {{TABLE}} SET name = ? WHERE id = ?");
         return $stmt->execute([$data['name'], $id]);
     }
 
     public function delete($id)
     {
-        $stmt = $this->db->prepare("DELETE FROM {{LOWER}} WHERE id = ?");
+        $stmt = $this->db->prepare("DELETE FROM {{TABLE}} WHERE id = ?");
         return $stmt->execute([$id]);
     }
 }
@@ -297,17 +298,17 @@ require_once __DIR__ . '/../layout/header.php';
 
 EOT;
 
-function render($template, $name, $lower, $slug)
+function render($template, $name, $lower, $slug, $table)
 {
-    return str_replace(['{{NAME}}', '{{LOWER}}', '{{SLUG}}'], [$name, $lower, $slug], $template);
+    return str_replace(['{{NAME}}', '{{LOWER}}', '{{SLUG}}', '{{TABLE}}'], [$name, $lower, $slug, $table], $template);
 }
 
 mkdir($viewDir, 0755, true);
 
-file_put_contents($modelPath, render($modelTemplate, $name, $lower, $slug));
-file_put_contents($controllerPath, render($controllerTemplate, $name, $lower, $slug));
-file_put_contents($indexViewPath, render($indexViewTemplate, $name, $lower, $slug));
-file_put_contents($formViewPath, render($formViewTemplate, $name, $lower, $slug));
+file_put_contents($modelPath, render($modelTemplate, $name, $lower, $slug, $table));
+file_put_contents($controllerPath, render($controllerTemplate, $name, $lower, $slug, $table));
+file_put_contents($indexViewPath, render($indexViewTemplate, $name, $lower, $slug, $table));
+file_put_contents($formViewPath, render($formViewTemplate, $name, $lower, $slug, $table));
 
 echo "Created:\n";
 echo "  - models/{$name}Model.php\n";
@@ -316,5 +317,5 @@ echo "  - views/{$lower}/index.php\n";
 echo "  - views/{$lower}/form.php\n";
 echo "\n";
 echo "Next steps:\n";
-echo "  1. Create the '{$lower}' table: CREATE TABLE {$lower} (id VARCHAR(36) PRIMARY KEY, name VARCHAR(150) NOT NULL);\n";
+echo "  1. Create the '{$table}' table: CREATE TABLE {$table} (id VARCHAR(36) PRIMARY KEY, name VARCHAR(150) NOT NULL);\n";
 echo "  2. Add a nav link in views/layout/header.php if you want it in the sidebar.\n";

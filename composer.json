@@ -4,7 +4,9 @@
     },
     "scripts": {
         "serve": "php -S localhost:5000 index.php",
-        "makeMVC": "php tools/make-mvc.php"
+        "makeMVC": "php tools/make-mvc.php",
+        "makeSeeder": "php tools/make-seeder.php",
+        "seed": "php tools/seed.php"
     },
     "config": {
         "process-timeout": 0
