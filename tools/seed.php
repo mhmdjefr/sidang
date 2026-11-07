@@ -1,6 +1,6 @@
 <?php
 
-// Only run from the terminal (composer), never from a browser.
+// Only run from the terminal (composer), never from a browser.gti c
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit('This script can only be run from the command line.');
