@@ -1,0 +1,56 @@
+<?php
+
+require_once __DIR__ . '/../models/AuthModel.php';
+
+class Auth
+{
+    private $model;
+    private $load;
+
+    public function __construct()
+    {
+        $this->model = new AuthModel();
+        $this->load = new Loader();
+    }
+
+    public function index()
+    {
+        $this->load->view('views/auth/index.php');
+    }
+
+    public function login()
+    {
+        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+            $email = $_POST['email'] ?? '';
+            $password = $_POST['password'] ?? '';
+
+            $user = $this->model->login($email, $password);
+
+            if ($user) {
+                session_start();
+                $_SESSION['user_id'] = $user['id'];
+                $_SESSION['user_email'] = $user['email'];
+                $_SESSION['user_tipe'] = $user['tipe_profil'];
+
+                header('Location: ' . BASE_URL . '/dashboard');
+                exit();
+            } else {
+                $error_message = 'Email atau password salah.';
+                $this->load->view('views/auth/index.php', ['error_message' => $error_message]);
+            }
+        } else {
+            header('Location: ' . BASE_URL . '/auth');
+            exit();
+        }
+    }
+
+    public function logout()
+    {
+        session_start();
+        session_unset();
+        session_destroy();
+
+        header('Location: ' . BASE_URL . '/auth');
+        exit();
+    }
+}
