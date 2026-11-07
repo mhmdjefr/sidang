@@ -1,28 +1,46 @@
 <?php
 
+$roles = require __DIR__ . '/roles.php';
+
 $name = $argv[1] ?? null;
 
+// "komite/Mahasiswa" -> role "komite" + resource "Mahasiswa" (controller & views go into the role folder, the model is shared)
+$role = '';
+if ($name && strpos($name, '/') !== false) {
+    [$role, $name] = explode('/', $name, 2);
+}
+
+if ($role !== '' && !in_array($role, $roles, true)) {
+    fwrite(STDERR, "Unknown role '{$role}'. Available roles: " . implode('/', $roles) . " (add new ones in tools/roles.php)\n");
+    exit(1);
+}
+
 if (!$name || !preg_match('/^[A-Za-z]+$/', $name)) {
-    fwrite(STDERR, "Usage: composer makeMVC <Name>\n");
+    fwrite(STDERR, "Usage: composer makeMVC [role/]<Name>\n");
     fwrite(STDERR, "Example: composer makeMVC Categories\n");
+    fwrite(STDERR, "         composer makeMVC komite/Mahasiswa\n");
     exit(1);
 }
 
 $name  = ucfirst($name);
 $lower = strtolower($name);
 $table = strtolower(preg_replace('/(?<!^)([A-Z])/', '_$1', $name)); // ProgramStudi -> program_studi (nama tabel)
-$slug  = strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $name));
+$rolePath = $role !== '' ? "{$role}/" : '';
+$up       = $role !== '' ? '../../' : '../';
+$viewPath = "{$rolePath}{$lower}";
+$slug     = $rolePath . strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $name));
 
 $root = dirname(__DIR__);
 
 $modelPath      = "$root/models/{$name}Model.php";
-$controllerPath = "$root/controllers/{$name}.php";
-$viewDir        = "$root/views/{$lower}";
+$controllerPath = "$root/controllers/{$rolePath}{$name}.php";
+$viewDir        = "$root/views/{$viewPath}";
 $indexViewPath  = "$viewDir/index.php";
 $formViewPath   = "$viewDir/form.php";
 
 $conflicts = [];
-if (is_file($modelPath))      $conflicts[] = $modelPath;
+$reuseModel = $role !== '' && is_file($modelPath);   // role mode: the model is shared, reuse it
+if (is_file($modelPath) && !$reuseModel) $conflicts[] = $modelPath;
 if (is_file($controllerPath)) $conflicts[] = $controllerPath;
 if (is_dir($viewDir))         $conflicts[] = $viewDir;
 
@@ -100,7 +118,7 @@ EOT;
 $controllerTemplate = <<<'EOT'
 <?php
 
-require_once __DIR__ . '/../models/{{NAME}}Model.php';
+require_once __DIR__ . '/{{UP}}models/{{NAME}}Model.php';
 
 class {{NAME}}
 {
@@ -117,7 +135,7 @@ class {{NAME}}
     {
         $search = trim($_GET['q'] ?? '');
         ${{LOWER}} = $this->model->getAll($search);
-        $this->load->view('views/{{LOWER}}/index.php', [
+        $this->load->view('views/{{VIEWPATH}}/index.php', [
             '{{LOWER}}' => ${{LOWER}},
             'search'    => $search,
         ]);
@@ -126,7 +144,7 @@ class {{NAME}}
     public function create()
     {
         $isEdit = false;
-        $this->load->view('views/{{LOWER}}/form.php', [
+        $this->load->view('views/{{VIEWPATH}}/form.php', [
             'isEdit' => $isEdit,
         ]);
     }
@@ -152,7 +170,7 @@ class {{NAME}}
         }
 
         $isEdit = true;
-        $this->load->view('views/{{LOWER}}/form.php', [
+        $this->load->view('views/{{VIEWPATH}}/form.php', [
             'isEdit'    => $isEdit,
             'id'        => $id,
             '{{LOWER}}' => ${{LOWER}},
@@ -192,7 +210,7 @@ class {{NAME}}
 EOT;
 
 $indexViewTemplate = <<<'EOT'
-<?php require_once __DIR__ . '/../layout/header.php'; ?>
+<?php require_once __DIR__ . '/{{UP}}layout/header.php'; ?>
 
 <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
     <form action="<?= BASE_URL ?>/{{SLUG}}" method="GET" class="d-flex" role="search">
@@ -256,7 +274,7 @@ $indexViewTemplate = <<<'EOT'
     </div>
 <?php endif; ?>
 
-<?php require_once __DIR__ . '/../layout/footer.php'; ?>
+<?php require_once __DIR__ . '/{{UP}}layout/footer.php'; ?>
 
 EOT;
 
@@ -264,7 +282,7 @@ $formViewTemplate = <<<'EOT'
 <?php
 $values = ${{LOWER}} ?? [];
 
-require_once __DIR__ . '/../layout/header.php';
+require_once __DIR__ . '/{{UP}}layout/header.php';
 ?>
 
 <div class="row justify-content-center">
@@ -294,27 +312,32 @@ require_once __DIR__ . '/../layout/header.php';
     </div>
 </div>
 
-<?php require_once __DIR__ . '/../layout/footer.php'; ?>
+<?php require_once __DIR__ . '/{{UP}}layout/footer.php'; ?>
 
 EOT;
 
-function render($template, $name, $lower, $slug, $table)
+function render($template, $name, $lower, $slug, $table, $up, $viewPath)
 {
-    return str_replace(['{{NAME}}', '{{LOWER}}', '{{SLUG}}', '{{TABLE}}'], [$name, $lower, $slug, $table], $template);
+    return str_replace(['{{NAME}}', '{{LOWER}}', '{{SLUG}}', '{{TABLE}}', '{{UP}}', '{{VIEWPATH}}'], [$name, $lower, $slug, $table, $up, $viewPath], $template);
 }
 
+if (!is_dir(dirname($controllerPath))) {
+    mkdir(dirname($controllerPath), 0755, true);
+}
 mkdir($viewDir, 0755, true);
 
-file_put_contents($modelPath, render($modelTemplate, $name, $lower, $slug, $table));
-file_put_contents($controllerPath, render($controllerTemplate, $name, $lower, $slug, $table));
-file_put_contents($indexViewPath, render($indexViewTemplate, $name, $lower, $slug, $table));
-file_put_contents($formViewPath, render($formViewTemplate, $name, $lower, $slug, $table));
+if (!$reuseModel) file_put_contents($modelPath, render($modelTemplate, $name, $lower, $slug, $table, $up, $viewPath));
+file_put_contents($controllerPath, render($controllerTemplate, $name, $lower, $slug, $table, $up, $viewPath));
+file_put_contents($indexViewPath, render($indexViewTemplate, $name, $lower, $slug, $table, $up, $viewPath));
+file_put_contents($formViewPath, render($formViewTemplate, $name, $lower, $slug, $table, $up, $viewPath));
 
 echo "Created:\n";
-echo "  - models/{$name}Model.php\n";
-echo "  - controllers/{$name}.php\n";
-echo "  - views/{$lower}/index.php\n";
-echo "  - views/{$lower}/form.php\n";
+echo $reuseModel ? "  - (model reused, already exists: models/{$name}Model.php)\n" : "  - models/{$name}Model.php\n";
+echo "  - controllers/{$rolePath}{$name}.php\n";
+echo "  - views/{$viewPath}/index.php\n";
+echo "  - views/{$viewPath}/form.php\n";
+echo "\n";
+echo "Page URL: /{$slug}\n";
 echo "\n";
 echo "Next steps:\n";
 echo "  1. Create the '{$table}' table: CREATE TABLE {$table} (id VARCHAR(36) PRIMARY KEY, name VARCHAR(150) NOT NULL);\n";

@@ -21,13 +21,13 @@
     --danger: #DC3545;
 
     /* --- Teks --- */
-    --color-text:: #000000;         /* Teks Normal */
+    --color-text: #000000;         /* Teks Normal */
     --color-text-desc: #64748B;    /* Teks Deskripsi / Sub-teks */
 
-    
-     
 
-    
+
+
+
 
     --radius-sm: 8px;
 
@@ -140,4 +140,225 @@ body {
     /* Untuk Firefox */
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+/* ==========================================================
+   KOMPONEN GLOBAL SIDANG (tombol, tabel, badge, modal, form)
+   ========================================================== */
+
+/* ---------- Tombol ---------- */
+.btn-sidang {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--primary);
+    --bs-btn-border-color: var(--primary);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #003763;
+    --bs-btn-hover-border-color: #003763;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #003763;
+    --bs-btn-active-border-color: #003763;
+}
+
+.btn-sidang-outline {
+    --bs-btn-color: var(--primary);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: var(--primary);
+    --bs-btn-hover-color: var(--primary);
+    --bs-btn-hover-bg: var(--color-secondary);
+    --bs-btn-hover-border-color: var(--primary);
+    --bs-btn-active-color: var(--primary);
+    --bs-btn-active-bg: var(--color-secondary);
+    --bs-btn-active-border-color: var(--primary);
+}
+
+.btn-lihat {
+    background: var(--color-secondary);
+    color: var(--primary);
+    border: 0;
+}
+.btn-lihat:hover {
+    background: #d3e4f5;
+    color: var(--primary);
+}
+
+/* ---------- Tabel ---------- */
+.tbl-sidang thead th {
+    background: var(--color-secondary);
+    color: var(--primary);
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    padding: .9rem .75rem;
+    border-bottom: 0;
+    white-space: nowrap;
+}
+.tbl-sidang td {
+    padding: 1rem .75rem;
+}
+.cell-ellipsis {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- Badge status ---------- */
+.badge-aktif    { background: #D1FAE5; color: var(--success); }
+.badge-nonaktif { background: #FEE2E2; color: var(--danger); }
+
+/* ---------- Input ---------- */
+.input-sidang {
+    background: var(--bg-input);
+    border-color: var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: .75rem 1rem;
+}
+.input-sidang:focus {
+    background: #fff;
+    border-color: var(--primary);
+    box-shadow: none;
+}
+
+/* ---------- Modal ---------- */
+.modal-sidang {
+    background: var(--color-bg);
+    border: 0;
+    border-radius: 16px;
+}
+.modal-accent {
+    width: 8px;
+    height: 36px;
+    border-radius: 4px;
+    background: var(--primary);
+}
+.modal-title-sidang {
+    color: var(--primary);
+    font-weight: 700;
+}
+.btn-close-sidang {
+    background: transparent;
+    border: 0;
+    color: var(--danger);
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.card-section {
+    background: var(--color-surface);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-sm);
+}
+.card-section-title {
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 1.25rem;
+    margin: 0;
+}
+.step-badge {
+    background: var(--color-secondary);
+    color: var(--primary);
+    font-size: .8rem;
+    font-weight: 600;
+    padding: .35rem .75rem;
+    border-radius: 6px;
+}
+.label-sidang {
+    color: var(--primary);
+    font-weight: 500;
+}
+
+/* ---------- Dropdown Program Studi ---------- */
+.prodi-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    text-align: left;
+    background: var(--bg-input);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: .75rem 1rem;
+    color: var(--primary);
+    font-weight: 600;
+}
+.prodi-toggle.show {
+    background: #fff;
+    border: 2px solid var(--primary);
+}
+.prodi-toggle .placeholder-text {
+    color: #94A3B8;
+    font-weight: 400;
+}
+.prodi-code {
+    background: var(--color-secondary);
+    color: var(--primary);
+    font-size: .75rem;
+    font-weight: 700;
+    padding: .2rem .5rem;
+    border-radius: 4px;
+    margin-right: .5rem;
+}
+.prodi-menu {
+    width: 100%;
+    padding: 0;
+    border: 2px solid var(--primary);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+.prodi-menu .dropdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .85rem 1rem;
+}
+.prodi-menu .dropdown-item.active,
+.prodi-menu .dropdown-item:active {
+    background: var(--color-secondary);
+    color: var(--primary);
+    font-weight: 700;
+}
+
+/* ---------- Pilihan Status Akun ---------- */
+.status-option {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    width: 100%;
+    padding: .75rem 1rem;
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+.status-option .radio-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1px solid #CBD5E1;
+    flex-shrink: 0;
+}
+.btn-check:checked + .status-option {
+    background: #F0F5FF;
+    border: 2px solid var(--primary);
+    color: var(--primary);
+    font-weight: 700;
+}
+.btn-check:checked + .status-option .radio-dot {
+    border: 6px solid var(--primary);
+}
+
+/* ---------- Tampilan Detail (read-only) ---------- */
+.detail-label {
+    color: var(--primary);
+    font-size: .9rem;
+}
+.detail-value {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: .65rem 1rem;
+    font-size: .9rem;
+    min-height: 42px;
 }

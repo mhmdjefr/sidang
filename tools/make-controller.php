@@ -6,8 +6,30 @@ if (PHP_SAPI !== 'cli') {
     exit('This script can only be run from the command line.');
 }
 
+$roles    = require __DIR__ . '/roles.php';
+$roleList = implode('/', $roles);
+
 $name     = $argv[1] ?? null;
 $modelArg = $argv[2] ?? null;
+
+// "komite/BimbinganProposal" -> role "komite" + page "BimbinganProposal"
+$role = '';
+if ($name && strpos($name, '/') !== false) {
+    [$role, $name] = explode('/', $name, 2);
+}
+
+$usage = function () use ($roleList) {
+    fwrite(STDERR, "Usage: composer makeController [role/]<PageName> [Model[,Model2...]]\n");
+    fwrite(STDERR, "Example: composer makeController komite/BimbinganSkripsi Bimbingan\n");
+    fwrite(STDERR, "         composer makeController komite/PembagianBimbingan DosenPembimbingKelompok,Dosen\n");
+    fwrite(STDERR, "Roles: {$roleList}\n");
+    exit(1);
+};
+
+if ($role !== '' && !in_array($role, $roles, true)) {
+    fwrite(STDERR, "Unknown role '{$role}'. Available roles: {$roleList} (add new ones in tools/roles.php)\n");
+    exit(1);
+}
 
 $valid = $name && preg_match('/^[A-Za-z]+$/', $name);
 
@@ -25,21 +47,21 @@ if ($valid) {
 }
 
 if (!$valid) {
-    fwrite(STDERR, "Usage: composer makeController <PageName> [Model[,Model2...]]\n");
-    fwrite(STDERR, "Example: composer makeController BimbinganSkripsi Bimbingan\n");
-    fwrite(STDERR, "         composer makeController PembagianBimbingan DosenPembimbingKelompok,Dosen\n");
-    exit(1);
+    $usage();
 }
 
-$name  = ucfirst($name);
-$lower = strtolower($name);                                          // views/bimbinganskripsi
-$slug  = strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $name));  // /bimbingan-skripsi
-$title = trim(preg_replace('/(?<!^)([A-Z])/', ' $1', $name));        // Bimbingan Skripsi
+$name     = ucfirst($name);
+$rolePath = $role !== '' ? "{$role}/" : '';                          // komite/
+$up       = $role !== '' ? '../../' : '../';                         // path from controllers/<role>/ or views/<role>/<page>/ back up
+$lower    = strtolower($name);                                       // bimbinganskripsi
+$viewPath = "{$rolePath}{$lower}";                                   // komite/bimbinganskripsi
+$slug     = $rolePath . strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $name));  // komite/bimbingan-skripsi
+$title    = trim(preg_replace('/(?<!^)([A-Z])/', ' $1', $name));     // Bimbingan Skripsi
 
 $root           = dirname(__DIR__);
-$controllerPath = "$root/controllers/{$name}.php";
-$viewDir        = "$root/views/{$lower}";
-$viewPath       = "$viewDir/index.php";
+$controllerPath = "$root/controllers/{$rolePath}{$name}.php";
+$viewDir        = "$root/views/{$viewPath}";
+$viewFile       = "$viewDir/index.php";
 
 $conflicts = [];
 if (is_file($controllerPath)) $conflicts[] = $controllerPath;
@@ -60,7 +82,7 @@ $props    = '';
 $inits    = '';
 foreach ($models as $m) {
     $var       = lcfirst($m);
-    $requires .= "require_once __DIR__ . '/../models/{$m}Model.php';\n";
+    $requires .= "require_once __DIR__ . '/{$up}models/{$m}Model.php';\n";
     $props    .= "    private \${$var};\n";
     $inits    .= "        \$this->{$var} = new {$m}Model();\n";
 }
@@ -82,7 +104,7 @@ class {{NAME}}
 
     public function index()
     {
-        $this->load->view('views/{{LOWER}}/index.php', [
+        $this->load->view('views/{{VIEWPATH}}/index.php', [
             'judul' => '{{TITLE}}',
             // getAll() = semua baris tabel utama. Ganti dengan method query gabungan
             // dari model kalian, misalnya getByTahap('skripsi').
@@ -95,9 +117,10 @@ EOT;
 
 $viewTemplate = <<<'EOT'
 <?php
+// htmlspecialchars: supaya teks dari database tidak bisa disisipi kode HTML/JS
 $e = function ($v) { return htmlspecialchars((string) $v); };
 
-require_once __DIR__ . '/../layout/header.php';
+require_once __DIR__ . '/{{UP}}layout/header.php';
 ?>
 
 <h4 class="mb-3"><?= $e($judul) ?></h4>
@@ -130,21 +153,24 @@ require_once __DIR__ . '/../layout/header.php';
     </div>
 <?php endif; ?>
 
-<?php require_once __DIR__ . '/../layout/footer.php'; ?>
+<?php require_once __DIR__ . '/{{UP}}layout/footer.php'; ?>
 
 EOT;
 
-$search  = ['{{REQUIRES}}', '{{PROPERTIES}}', '{{INIT}}', '{{MAIN}}', '{{NAME}}', '{{LOWER}}', '{{SLUG}}', '{{TITLE}}'];
-$replace = [$requires, $props, $inits, $main, $name, $lower, $slug, $title];
+$search  = ['{{REQUIRES}}', '{{PROPERTIES}}', '{{INIT}}', '{{MAIN}}', '{{NAME}}', '{{VIEWPATH}}', '{{SLUG}}', '{{TITLE}}', '{{UP}}'];
+$replace = [$requires, $props, $inits, $main, $name, $viewPath, $slug, $title, $up];
 
+if (!is_dir(dirname($controllerPath))) {
+    mkdir(dirname($controllerPath), 0755, true);
+}
 mkdir($viewDir, 0755, true);
 
 file_put_contents($controllerPath, str_replace($search, $replace, $controllerTemplate));
-file_put_contents($viewPath, str_replace($search, $replace, $viewTemplate));
+file_put_contents($viewFile, str_replace($search, $replace, $viewTemplate));
 
 echo "Created:\n";
-echo "  - controllers/{$name}.php\n";
-echo "  - views/{$lower}/index.php\n";
+echo "  - controllers/{$rolePath}{$name}.php\n";
+echo "  - views/{$viewPath}/index.php\n";
 echo "\n";
 echo "Page URL: /{$slug}\n";
 echo "\n";
@@ -159,7 +185,7 @@ foreach ($models as $m) {
 }
 echo "  {$step}. Add your query (JOIN, filter) to the model, then call it in {$name}::index().\n";
 $step++;
-echo "  {$step}. Edit views/{$lower}/index.php: the starter view shows every column as-is, pick the columns you want.\n";
+echo "  {$step}. Edit views/{$viewPath}/index.php: the starter view shows every column as-is, pick the columns you want.\n";
 $step++;
 echo "  {$step}. Add the menu link in views/layout/header.php:\n";
 echo "       <li><a href=\"<?= BASE_URL ?>/{$slug}\">{$title}</a></li>\n";

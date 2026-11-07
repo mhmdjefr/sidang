@@ -12,8 +12,8 @@ $menu = [
     ['label' => 'Dasbor', 'icon' => 'bi-grid', 'url' => 'dasbor'],
 
     ['label' => 'Manajemen Akun', 'icon' => 'bi-person-gear', 'children' => [
-        ['label' => 'Manajemen Mahasiswa', 'url' => 'akun/mahasiswa'],
-        ['label' => 'Manajemen Dosen',     'url' => 'akun/dosen'],
+        ['label' => 'Manajemen Mahasiswa', 'url' => 'komite-mahasiswa'],
+        ['label' => 'Manajemen Dosen',     'url' => 'komite-dosen'],
     ]],
 
     ['label' => 'Manajemen Role',     'icon' => 'bi-shield-check', 'url' => 'role'],
@@ -124,10 +124,10 @@ if ($userName !== '') {
                                     <i class="bi bi-chevron-up sb-chevron ms-auto"></i>
                                 </a>
                                 <div class="collapse show" id="sbGroupAkun">
-                                    <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Manajemen Mahasiswa</a>
-                                    <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Manajemen Dosen</a>
+                                    <a href="<?= BASE_URL ?>/komite-mahasiswa"
+                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none <?= $page === 'komite-mahasiswa' ? 'active' : '' ?>">Manajemen Mahasiswa</a>
+                                    <a href="<?= BASE_URL ?>/komite-dosen"
+                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none <?= $page === 'komite-dosen' ? 'active' : '' ?>">Manajemen Dosen</a>
                                 </div>
                             </div>
  
