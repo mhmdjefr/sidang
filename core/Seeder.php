@@ -74,6 +74,36 @@ abstract class Seeder
         return $id;
     }
 
+    protected function idWhere($table, array $conditions)
+    {
+        if ($conditions === []) {
+            throw new InvalidArgumentException('At least one condition is required to find an id.');
+        }
+
+        $table = $this->ident($table);
+        $where = [];
+
+        foreach (array_keys($conditions) as $column) {
+            $where[] = sprintf('`%s` = ?', $this->ident($column));
+        }
+
+        $sql = sprintf(
+            'SELECT id FROM `%s` WHERE %s LIMIT 1',
+            $table,
+            implode(' AND ', $where)
+        );
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute(array_values($conditions));
+        $id = $stmt->fetchColumn();
+
+        if ($id === false) {
+            throw new RuntimeException("No row in '{$table}' matches the requested conditions. Seed that table first.");
+        }
+
+        return $id;
+    }
+
     protected function truncate($table)
     {
         $table = $this->ident($table);

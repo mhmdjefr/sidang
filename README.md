@@ -20,7 +20,7 @@ Create the database (empty — tables get created later as you generate resource
 CREATE DATABASE pbl_sidang;
 ```
 
-Adjust the credentials in `config/database.php` if they differ from the default (`root` / no password / `localhost`).
+The connection uses `DB_HOST`, `DB_USER`, and `DB_PASSWORD` environment variables when set. Otherwise it defaults to `localhost` / `root` / no password, which works with a typical XAMPP setup. Docker users can provide those variables in their container configuration.
 
 > **Which terminal?** Run every `composer ...` command in the same environment that runs your app. With XAMPP on Windows, use a Windows terminal (PowerShell / CMD) with `C:\xampp\php` in your `PATH`. A WSL terminal uses a different PHP (usually without `pdo_mysql`) and cannot reach XAMPP's MySQL through `localhost`, so commands that touch the database (like `composer seed`) fail there. See [Troubleshooting](#troubleshooting).
 
@@ -131,6 +131,8 @@ $this->call([
 * Triggers and constraints in your database also apply to seeded rows. If a rule rejects your data (e.g. a status that must start as `draft`), fix the data so it follows the rule.
 * Data that is already inside your `.sql` dump (e.g. roles and permissions) does not need a seeder.
 * The scripts in `tools/` only run from the terminal. Opening them in the browser returns 403.
+* The demo seeders create sample academic data and demo accounts (`demo.mhs01@example.invalid`, `demo.mhs02@example.invalid`, `demo.dosen01@example.invalid`; password `Demo123!`). Use these accounts only in a local development database.
+* IDs in this schema are `BIGINT AUTO_INCREMENT`, so seeders pass `false` as the third argument to `insert()`. Use `idWhere()` to find a row by a composite key.
 
 ## Folder structure
 
