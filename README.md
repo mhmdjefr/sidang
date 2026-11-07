@@ -17,10 +17,10 @@ composer install
 Create the database (empty — tables get created later as you generate resources):
 
 ```
-CREATE DATABASE pbl_sidang;
+CREATE DATABASE tik_pbl;
 ```
 
-The connection uses `DB_HOST`, `DB_USER`, and `DB_PASSWORD` environment variables when set. Otherwise it defaults to `localhost` / `root` / no password, which works with a typical XAMPP setup. Docker users can provide those variables in their container configuration.
+Adjust the credentials in `config/database.php` if they differ from the default (`root` / no password / `localhost`).
 
 > **Which terminal?** Run every `composer ...` command in the same environment that runs your app. With XAMPP on Windows, use a Windows terminal (PowerShell / CMD) with `C:\xampp\php` in your `PATH`. A WSL terminal uses a different PHP (usually without `pdo_mysql`) and cannot reach XAMPP's MySQL through `localhost`, so commands that touch the database (like `composer seed`) fail there. See [Troubleshooting](#troubleshooting).
 
@@ -63,6 +63,40 @@ Naming rules:
 * The template assumes a table with a UUID `id` and a `name` column. If your table is different (e.g. auto-increment `id`, a `nama` column), edit the generated model, controller and views to match.
 
 To add it to the sidebar, edit `views/layout/header.php`.
+
+### Pages that combine several tables
+
+Some menu pages show data from more than one table (e.g. *Bimbingan Proposal* = `bimbingan` + `jadwal_bimbingan` + `mahasiswa` + `dosen`). `makeMVC` is built around one table, so use these two generators instead:
+
+```
+composer makeModel Bimbingan                           # models/BimbinganModel.php (table: bimbingan)
+composer makeController BimbinganProposal Bimbingan    # controllers/BimbinganProposal.php + views/bimbinganproposal/index.php
+```
+
+* `makeModel <Name>` creates the model of one table (`DosenPembimbingKelompok` -> table `dosen_pembimbing_kelompok`) with `getAll()` and `getById()`. Write the JOIN queries yourself, inside that model.
+* `makeController <PageName> [Model[,Model2]]` creates the page: the name gives the controller, the view folder, the URL (`BimbinganProposal` -> `/bimbingan-proposal`) and the page title. The second argument is the model(s) the page uses (default: a model with the same name as the page). Several models are separated by a comma, without spaces.
+* The starter view shows every column as-is. Call your own model method in `index()` (instead of `getAll()`) and pick the columns in the view.
+* One model can serve many pages. *Bimbingan Proposal* and *Bimbingan Skripsi* both use `BimbinganModel`, so run `makeModel Bimbingan` once and `makeController` twice.
+
+### Which command do I use?
+
+| I want... | Command |
+|---|---|
+| A page to add / edit / delete rows (CRUD) | `composer makeMVC Name`, then change the columns to match your table |
+| A page that only lists / shows data (often several tables) | `composer makeModel Table`, then `composer makeController PageName Table` |
+| A form that saves into several tables | `makeMVC` as the starting point, then write the extra tables in the model, inside one transaction |
+| Dummy data for a table | `composer makeSeeder Name` |
+
+### Role folders (optional)
+
+Put a role in front of the name to keep each role's pages in its own folder:
+
+```
+composer makeMVC komite/Mahasiswa                          # controllers/komite/Mahasiswa.php, views/komite/mahasiswa/, URL /komite/mahasiswa
+composer makeController dosen/BimbinganProposal Bimbingan  # controllers/dosen/BimbinganProposal.php, URL /dosen/bimbingan-proposal
+```
+
+Models stay shared in `models/`. The allowed roles are listed in `tools/roles.php` (same names as the `role` table). The router only uses a role folder when the controller exists inside it, so a resource that is named like a role (e.g. `Komite`) keeps working.
 
 ## Seeding (dummy / initial data)
 
@@ -131,8 +165,6 @@ $this->call([
 * Triggers and constraints in your database also apply to seeded rows. If a rule rejects your data (e.g. a status that must start as `draft`), fix the data so it follows the rule.
 * Data that is already inside your `.sql` dump (e.g. roles and permissions) does not need a seeder.
 * The scripts in `tools/` only run from the terminal. Opening them in the browser returns 403.
-* The demo seeders create sample academic data and demo accounts (`demo.mhs01@example.invalid`, `demo.mhs02@example.invalid`, `demo.dosen01@example.invalid`; password `Demo123!`). Use these accounts only in a local development database.
-* IDs in this schema are `BIGINT AUTO_INCREMENT`, so seeders pass `false` as the third argument to `insert()`. Use `idWhere()` to find a row by a composite key.
 
 ## Folder structure
 
@@ -149,6 +181,9 @@ views/
   <resource>/             index.php & form.php per resource
 database/seeders/        DatabaseSeeder + one seeder per table
 tools/make-mvc.php       generator behind composer makeMVC
+tools/make-model.php     generator behind composer makeModel
+tools/make-controller.php generator behind composer makeController
+tools/roles.php          role names allowed as a prefix (komite/..., dosen/...)
 tools/make-seeder.php    generator behind composer makeSeeder
 tools/seed.php           runner behind composer seed
 docs/                    learning material, numbered 01 - 08
@@ -187,3 +222,5 @@ The full walkthrough of the MVC concepts, routing, and a complete request trace 
 | `Unknown column '...'` | A column name in the seeder (or generated model) does not match the table. Compare with the table's *Structure* in phpMyAdmin. |
 | `No row in 'x' where ... Seed that table first.` | A parent seeder runs after the child seeder. Reorder the list in `DatabaseSeeder.php`. |
 | `Seeder file not found: ...` | A name listed in `DatabaseSeeder.php` has no file in `database/seeders/`. Check the spelling. |
+| `Failed opening required '.../roles.php'` | The file must be named exactly `tools/roles.php` (lowercase). Windows ignores the case, Linux and macOS do not. |
+| `Model not found yet: ...` (after `makeController`) | The page uses a model that does not exist. Run the `composer makeModel ...` line it prints. |
