@@ -43,7 +43,7 @@ $segments = explode('/', $path);
 // path will contain account/id-account-1/edit
 // segment will contain  [0] -> account, [1] -> id-account-1, [2] -> edit,
 
-$noIdActions = ['create', 'store'];
+$noIdActions = ['create', 'store', 'login', 'logout', 'index', 'dashboard', 'register', 'reset-password', 'forgot-password'];
 $page = $segments[0] ?: ''; // set default controller u guys right here, so if ure accessing the root or base url, will calls that controller.
 
 if (!isset($segments[1]) || $segments[1] === '') {
@@ -60,7 +60,7 @@ if (!isset($segments[1]) || $segments[1] === '') {
 $method = $_SERVER['REQUEST_METHOD'];
 
 // actions that must come from a form submission (POST), not a plain link/URL (GET)
-$postOnlyActions = ['store', 'update', 'delete'];
+$postOnlyActions = ['store', 'update', 'delete', 'login', 'logout', 'register', 'reset-password', 'forgot-password'];
 $expectsPost     = in_array($action, $postOnlyActions, true);
 
 $controllerFile = null;
