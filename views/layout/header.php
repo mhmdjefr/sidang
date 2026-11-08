@@ -72,7 +72,7 @@ if ($userName !== '') {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head >
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SIDANG</title>
@@ -82,20 +82,20 @@ if ($userName !== '') {
 </head>
 <body>
  
-<div class="d-flex min-vh-100" id="appShell">
+<div class="d-flex vh-100 overflow-hidden" id="appShell">
  
     <!-- ===================== SIDEBAR ===================== -->
     <aside class="flex-shrink-0 align-self-start sticky-lg-top vh-100">
         <div class="offcanvas-lg offcanvas-start h-100 border-0" tabindex="-1" id="sidebar"
-             aria-label="Menu utama" style="--bs-offcanvas-width: 280px;">
+             aria-label="Menu utama" style="--bs-offcanvas-width: 240px;">
             <div class="offcanvas-body p-0 h-100">
-                <div class="d-flex flex-column h-100 text-white" style="width: 280px; background-color: var(--bg-side);">
+                <div class="d-flex flex-column h-100 text-white" style="width: 240px; background-color: var(--bg-side);">
  
                     <!-- brand -->
-                    <div class="d-flex flex-shrink-0 align-items-center gap-3 px-4 border-bottom border-light border-opacity-25 text-white text-decoration-none" style="height: var(--topbar-h);">
-                        <img src="<?= BASE_URL ?>/assets/img/logoTIK.png" alt="" width="40" height="40" class="flex-shrink-0 object-fit-contain">
+                    <div class="d-flex flex-shrink-0 align-items-center gap-2 px-1 border-bottom border-light border-opacity-25 text-white text-decoration-none" style="height: 56px;">
+                        <img src="<?= BASE_URL ?>/assets/img/logoTIK.png" alt="" width="30" height="30" class="object-fit-contain">
                         <div>
-                            <div class="fs-5 fw-bold lh-1">SIDANG</div>
+                            <div class="fs-6 fw-bold lh-1" style="letter-spacing: 0.1rem;">SIDANG</div>
                             <div class="text-uppercase fw-medium lh-sm mt-1"
                                  style="font-size: .5rem; letter-spacing: .04em; color: var(--color-tertiary);">
                                 Sistem Penilaian Sempro dan Skripsi
@@ -104,12 +104,12 @@ if ($userName !== '') {
                     </div>
  
                     <!-- menu -->
-                    <nav class="flex-grow-1 overflow-y-auto py-3">
-                        <div class="list-group list-group-flush sb-list">
+                    <nav class="flex-grow-1 overflow-y-auto py-1">
+                        <div class="list-group list-group-flush sb-list" style="font-size: 0.75rem;">
  
                             <!-- Dasbor -->
                             <a href="#"
-                               class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-3 py-2 small fw-semibold text-decoration-none">
+                               class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-2 py-1  text-decoration-none">
                                 <i class="bi bi-grid fs-6"></i>
                                 <span>Dasbor</span>
                             </a>
@@ -117,7 +117,7 @@ if ($userName !== '') {
                             <!-- Manajemen Akun -->
                             <div class="sb-group">
                                 <a href="#sbGroupAkun"
-                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-3 py-2 small fw-semibold text-decoration-none"
+                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-2 py-1  text-decoration-none"
                                    data-bs-toggle="collapse" role="button" aria-expanded="true" aria-controls="sbGroupAkun">
                                     <i class="bi bi-person-gear fs-6"></i>
                                     <span>Manajemen Akun</span>
@@ -133,14 +133,14 @@ if ($userName !== '') {
  
                             <!-- Manajemen Role -->
                             <a href="#"
-                               class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-3 py-2 small fw-semibold text-decoration-none">
+                               class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-2 py-1  text-decoration-none">
                                 <i class="bi bi-shield-check fs-6"></i>
                                 <span>Manajemen Role</span>
                             </a>
  
                             <!-- Manajemen Kegiatan -->
                             <a href="#"
-                               class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-3 py-2 small fw-semibold text-decoration-none">
+                               class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-2 py-1  text-decoration-none">
                                 <i class="bi bi-calendar3 fs-6"></i>
                                 <span>Manajemen Kegiatan</span>
                             </a>
@@ -148,7 +148,7 @@ if ($userName !== '') {
                             <!-- Manajemen Skripsi -->
                             <div class="sb-group">
                                 <a href="#sbGroupSkripsi"
-                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-3 py-2 small fw-semibold text-decoration-none"
+                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-2 py-1  text-decoration-none"
                                    data-bs-toggle="collapse" role="button" aria-expanded="true" aria-controls="sbGroupSkripsi">
                                     <i class="bi bi-mortarboard fs-6"></i>
                                     <span>Manajemen Skripsi</span>
@@ -156,16 +156,16 @@ if ($userName !== '') {
                                 </a>
                                 <div class="collapse show" id="sbGroupSkripsi">
                                     <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Pengajuan Proposal</a>
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Pengajuan Proposal</a>
                                     <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Skripsi</a>
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Skripsi</a>
                                 </div>
                             </div>
  
                             <!-- Manajemen Bimbingan -->
                             <div class="sb-group">
                                 <a href="#sbGroupBimbingan"
-                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-3 py-2 small fw-semibold text-decoration-none"
+                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-2 py-1  text-decoration-none"
                                    data-bs-toggle="collapse" role="button" aria-expanded="true" aria-controls="sbGroupBimbingan">
                                     <i class="bi bi-book fs-6"></i>
                                     <span>Manajemen Bimbingan</span>
@@ -173,18 +173,18 @@ if ($userName !== '') {
                                 </a>
                                 <div class="collapse show" id="sbGroupBimbingan">
                                     <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Pembagian Bimbingan</a>
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Pembagian Bimbingan</a>
                                     <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Bimbingan Proposal</a>
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Bimbingan Proposal</a>
                                     <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Bimbingan Skripsi</a>
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Bimbingan Skripsi</a>
                                 </div>
                             </div>
  
                             <!-- Manajemen Seminar -->
                             <div class="sb-group">
                                 <a href="#sbGroupSeminar"
-                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-3 py-2 small fw-semibold text-decoration-none"
+                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-2 py-1  text-decoration-none"
                                    data-bs-toggle="collapse" role="button" aria-expanded="true" aria-controls="sbGroupSeminar">
                                     <i class="bi bi-person-workspace fs-6"></i>
                                     <span>Manajemen Seminar</span>
@@ -192,16 +192,16 @@ if ($userName !== '') {
                                 </a>
                                 <div class="collapse show" id="sbGroupSeminar">
                                     <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Pengajuan Seminar</a>
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Pengajuan Seminar</a>
                                     <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Penjadwalan Seminar</a>
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Penjadwalan Seminar</a>
                                 </div>
                             </div>
  
                             <!-- Manajemen Sidang -->
                             <div class="sb-group">
                                 <a href="#sbGroupSidang"
-                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-3 py-2 small fw-semibold text-decoration-none"
+                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-2 py-1  text-decoration-none"
                                    data-bs-toggle="collapse" role="button" aria-expanded="true" aria-controls="sbGroupSidang">
                                     <i class="bi bi-people fs-6"></i>
                                     <span>Manajemen Sidang</span>
@@ -209,16 +209,16 @@ if ($userName !== '') {
                                 </a>
                                 <div class="collapse show" id="sbGroupSidang">
                                     <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Pengajuan Sidang</a>
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Pengajuan Sidang</a>
                                     <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Penjadwalan Sidang</a>
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Penjadwalan Sidang</a>
                                 </div>
                             </div>
  
                             <!-- Manajemen Nilai -->
                             <div class="sb-group">
                                 <a href="#sbGroupNilai"
-                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-3 py-2 small fw-semibold text-decoration-none"
+                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-2 py-1  text-decoration-none"
                                    data-bs-toggle="collapse" role="button" aria-expanded="true" aria-controls="sbGroupNilai">
                                     <i class="bi bi-bar-chart fs-6"></i>
                                     <span>Manajemen Nilai</span>
@@ -226,9 +226,9 @@ if ($userName !== '') {
                                 </a>
                                 <div class="collapse show" id="sbGroupNilai">
                                     <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Nilai Proposal</a>
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Nilai Proposal</a>
                                     <a href="#"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none">Nilai Skripsi</a>
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Nilai Skripsi</a>
                                 </div>
                             </div>
  
@@ -236,7 +236,7 @@ if ($userName !== '') {
                     </nav>
  
                     <!-- footer sidebar -->
-                    <div class="d-flex flex-shrink-0 align-items-center gap-3 px-4 border-top border-light border-opacity-25 bg-black bg-opacity-25" style="height: var(--topbar-h);">
+                    <div class="d-flex flex-shrink-0 align-items-center gap-2 px-1 border-top border-light border-opacity-25 bg-black bg-opacity-25" style="height: 56px;">
                         <img src="<?= BASE_URL ?>/assets/img/logoPNJ.png" alt="" width="36" height="36" class="flex-shrink-0 object-fit-contain">
                         <div class="lh-sm">
                             <div class="fw-bold text-uppercase" style="font-size: .75rem;">Politeknik Negeri Jakarta</div>
@@ -253,8 +253,8 @@ if ($userName !== '') {
     <div class="main flex-grow-1 d-flex flex-column">
  
         <!-- ===================== TOPBAR ===================== -->
-        <header class="navbar bg-white border-bottom border-info-subtle sticky-top px-3 px-lg-4 flex-nowrap"
-                style="height: var(--topbar-h);">
+        <header class="navbar flex-shrink-0  py-0 bg-white border-bottom border-info-subtle sticky-top px-3 px-lg-4 flex-nowrap"
+                style="height: 56px;">
  
             <!-- kiri: tombol menu (mobile) + breadcrumb -->
             <div class="d-flex align-items-center gap-3">
@@ -290,7 +290,7 @@ if ($userName !== '') {
                        data-bs-toggle="dropdown" aria-expanded="false" role="button">
                         <span class="small fw-medium d-none d-sm-inline">Asih Sukaesih</span>
                         <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white fw-semibold flex-shrink-0"
-                              style="width: 40px; height: 40px; background-color: #0B4A8B; font-size: .8rem;">AS</span>
+                              style="width: 35px; height: 35px; background-color: #0B4A8B; font-size: .8rem;">AS</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                         <li>
@@ -305,4 +305,4 @@ if ($userName !== '') {
             </div>
         </header>
  
-        <div class="flex-grow-1 p-4">
+        <div class="flex-grow-1 overflow-auto px-3 py-2">
