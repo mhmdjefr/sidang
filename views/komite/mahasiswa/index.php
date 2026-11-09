@@ -15,7 +15,7 @@ $from  = $total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0;
 $to    = $total > 0 ? $from + count($mahasiswa) - 1 : 0;
 $query = '&q=' . urlencode($search) . '&sort=' . urlencode($sort);
 
-require_once __DIR__ . '/../../../layout/header.php';
+require_once __DIR__ . '/../../layout/header.php';
 ?>
 
     <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
@@ -44,7 +44,7 @@ require_once __DIR__ . '/../../../layout/header.php';
         <div class="card border-0 shadow-sm">
             <div class="card-body p-3 p-md-4">
 
-                <form action="<?= BASE_URL ?>/komite-mahasiswa" method="GET" class="row g-3 pb-3 border-bottom" role="search">
+                <form action="<?= BASE_URL ?>/komite/mahasiswa" method="GET" class="row g-3 pb-3 border-bottom" role="search">
                     <div class="col-12 col-md">
                         <div class="input-group">
                         <span class="input-group-text input-sidang border-end-0 text-muted">
@@ -94,7 +94,7 @@ require_once __DIR__ . '/../../../layout/header.php';
                         <i class="bi bi-inbox text-muted" style="font-size: 2.5rem;"></i>
                         <?php if (!empty($search)): ?>
                             <p class="mt-3 mb-3 text-muted">Tidak ada mahasiswa yang cocok dengan "<?= htmlspecialchars($search) ?>".</p>
-                            <a href="<?= BASE_URL ?>/komite-mahasiswa" class="btn btn-outline-secondary btn-sm">Hapus pencarian</a>
+                            <a href="<?= BASE_URL ?>/komite/mahasiswa" class="btn btn-outline-secondary btn-sm">Hapus pencarian</a>
                         <?php else: ?>
                             <p class="mt-3 mb-3 text-muted">Belum ada data mahasiswa.</p>
                             <button type="button" class="btn btn-sidang btn-sm" data-bs-toggle="modal" data-bs-target="#modalForm">
@@ -170,17 +170,17 @@ require_once __DIR__ . '/../../../layout/header.php';
                             <nav aria-label="Pagination">
                                 <ul class="pagination pagination-sm mb-0 gap-1">
                                     <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                                        <a class="page-link rounded" href="<?= BASE_URL ?>/komite-mahasiswa?page=<?= $currentPage - 1 . $query ?>">Sebelumnya</a>
+                                        <a class="page-link rounded" href="<?= BASE_URL ?>../../../index.php">Sebelumnya</a>
                                     </li>
                                     <?php for ($i = 1; $i <= $totalPages; $i++): ?>
                                         <li class="page-item">
                                             <a class="page-link rounded <?= $i === $currentPage ? 'text-white' : '' ?>"
                                                style="<?= $i === $currentPage ? 'background: var(--primary); border-color: var(--primary);' : 'color: var(--color-text);' ?>"
-                                               href="<?= BASE_URL ?>/komite-mahasiswa?page=<?= $i . $query ?>"><?= $i ?></a>
+                                               href="<?= BASE_URL ?>../../../index.php"><?= $i ?></a>
                                         </li>
                                     <?php endfor; ?>
                                     <li class="page-item <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
-                                        <a class="page-link rounded" style="color: var(--color-text);" href="<?= BASE_URL ?>/komite-mahasiswa?page=<?= $currentPage + 1 . $query ?>">Selanjutnya</a>
+                                        <a class="page-link rounded" style="color: var(--color-text);" href="<?= BASE_URL ?>../../../index.php">Selanjutnya</a>
                                     </li>
                                 </ul>
                             </nav>
@@ -196,7 +196,7 @@ require_once __DIR__ . '/../../../layout/header.php';
     <!-- ===== MODAL FORM (Tambah & Edit) ===== -->
     <div class="modal fade" id="modalForm" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <form action="<?= BASE_URL ?>/komite-mahasiswa/store" method="POST" class="modal-content modal-sidang">
+            <form action="<?= BASE_URL ?>/komite/mahasiswa/store" method="POST" class="modal-content modal-sidang">
 
                 <div class="modal-header border-0 pb-0 px-4 pt-4">
                     <div class="d-flex align-items-center gap-3">
@@ -474,7 +474,7 @@ require_once __DIR__ . '/../../../layout/header.php';
                 // mode Edit
                 const d = row.dataset;
                 document.getElementById('formTitle').textContent = 'Formulir Edit Akun Mahasiswa';
-                form.action = BASE + '/komite-mahasiswa/' + d.id + '/update';
+                form.action = BASE + '/komite/mahasiswa/' + d.id + '/update';
                 form.nama.value       = d.nama;
                 form.nim.value        = d.nim;
                 form.email.value      = d.email;
@@ -486,7 +486,7 @@ require_once __DIR__ . '/../../../layout/header.php';
             } else {
                 // mode Tambah
                 document.getElementById('formTitle').textContent = 'Formulir Tambah Akun Mahasiswa';
-                form.action = BASE + '/komite-mahasiswa/store';
+                form.action = BASE + '/komite/mahasiswa/store';
                 setProdi('');
             }
         });
@@ -506,4 +506,4 @@ require_once __DIR__ . '/../../../layout/header.php';
         });
     </script>
 
-<?php require_once __DIR__ . '/../../../layout/footer.php'; ?>
+<?php require_once __DIR__ . '/../../layout/footer.php'; ?>

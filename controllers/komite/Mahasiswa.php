@@ -1,16 +1,14 @@
 <?php
 
-require_once __DIR__ . '/../models/MahasiswaModel.php';
-
-class KomiteMahasiswa
+class Mahasiswa
 {
     private $model;
     private $load;
 
     public function __construct()
     {
-        $this->model = new MahasiswaModel();
         $this->load  = new Loader();
+        $this->model = $this->load->model('Mahasiswa');
 
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
@@ -43,7 +41,7 @@ class KomiteMahasiswa
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
 
-        $this->load->view('views/komite/akun/mahasiswa/index.php', [
+        $this->load->view('views/komite/mahasiswa/index.php', [
             'mahasiswa'    => $mahasiswa,
             'search'       => $search,
             'sort'         => $sort,
@@ -57,8 +55,6 @@ class KomiteMahasiswa
             'flash'        => $flash,
         ]);
     }
-
-    // create() dan edit() tidak ada lagi: form tambah/edit sekarang berupa modal di index.php
 
     public function store()
     {
@@ -152,7 +148,7 @@ class KomiteMahasiswa
     private function redirect($type, $message)
     {
         $_SESSION['flash'] = ['type' => $type, 'message' => $message];
-        header('Location: ' . BASE_URL . '/komite-mahasiswa');
+        header('Location: ' . BASE_URL . '/komite/mahasiswa');
         exit;
     }
 }

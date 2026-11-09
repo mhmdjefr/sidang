@@ -9,11 +9,11 @@ $logoApp      = BASE_URL . '/assets/img/logoTIK.png';
 $logoInstansi = BASE_URL . '/assets/img/logoPNJ.png';
 
 $menu = [
-    ['label' => 'Dasbor', 'icon' => 'bi-grid', 'url' => 'dasbor'],
+    ['label' => 'Dashboard', 'icon' => 'bi-grid', 'url' => 'komite/dashboard'],
 
     ['label' => 'Manajemen Akun', 'icon' => 'bi-person-gear', 'children' => [
-        ['label' => 'Manajemen Mahasiswa', 'url' => 'komite-mahasiswa'],
-        ['label' => 'Manajemen Dosen',     'url' => 'komite-dosen'],
+        ['label' => 'Manajemen Mahasiswa', 'url' => 'komite/mahasiswa'],
+        ['label' => 'Manajemen Dosen',     'url' => 'komite/dosen'],
     ]],
 
     ['label' => 'Manajemen Role',     'icon' => 'bi-shield-check', 'url' => 'role'],
@@ -108,10 +108,10 @@ if ($userName !== '') {
                         <div class="list-group list-group-flush sb-list" style="font-size: 0.75rem;">
  
                             <!-- Dasbor -->
-                            <a href="#"
+                            <a href="<?= BASE_URL ?>/komite/dashboard"
                                class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-2 py-1  text-decoration-none">
                                 <i class="bi bi-grid fs-6"></i>
-                                <span>Dasbor</span>
+                                <span>Dashboard</span>
                             </a>
  
                             <!-- Manajemen Akun -->
@@ -124,10 +124,10 @@ if ($userName !== '') {
                                     <i class="bi bi-chevron-up sb-chevron ms-auto"></i>
                                 </a>
                                 <div class="collapse show" id="sbGroupAkun">
-                                    <a href="<?= BASE_URL ?>/komite-mahasiswa"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none <?= $page === 'komite-mahasiswa' ? 'active' : '' ?>">Manajemen Mahasiswa</a>
-                                    <a href="<?= BASE_URL ?>/komite-dosen"
-                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none <?= $page === 'komite-dosen' ? 'active' : '' ?>">Manajemen Dosen</a>
+                                    <a href="<?= BASE_URL ?>/komite/mahasiswa"
+                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none <?= $page === '/komite/mahasiswa' ? 'active' : '' ?>">Manajemen Mahasiswa</a>
+                                    <a href="<?= BASE_URL ?>/komite/dosen"
+                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none <?= $page === '/komite/dosen' ? 'active' : '' ?>">Manajemen Dosen</a>
                                 </div>
                             </div>
  

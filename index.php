@@ -39,6 +39,18 @@ if ($base !== '' && ($uri === '/' . $base || strpos($uri, '/' . $base . '/') ===
 $path     = trim($uri, '/');
 $segments = explode('/', $path);
 
+$roleDir = '';
+if (isset($segments[1]) && preg_match('/^[a-z]+$/', $segments[0])) {
+    $wanted = strtolower(str_replace('-', '', $segments[1]));
+    foreach (glob(__DIR__ . '/controllers/' . $segments[0] . '/*.php') ?: [] as $roleController) {
+        if (strtolower(basename($roleController, '.php')) === $wanted) {
+            $roleDir = $segments[0] . '/';
+            array_shift($segments);
+            break;
+        }
+    }
+}
+
 // this is sample guys, when ure accessing the yourwebsite.com/account/id-account-1/edit
 // path will contain account/id-account-1/edit
 // segment will contain  [0] -> account, [1] -> id-account-1, [2] -> edit,
@@ -67,7 +79,7 @@ $controllerFile = null;
 $controllerName = null;
 $squashedPage   = strtolower(str_replace('-', '', $page));
 
-foreach (glob(__DIR__ . '/controllers/*.php') as $candidate) {
+foreach (glob(__DIR__ . '/controllers/' . $roleDir . '*.php') as $candidate) {
     $candidateName = basename($candidate, '.php');
     if (strtolower($candidateName) === $squashedPage) {
         $controllerFile = $candidate;
@@ -86,7 +98,7 @@ $canonicalPage = strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $controllerNa
 
 if ($page !== $canonicalPage) {
     $rest     = implode('/', array_slice($segments, 1));
-    $location = BASE_URL . '/' . $canonicalPage . ($rest !== '' ? '/' . $rest : '');
+    $location = BASE_URL . '/' . $roleDir . $canonicalPage . ($rest !== '' ? '/' . $rest : '');
     if (!empty($_SERVER['QUERY_STRING'])) {
         $location .= '?' . $_SERVER['QUERY_STRING'];
     }
