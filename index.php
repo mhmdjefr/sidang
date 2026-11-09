@@ -30,7 +30,17 @@ if ($base !== '' && ($uri === '/' . $base || strpos($uri, '/' . $base . '/') ===
 $path = trim($uri, '/');
 $segments = explode('/', $path);
 
-define('BASE_URL', $base === '' ? '' : '/' . $base);
+$roleDir = '';
+if (isset($segments[1]) && preg_match('/^[a-z]+$/', $segments[0])) {
+    $wanted = strtolower(str_replace('-', '', $segments[1]));
+    foreach (glob(__DIR__ . '/controllers/' . $segments[0] . '/*.php') ?: [] as $roleController) {
+        if (strtolower(basename($roleController, '.php')) === $wanted) {
+            $roleDir = $segments[0] . '/';
+            array_shift($segments);
+            break;
+        }
+    }
+}
 
 // Default controller
 $noIdActions = ['create', 'store'];
@@ -58,7 +68,7 @@ $controllerFile = null;
 $controllerName = null;
 $squashedPage = strtolower(str_replace('-', '', $page));
 
-foreach (glob(__DIR__ . '/controllers/*.php') as $candidate) {
+foreach (glob(__DIR__ . '/controllers/' . $roleDir . '*.php') as $candidate) {
     $candidateName = basename($candidate, '.php');
 
     if (strtolower($candidateName) === $squashedPage) {

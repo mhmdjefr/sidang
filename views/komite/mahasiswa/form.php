@@ -1,0 +1,240 @@
+<?php
+
+$label = 'Mahasiswa';
+
+$modalId      = $modalFormId ?? ($modalId ?? 'modalForm');
+$slug         = $slug ?? '';
+$prodiList    = $prodiList    ?? [];
+$kelasByProdi = $kelasByProdi ?? [];
+?>
+
+<!-- Modal Bootstrap: satu modal untuk Tambah, Edit, dan Detail -->
+<div class="modal fade" id="<?= $modalId ?>" tabindex="-1" aria-labelledby="<?= $modalId ?>Label" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-scroll-body">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+
+            <!-- HEADER MODAL -->
+            <div class="modal-header px-4 py-2 border-bottom align-items-center">
+                <div class="d-flex align-items-center gap-3">
+                    <!-- Aksen garis biru vertikal di sebelah kiri judul -->
+                    <div style="width: 8px; height: 32px; background-color: var(--primary); border-radius: 4px;"></div>
+                    <div>
+                        <h5 class="fw-bold mb-0 js-form-title" id="<?= $modalId ?>Label" style="color: var(--primary);"
+                            data-title-add="Formulir Tambah Akun <?= htmlspecialchars($label) ?>"
+                            data-title-edit="Formulir Edit Akun <?= htmlspecialchars($label) ?>"
+                            data-title-detail="Detail Akun <?= htmlspecialchars($label) ?>">
+                            Formulir Tambah Akun <?= htmlspecialchars($label) ?>
+                        </h5>
+                        <small style="font-size: 0.7rem; color: var(--color-text-desc);">Sistem SIDANG TIK PNJ &bull; Kelola Data &amp; Akun Terdaftar</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- FORM & BODY MODAL -->
+            <form class="js-form d-flex flex-column overflow-hidden"
+                  action="<?= BASE_URL ?>/<?= $slug ?>/store" method="POST">
+
+                <div class="modal-body px-4 py-2 bg-light scroll-thin">
+
+                    <!-- fieldset disabled (diatur script) = semua input terkunci di mode Detail -->
+                    <fieldset class="js-fieldset">
+
+                        <!-- ============ INPUT: tambah / ubah / hapus di antara penanda ini ============ -->
+                        <!-- name pada input harus sama dengan kunci di $formFields (index.php) dan kolom di model -->
+
+                        <!-- ---------- Data Mahasiswa ---------- -->
+                        <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
+                            <h6 class="fw-bold mb-3" style="color: var(--primary);">Data <?= htmlspecialchars($label) ?></h6>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" for="field-nama">
+                                    Nama <span class="text-danger js-edit-only">*</span>
+                                </label>
+                                <input type="text" id="field-nama" name="nama" class="form-control"
+                                       placeholder="Masukkan nama..." required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" for="field-nim">
+                                    NIM <span class="text-danger js-edit-only">*</span>
+                                </label>
+                                <input type="text" id="field-nim" name="nim" class="form-control"
+                                       placeholder="Masukkan nim..." required>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-email">
+                                        Email <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <input type="email" id="field-email" name="email" class="form-control"
+                                           placeholder="Masukkan email..." required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-no_hp">
+                                        No HP <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <input type="text" id="field-no_hp" name="no_hp" class="form-control"
+                                           placeholder="Masukkan no hp..." required>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">
+                                        Program Studi <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <div class="dropdown">
+                                        <input type="hidden" name="prodi" id="prodiInput">
+                                        <button type="button" class="prodi-toggle" id="prodiToggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <span id="prodiLabel"><span class="placeholder-text">Pilih program studi...</span></span>
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
+                                        <div class="dropdown-menu prodi-menu">
+                                            <?php foreach ($prodiList as $code => $prodiName): ?>
+                                                <button type="button" class="dropdown-item prodi-item" data-code="<?= htmlspecialchars($code) ?>">
+                                                    <span><?= htmlspecialchars($prodiName) ?></span>
+                                                    <small class="text-muted"><?= htmlspecialchars($code) ?></small>
+                                                </button>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="kelasSelect">
+                                        Kelas <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <select name="kelas" id="kelasSelect" class="form-select" required disabled>
+                                        <option value="">Pilih kelas...</option>
+                                    </select>
+                                    <small class="d-block mt-2 js-edit-only" style="color: #94A3B8;">Pilih kelas yang sesuai berdasarkan program studi yang aktif.</small>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="form-label fw-semibold small">
+                                    Status Akun <span class="text-danger js-edit-only">*</span>
+                                </label>
+                                <div class="row g-3">
+                                    <div class="col-6">
+                                        <input type="radio" class="btn-check" name="status" id="statusAktif" value="aktif" checked>
+                                        <label class="status-option" for="statusAktif">
+                                            <span class="radio-dot"></span>
+                                            <i class="bi bi-circle-fill text-success" style="font-size: .6rem;"></i> Aktif
+                                        </label>
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="radio" class="btn-check" name="status" id="statusNonaktif" value="nonaktif">
+                                        <label class="status-option" for="statusNonaktif">
+                                            <span class="radio-dot"></span>
+                                            <i class="bi bi-circle-fill text-danger" style="font-size: .6rem;"></i> Nonaktif
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ---------- Data Orang Tua ---------- -->
+                        <div class="card border bg-white shadow-sm rounded-3 p-4">
+                            <h6 class="fw-bold mb-3" style="color: var(--primary);">Data Orang Tua</h6>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-ortu_nama">
+                                        Nama <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <input type="text" id="field-ortu_nama" name="ortu_nama" class="form-control"
+                                           placeholder="Masukkan nama orang tua..." required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-ortu_no_hp">
+                                        No Ortu <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <input type="text" id="field-ortu_no_hp" name="ortu_no_hp" class="form-control"
+                                           placeholder="Masukkan no hp orang tua..." required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ============ AKHIR INPUT ============ -->
+
+                    </fieldset>
+                </div>
+
+                <!-- FOOTER MODAL -->
+                <div class="modal-footer px-4 py-2 bg-white border-top d-flex justify-content-between align-items-center">
+                    <div class="text-muted small js-edit-only">
+                        <i class="bi bi-info-circle me-1"></i> ( <span class="text-danger">*</span> ) Bidang bertanda bintang wajib diisi
+                    </div>
+
+                    <div class="d-flex gap-2 ms-auto">
+                        <button type="submit" class="btn text-white px-4 js-edit-only" style="background-color: var(--primary);"
+                                data-text-add="Simpan Data Mahasiswa" data-text-edit="Simpan Perubahan">
+                            <i class="bi bi-check-lg me-1"></i> <span class="js-submit-text">Simpan Data Mahasiswa</span>
+                        </button>
+                        <button type="button" class="btn px-4 js-detail-only d-none" data-bs-dismiss="modal" style="background-color: var(--danger); color: white;">
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- Script khusus form Mahasiswa: dropdown Prodi -> pilihan Kelas -->
+<script>
+    (function () {
+        var modalEl = document.getElementById('<?= $modalId ?>');
+        if (!modalEl) return;
+
+        var prodiList    = <?= json_encode($prodiList) ?>;
+        var kelasByProdi = <?= json_encode($kelasByProdi) ?>;
+
+        var prodiInput  = document.getElementById('prodiInput');
+        var prodiLabel  = document.getElementById('prodiLabel');
+        var kelasSelect = document.getElementById('kelasSelect');
+
+        function setProdi(code, kelas, locked) {
+            prodiInput.value = code;
+
+            modalEl.querySelectorAll('.prodi-item').forEach(function (i) {
+                var active = i.dataset.code === code;
+                i.classList.toggle('active', active);
+                i.querySelector('small').innerHTML = active ? '<i class="bi bi-check-lg"></i>' : i.dataset.code;
+            });
+
+            if (!code) {
+                prodiLabel.innerHTML = '<span class="placeholder-text">Pilih program studi...</span>';
+                kelasSelect.innerHTML = '<option value="">Pilih kelas...</option>';
+                kelasSelect.disabled = true;
+                return;
+            }
+
+            prodiLabel.innerHTML = '<span class="prodi-code">' + code + '</span>' + (prodiList[code] || '');
+            kelasSelect.innerHTML = '<option value="">Pilih kelas...</option>' +
+                (kelasByProdi[code] || []).map(function (k) {
+                    return '<option value="' + k + '">' + k + '</option>';
+                }).join('');
+            kelasSelect.value = kelas || '';
+            kelasSelect.disabled = !!locked;
+        }
+
+        modalEl.querySelectorAll('.prodi-item').forEach(function (item) {
+            item.addEventListener('click', function () { setProdi(item.dataset.code, '', false); });
+        });
+
+        // dipanggil index.php setelah input terisi (mode add / edit / detail)
+        modalEl.addEventListener('form:filled', function (e) {
+            var row    = e.detail.row;
+            var locked = e.detail.mode === 'detail';
+            if (row) {
+                setProdi(row.prodi || '', row.kelas || '', locked);
+            } else {
+                setProdi('', '', false);
+            }
+        });
+    })();
+</script>
