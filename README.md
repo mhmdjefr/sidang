@@ -17,7 +17,7 @@ composer install
 Create the database (empty — tables get created later as you generate resources):
 
 ```
-CREATE DATABASE sidang_pbl;
+CREATE DATABASE pbl_sidang;
 ```
 
 Adjust the credentials in `config/database.php` if they differ from the default (`root` / no password / `localhost`).
@@ -32,35 +32,97 @@ composer serve
 
 Open `http://localhost:5000`.
 
-## Generating a new resource
+## Project conventions
 
-This project ships with no resources at all (no Products/Categories/etc.) — it's empty, ready to generate whatever you need:
+Pages are grouped **per user (role)**. Models are shared: one per table.
 
 ```
-composer makeMVC ResourceName
+controllers/
+  Auth.php                    shared by every user (login / logout)
+  komite/     Dashboard.php  Mahasiswa.php ...     -> /komite/dashboard, /komite/mahasiswa
+  dosen/      ...
+  mahasiswa/  ...
+models/       MahasiswaModel.php  BimbinganModel.php ...    one per table, used by every role
+views/
+  layout/                     header.php, footer.php
+  komite/mahasiswa/           index.php, form.php
+  dosen/ ...  mahasiswa/ ...
+```
+
+| What | Rule | Example |
+|---|---|---|
+| Page (controller + view folder) | The menu name in CamelCase, inside the role folder | `controllers/komite/Mahasiswa.php`, `views/komite/mahasiswa/` |
+| URL | `/role/page-name` | `/komite/mahasiswa`, `/komite/bimbingan-proposal` |
+| Model | Table name in CamelCase + `Model`, directly in `models/` | `ProgramStudiModel` (table `program_studi`) |
+| Seeder | Table name + `Seeder` | `ProgramStudiSeeder` |
+| Shared by every role | Outside the role folders | `Auth.php`, `AuthModel.php` |
+
+Menu groups (e.g. "Manajemen Akun") exist only in the sidebar, not as folders. A lecturer who is supervisor, examiner or both is still the single role `dosen`: show the supervision / examiner menus depending on the data (`dosen_pembimbing_kelompok`, `penguji_sidang`), not by creating a new role.
+
+### Using models in a controller
+
+```php
+$this->load  = new Loader();
+$this->model = $this->load->model('Mahasiswa');   // models/MahasiswaModel.php
+```
+
+`Loader::model()` loads the file and returns `new MahasiswaModel()`, so the code does not depend on the folder the controller lives in.
+
+* One controller can use several models.
+* SQL (including JOINs) lives in the model only. Controllers and views contain no SQL.
+* Two roles that need the same data use the same model, with a different method (e.g. `getAll()` for komite, `getByDosen($id)` for dosen).
+
+<details>
+<summary>Loader::model() (already in core/Loader.php)</summary>
+
+```php
+public function model($name)
+{
+    if (!preg_match('/^[A-Za-z]+$/', $name)) {
+        throw new InvalidArgumentException("Invalid model name: {$name}");
+    }
+
+    $class = $name . 'Model';
+    require_once __DIR__ . '/../models/' . $class . '.php';
+
+    return new $class();
+}
+```
+
+</details>
+
+## Generating a new resource
+
+Create a page (controller + views, and the model when it does not exist yet) with:
+
+```
+composer makeMVC [role/]ResourceName
 ```
 
 Example:
 
 ```
-composer makeMVC Categories
+composer makeMVC komite/Categories
 ```
 
 This creates:
 
 ```
-models/CategoriesModel.php
-controllers/Categories.php
-views/categories/index.php
-views/categories/form.php
+models/CategoriesModel.php            (only when it does not exist yet, it is shared by every role)
+controllers/komite/Categories.php
+views/komite/categories/index.php
+views/komite/categories/form.php
 ```
+
+The page is then available at `/komite/categories`. The allowed roles are listed in `tools/roles.php` (same names as the `role` table). Without a role (`composer makeMVC Categories`) the files go directly to `controllers/` and `views/`: use that only for pages shared by every role.
 
 It's a minimal template (just an `id` + `name` field). The generator prints the `CREATE TABLE` query at the end — you still have to run that yourself. If the resource needs more fields, just edit the generated files directly.
 
 Naming rules:
 
-* Write the resource name in CamelCase. The **table name** is the snake_case version, the **URL** is the kebab-case version. Example: `ProgramStudi` → table `program_studi`, URL `/program-studi`.
+* Write the resource name in CamelCase. The **table name** is the snake_case version, the **URL** is the kebab-case version. Example: `komite/ProgramStudi` → table `program_studi`, URL `/komite/program-studi`.
 * The template assumes a table with a UUID `id` and a `name` column. If your table is different (e.g. auto-increment `id`, a `nama` column), edit the generated model, controller and views to match.
+* When the model already exists (for example `dosen/Mahasiswa` after `komite/Mahasiswa`), it is reused and never overwritten.
 
 To add it to the sidebar, edit `views/layout/header.php`.
 
@@ -69,34 +131,23 @@ To add it to the sidebar, edit `views/layout/header.php`.
 Some menu pages show data from more than one table (e.g. *Bimbingan Proposal* = `bimbingan` + `jadwal_bimbingan` + `mahasiswa` + `dosen`). `makeMVC` is built around one table, so use these two generators instead:
 
 ```
-composer makeModel Bimbingan                           # models/BimbinganModel.php (table: bimbingan)
-composer makeController BimbinganProposal Bimbingan    # controllers/BimbinganProposal.php + views/bimbinganproposal/index.php
+composer makeModel Bimbingan                                 # models/BimbinganModel.php (table: bimbingan)
+composer makeController komite/BimbinganProposal Bimbingan   # controllers/komite/BimbinganProposal.php + views/komite/bimbinganproposal/index.php
 ```
 
 * `makeModel <Name>` creates the model of one table (`DosenPembimbingKelompok` -> table `dosen_pembimbing_kelompok`) with `getAll()` and `getById()`. Write the JOIN queries yourself, inside that model.
-* `makeController <PageName> [Model[,Model2]]` creates the page: the name gives the controller, the view folder, the URL (`BimbinganProposal` -> `/bimbingan-proposal`) and the page title. The second argument is the model(s) the page uses (default: a model with the same name as the page). Several models are separated by a comma, without spaces.
+* `makeController [role/]<PageName> [Model[,Model2]]` creates the page: the name gives the controller, the view folder, the URL (`komite/BimbinganProposal` -> `/komite/bimbingan-proposal`) and the page title. The second argument is the model(s) the page uses (default: a model with the same name as the page). Several models are separated by a comma, without spaces.
 * The starter view shows every column as-is. Call your own model method in `index()` (instead of `getAll()`) and pick the columns in the view.
-* One model can serve many pages. *Bimbingan Proposal* and *Bimbingan Skripsi* both use `BimbinganModel`, so run `makeModel Bimbingan` once and `makeController` twice.
+* One model can serve many pages and roles. *Bimbingan Proposal* and *Bimbingan Skripsi* both use `BimbinganModel`, so run `makeModel Bimbingan` once and `makeController` twice.
 
 ### Which command do I use?
 
 | I want... | Command |
 |---|---|
-| A page to add / edit / delete rows (CRUD) | `composer makeMVC Name`, then change the columns to match your table |
-| A page that only lists / shows data (often several tables) | `composer makeModel Table`, then `composer makeController PageName Table` |
+| A page to add / edit / delete rows (CRUD) | `composer makeMVC role/Name`, then change the columns to match your table |
+| A page that only lists / shows data (often several tables) | `composer makeModel Table`, then `composer makeController role/PageName Table` |
 | A form that saves into several tables | `makeMVC` as the starting point, then write the extra tables in the model, inside one transaction |
 | Dummy data for a table | `composer makeSeeder Name` |
-
-### Role folders (optional)
-
-Put a role in front of the name to keep each role's pages in its own folder:
-
-```
-composer makeMVC komite/Mahasiswa                          # controllers/komite/Mahasiswa.php, views/komite/mahasiswa/, URL /komite/mahasiswa
-composer makeController dosen/BimbinganProposal Bimbingan  # controllers/dosen/BimbinganProposal.php, URL /dosen/bimbingan-proposal
-```
-
-Models stay shared in `models/`. The allowed roles are listed in `tools/roles.php` (same names as the `role` table). The router only uses a role folder when the controller exists inside it, so a resource that is named like a role (e.g. `Komite`) keeps working.
 
 ## Seeding (dummy / initial data)
 
@@ -169,16 +220,17 @@ $this->call([
 ## Folder structure
 
 ```
-index.php              front controller -- EVERY request goes through here
-config/database.php     PDO connection
-core/Loader.php          helper for loading views from a controller
+index.php                front controller -- EVERY request goes through here
+config/database.php      PDO connection
+core/Loader.php          helper for loading views and models from a controller
 core/Seeder.php          base class for every seeder (insert, idOf, truncate, ...)
-controllers/             one class per resource
-models/                  one class per resource, talks to the database
+controllers/             Auth.php (shared) + one folder per role: komite/, dosen/, mahasiswa/
+models/                  one class per table (shared by every role), talks to the database
 views/
   layout/                header.php & footer.php, shared by every page
   errors/                error page (unhandled exceptions)
-  <resource>/             index.php & form.php per resource
+  auth/                  login page
+  <role>/<page>/         index.php & form.php per page
 database/seeders/        DatabaseSeeder + one seeder per table
 tools/make-mvc.php       generator behind composer makeMVC
 tools/make-model.php     generator behind composer makeModel
@@ -204,6 +256,8 @@ $controllerName->$action($id)
 * `POST /categories/{id}/update` -> `Categories::update($id)`
 * `POST /categories/{id}/delete` -> `Categories::delete($id)`
 
+With a role folder the URL starts with the role: `GET /komite/mahasiswa` -> `Mahasiswa::index()` in `controllers/komite/`, `POST /komite/mahasiswa/store` -> `Mahasiswa::store()`. The first segment is treated as a role only when `controllers/<role>/<Page>.php` exists, so a shared page whose name equals a role (e.g. `/komite/create` handled by `controllers/Komite.php`) keeps working.
+
 `store`, `update`, and `delete` must go through POST — accessing them via GET returns 404.
 
 If the URL has no third segment (e.g. just `/categories/{id}`), the default action is `detail`. Controllers generated by `composer makeMVC` don't get a `detail()` method automatically — add it yourself if you need it (`public function detail($id) { ... }`), otherwise that URL pattern will just 404.
@@ -222,5 +276,7 @@ The full walkthrough of the MVC concepts, routing, and a complete request trace 
 | `Unknown column '...'` | A column name in the seeder (or generated model) does not match the table. Compare with the table's *Structure* in phpMyAdmin. |
 | `No row in 'x' where ... Seed that table first.` | A parent seeder runs after the child seeder. Reorder the list in `DatabaseSeeder.php`. |
 | `Seeder file not found: ...` | A name listed in `DatabaseSeeder.php` has no file in `database/seeders/`. Check the spelling. |
-| `Failed opening required '.../roles.php'` | The file must be named exactly `tools/roles.php` (lowercase). Windows ignores the case, Linux and macOS do not. |
+| `Unknown role '...'` (makeMVC / makeController) | The role is not in `tools/roles.php`. Use `komite`, `dosen` or `mahasiswa`, or add the new role to that file. |
+| `404 - Page not found` on `/komite/xyz` | The router needs `controllers/komite/Xyz.php` (the page name, dashes are ignored). Check the file name and its folder. |
+| `Call to undefined method Loader::model()` | `core/Loader.php` is missing the `model()` method. Copy it from *Project conventions* above. |
 | `Model not found yet: ...` (after `makeController`) | The page uses a model that does not exist. Run the `composer makeModel ...` line it prints. |
