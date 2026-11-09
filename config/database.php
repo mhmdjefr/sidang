@@ -1,7 +1,7 @@
 <?php
 
 $host    = 'localhost';
-$db_name = 'tik_pbl';
+$db_name = 'tik_pbl_2025_4';
 $user    = 'root';
 $pass    = '';
 

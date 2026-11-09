@@ -9,8 +9,11 @@
 <body style="min-height: 100vh; background: #f4f6fb;" class="d-flex align-items-center justify-content-center">
 
     <div class="text-center p-4" style="max-width: 480px;">
-        <img src="https://i.pinimg.com/736x/ff/41/63/ff416364fd7c064230b9d1d1e7fe3c8b.jpg"
-             alt="error cat" class="img-fluid rounded-3 shadow-sm mb-3">
+        <img src="https://media.tenor.com/G2mqJo9l97sAAAAM/same-chan-sabart.gif" 
+         width="480" 
+         height="480" 
+         alt="error cat" 
+         class="img-fluid rounded-3 shadow-sm mb-3">
 
         <h4 class="mb-1">Ada yang error, bro.</h4>
         <p class="text-muted small mb-3">Ini bukan 404 -- ini beneran ada yang salah di kode.</p>
