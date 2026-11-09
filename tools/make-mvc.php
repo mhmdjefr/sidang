@@ -1,45 +1,56 @@
 <?php
 
-$roles = require __DIR__ . '/roles.php';
+// Only run from the terminal (composer), never from a browser.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('This script can only be run from the command line.');
+}
 
-$name = $argv[1] ?? null;
+// Allowed roles = folder names under controllers/ and views/ (edit tools/roles.php to add one)
+$roles = is_file(__DIR__ . '/roles.php') ? require __DIR__ . '/roles.php' : ['komite', 'dosen', 'mahasiswa'];
 
-// "komite/Mahasiswa" -> role "komite" + resource "Mahasiswa" (controller & views go into the role folder, the model is shared)
+$name     = $argv[1] ?? null;   // [role/]Page, e.g. komite/Mahasiswa
+$modelArg = $argv[2] ?? null;   // optional model (= table), e.g. Mahasiswa. Default: same as the page name
+if ($modelArg === '') $modelArg = null;
+
+// "komite/Mahasiswa" -> role "komite" + page "Mahasiswa"
 $role = '';
 if ($name && strpos($name, '/') !== false) {
     [$role, $name] = explode('/', $name, 2);
 }
 
 if ($role !== '' && !in_array($role, $roles, true)) {
-    fwrite(STDERR, "Unknown role '{$role}'. Available roles: " . implode('/', $roles) . " (add new ones in tools/roles.php)\n");
+    fwrite(STDERR, "Unknown role '{$role}'. Available roles: " . implode(', ', $roles) . " (add new ones in tools/roles.php)\n");
     exit(1);
 }
 
-if (!$name || !preg_match('/^[A-Za-z]+$/', $name)) {
-    fwrite(STDERR, "Usage: composer makeMVC [role/]<Name>\n");
-    fwrite(STDERR, "Example: composer makeMVC Categories\n");
-    fwrite(STDERR, "         composer makeMVC komite/Mahasiswa\n");
+if (!$name || !preg_match('/^[A-Za-z]+$/', $name) || ($modelArg !== null && !preg_match('/^[A-Za-z]+$/', $modelArg))) {
+    fwrite(STDERR, "Usage: composer makeMVC [role/]<Name> [Model]\n");
+    fwrite(STDERR, "Example: composer makeMVC komite/Mahasiswa\n");
+    fwrite(STDERR, "         composer makeMVC Categories            (no role = shared page, controllers/Categories.php)\n");
     exit(1);
 }
 
-$name  = ucfirst($name);
-$lower = strtolower($name);
-$table = strtolower(preg_replace('/(?<!^)([A-Z])/', '_$1', $name)); // ProgramStudi -> program_studi (nama tabel)
-$rolePath = $role !== '' ? "{$role}/" : '';
-$up       = $role !== '' ? '../../' : '../';
-$viewPath = "{$rolePath}{$lower}";
-$slug     = $rolePath . strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $name));
+$name     = ucfirst($name);                                                  // Mahasiswa        (controller)
+$model    = ucfirst($modelArg ?? $name);                                     // Mahasiswa        (models/MahasiswaModel.php)
+$lower    = strtolower($model);                                              // mahasiswa        (variable names in the templates)
+$table    = strtolower(preg_replace('/(?<!^)([A-Z])/', '_$1', $model));      // ProgramStudi -> program_studi (table name)
+$rolePath = $role !== '' ? "{$role}/" : '';                                  // komite/
+$up       = $role !== '' ? '../../' : '../';                                 // from the view file back up to views/
+$viewPath = $rolePath . strtolower($name);                                   // komite/mahasiswa
+$slug     = $rolePath . strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $name));  // komite/mahasiswa, komite/bimbingan-proposal
 
 $root = dirname(__DIR__);
 
-$modelPath      = "$root/models/{$name}Model.php";
+$modelPath      = "$root/models/{$model}Model.php";
 $controllerPath = "$root/controllers/{$rolePath}{$name}.php";
 $viewDir        = "$root/views/{$viewPath}";
 $indexViewPath  = "$viewDir/index.php";
 $formViewPath   = "$viewDir/form.php";
 
 $conflicts = [];
-$reuseModel = $role !== '' && is_file($modelPath);   // role mode: the model is shared, reuse it
+// one model per table, shared by every role: reuse it when it already exists
+$reuseModel = ($role !== '' || $modelArg !== null) && is_file($modelPath);
 if (is_file($modelPath) && !$reuseModel) $conflicts[] = $modelPath;
 if (is_file($controllerPath)) $conflicts[] = $controllerPath;
 if (is_dir($viewDir))         $conflicts[] = $viewDir;
@@ -60,7 +71,7 @@ require_once __DIR__ . '/../config/database.php';
 
 use Ramsey\Uuid\Uuid;
 
-class {{NAME}}Model
+class {{MODEL}}Model
 {
     private $db;
 
@@ -118,8 +129,6 @@ EOT;
 $controllerTemplate = <<<'EOT'
 <?php
 
-require_once __DIR__ . '/{{UP}}models/{{NAME}}Model.php';
-
 class {{NAME}}
 {
     private $model;
@@ -127,8 +136,8 @@ class {{NAME}}
 
     public function __construct()
     {
-        $this->model = new {{NAME}}Model();
         $this->load  = new Loader();
+        $this->model = $this->load->model('{{MODEL}}');
     }
 
     public function index()
@@ -165,7 +174,7 @@ class {{NAME}}
 
         if (${{LOWER}} === null) {
             http_response_code(404);
-            echo '404 - {{NAME}} not found';
+            echo '404 - {{MODEL}} not found';
             return;
         }
 
@@ -181,7 +190,7 @@ class {{NAME}}
     {
         if ($this->model->getById($id) === null) {
             http_response_code(404);
-            echo '404 - {{NAME}} not found';
+            echo '404 - {{MODEL}} not found';
             return;
         }
 
@@ -197,7 +206,7 @@ class {{NAME}}
     {
         if ($this->model->getById($id) === null) {
             http_response_code(404);
-            echo '404 - {{NAME}} not found';
+            echo '404 - {{MODEL}} not found';
             return;
         }
 
@@ -222,7 +231,7 @@ $indexViewTemplate = <<<'EOT'
     </form>
 
     <a href="<?= BASE_URL ?>/{{SLUG}}/create" class="btn btn-primary">
-        <i class="bi bi-plus-lg"></i> Add {{NAME}}
+        <i class="bi bi-plus-lg"></i> Add {{MODEL}}
     </a>
 </div>
 
@@ -235,7 +244,7 @@ $indexViewTemplate = <<<'EOT'
         <?php else: ?>
             <p class="mt-3 mb-3 text-muted">No {{LOWER}} found yet.</p>
             <a href="<?= BASE_URL ?>/{{SLUG}}/create" class="btn btn-primary btn-sm">
-                <i class="bi bi-plus-lg"></i> Add {{NAME}}
+                <i class="bi bi-plus-lg"></i> Add {{MODEL}}
             </a>
         <?php endif; ?>
     </div>
@@ -289,7 +298,7 @@ require_once __DIR__ . '/{{UP}}layout/header.php';
     <div class="col-md-6">
         <div class="card">
             <div class="card-header">
-                <h4 class="mb-0">Form {{NAME}}</h4>
+                <h4 class="mb-0">Form {{MODEL}}</h4>
             </div>
 
             <div class="card-body">
@@ -316,9 +325,13 @@ require_once __DIR__ . '/{{UP}}layout/header.php';
 
 EOT;
 
-function render($template, $name, $lower, $slug, $table, $up, $viewPath)
+function render($template, $name, $model, $lower, $slug, $table, $viewPath, $up)
 {
-    return str_replace(['{{NAME}}', '{{LOWER}}', '{{SLUG}}', '{{TABLE}}', '{{UP}}', '{{VIEWPATH}}'], [$name, $lower, $slug, $table, $up, $viewPath], $template);
+    return str_replace(
+        ['{{NAME}}', '{{MODEL}}', '{{LOWER}}', '{{SLUG}}', '{{TABLE}}', '{{VIEWPATH}}', '{{UP}}'],
+        [$name, $model, $lower, $slug, $table, $viewPath, $up],
+        $template
+    );
 }
 
 if (!is_dir(dirname($controllerPath))) {
@@ -326,13 +339,13 @@ if (!is_dir(dirname($controllerPath))) {
 }
 mkdir($viewDir, 0755, true);
 
-if (!$reuseModel) file_put_contents($modelPath, render($modelTemplate, $name, $lower, $slug, $table, $up, $viewPath));
-file_put_contents($controllerPath, render($controllerTemplate, $name, $lower, $slug, $table, $up, $viewPath));
-file_put_contents($indexViewPath, render($indexViewTemplate, $name, $lower, $slug, $table, $up, $viewPath));
-file_put_contents($formViewPath, render($formViewTemplate, $name, $lower, $slug, $table, $up, $viewPath));
+if (!$reuseModel) file_put_contents($modelPath, render($modelTemplate, $name, $model, $lower, $slug, $table, $viewPath, $up));
+file_put_contents($controllerPath, render($controllerTemplate, $name, $model, $lower, $slug, $table, $viewPath, $up));
+file_put_contents($indexViewPath, render($indexViewTemplate, $name, $model, $lower, $slug, $table, $viewPath, $up));
+file_put_contents($formViewPath, render($formViewTemplate, $name, $model, $lower, $slug, $table, $viewPath, $up));
 
 echo "Created:\n";
-echo $reuseModel ? "  - (model reused, already exists: models/{$name}Model.php)\n" : "  - models/{$name}Model.php\n";
+echo $reuseModel ? "  - (model reused, already exists: models/{$model}Model.php)\n" : "  - models/{$model}Model.php\n";
 echo "  - controllers/{$rolePath}{$name}.php\n";
 echo "  - views/{$viewPath}/index.php\n";
 echo "  - views/{$viewPath}/form.php\n";
@@ -342,3 +355,9 @@ echo "\n";
 echo "Next steps:\n";
 echo "  1. Create the '{$table}' table: CREATE TABLE {$table} (id VARCHAR(36) PRIMARY KEY, name VARCHAR(150) NOT NULL);\n";
 echo "  2. Add a nav link in views/layout/header.php if you want it in the sidebar.\n";
+
+$loaderFile = "$root/core/Loader.php";
+if (is_file($loaderFile) && strpos(file_get_contents($loaderFile), 'function model(') === false) {
+    echo "\nWARNING: core/Loader.php has no model() method yet, the generated controller needs it.\n";
+    echo "         See README (Project conventions) or langkah-rapikan-struktur.md, step 2.\n";
+}

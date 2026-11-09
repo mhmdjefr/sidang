@@ -35,24 +35,24 @@ class Mahasiswa
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page       = min(max(1, (int) ($_GET['page'] ?? 1)), $totalPages);
 
-        $mahasiswa = $this->model->getAll($search, $sort, $perPage, ($page - 1) * $perPage);
+        $rows = $this->model->getAll($search, $sort, $perPage, ($page - 1) * $perPage);
 
-        // pesan sukses / gagal dari proses sebelumnya (dipakai sekali lalu dihapus)
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
 
         $this->load->view('views/komite/mahasiswa/index.php', [
-            'mahasiswa'    => $mahasiswa,
+            'rows'         => $rows,
             'search'       => $search,
             'sort'         => $sort,
-            'totalAktif'   => $this->model->countAktif(),
             'total'        => $total,
             'currentPage'  => $page,
             'totalPages'   => $totalPages,
             'perPage'      => $perPage,
+            'flash'        => $flash,
+
+            'totalAktif'   => $this->model->countAktif(),
             'prodiList'    => $this->model->getProdiList(),
             'kelasByProdi' => $this->model->getKelasByProdi(),
-            'flash'        => $flash,
         ]);
     }
 
