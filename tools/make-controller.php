@@ -6,11 +6,12 @@ if (PHP_SAPI !== 'cli') {
     exit('This script can only be run from the command line.');
 }
 
-$roles    = require __DIR__ . '/roles.php';
-$roleList = implode('/', $roles);
+// Allowed roles = folder names under controllers/ and views/ (edit tools/roles.php to add one)
+$roles = is_file(__DIR__ . '/roles.php') ? require __DIR__ . '/roles.php' : ['komite', 'dosen', 'mahasiswa'];
 
-$name     = $argv[1] ?? null;
-$modelArg = $argv[2] ?? null;
+$name     = $argv[1] ?? null;   // [role/]Page, e.g. komite/BimbinganProposal
+$modelArg = $argv[2] ?? null;   // model(s) used by the page, e.g. Bimbingan or DosenPembimbingKelompok,Dosen
+if ($modelArg === '') $modelArg = null;
 
 // "komite/BimbinganProposal" -> role "komite" + page "BimbinganProposal"
 $role = '';
@@ -18,25 +19,16 @@ if ($name && strpos($name, '/') !== false) {
     [$role, $name] = explode('/', $name, 2);
 }
 
-$usage = function () use ($roleList) {
-    fwrite(STDERR, "Usage: composer makeController [role/]<PageName> [Model[,Model2...]]\n");
-    fwrite(STDERR, "Example: composer makeController komite/BimbinganSkripsi Bimbingan\n");
-    fwrite(STDERR, "         composer makeController komite/PembagianBimbingan DosenPembimbingKelompok,Dosen\n");
-    fwrite(STDERR, "Roles: {$roleList}\n");
-    exit(1);
-};
-
 if ($role !== '' && !in_array($role, $roles, true)) {
-    fwrite(STDERR, "Unknown role '{$role}'. Available roles: {$roleList} (add new ones in tools/roles.php)\n");
+    fwrite(STDERR, "Unknown role '{$role}'. Available roles: " . implode(', ', $roles) . " (add new ones in tools/roles.php)\n");
     exit(1);
 }
 
-$valid = $name && preg_match('/^[A-Za-z]+$/', $name);
-
+$valid  = $name && preg_match('/^[A-Za-z]+$/', $name);
 $models = [];
 if ($valid) {
     // Model(s) used by this page. Default: a model with the same name as the page.
-    $models = ($modelArg !== null && $modelArg !== '') ? explode(',', $modelArg) : [$name];
+    $models = $modelArg !== null ? explode(',', $modelArg) : [$name];
     foreach ($models as $i => $m) {
         if (!preg_match('/^[A-Za-z]+$/', $m)) {
             $valid = false;
@@ -47,16 +39,18 @@ if ($valid) {
 }
 
 if (!$valid) {
-    $usage();
+    fwrite(STDERR, "Usage: composer makeController [role/]<PageName> [Model[,Model2...]]\n");
+    fwrite(STDERR, "Example: composer makeController komite/BimbinganProposal Bimbingan\n");
+    fwrite(STDERR, "         composer makeController komite/PembagianBimbingan DosenPembimbingKelompok,Dosen\n");
+    exit(1);
 }
 
 $name     = ucfirst($name);
-$rolePath = $role !== '' ? "{$role}/" : '';                          // komite/
-$up       = $role !== '' ? '../../' : '../';                         // path from controllers/<role>/ or views/<role>/<page>/ back up
-$lower    = strtolower($name);                                       // bimbinganskripsi
-$viewPath = "{$rolePath}{$lower}";                                   // komite/bimbinganskripsi
-$slug     = $rolePath . strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $name));  // komite/bimbingan-skripsi
-$title    = trim(preg_replace('/(?<!^)([A-Z])/', ' $1', $name));     // Bimbingan Skripsi
+$rolePath = $role !== '' ? "{$role}/" : '';                                  // komite/
+$up       = $role !== '' ? '../../' : '../';                                 // from the view file back up to views/
+$viewPath = $rolePath . strtolower($name);                                   // komite/bimbinganproposal
+$slug     = $rolePath . strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $name));  // komite/bimbingan-proposal
+$title    = trim(preg_replace('/(?<!^)([A-Z])/', ' $1', $name));             // Bimbingan Proposal
 
 $root           = dirname(__DIR__);
 $controllerPath = "$root/controllers/{$rolePath}{$name}.php";
@@ -76,22 +70,19 @@ if (!empty($conflicts)) {
     exit(1);
 }
 
-// one require, one property and one "new" line per model
-$requires = '';
-$props    = '';
-$inits    = '';
+// one property and one "load model" line per model
+$props = '';
+$inits = '';
 foreach ($models as $m) {
-    $var       = lcfirst($m);
-    $requires .= "require_once __DIR__ . '/{$up}models/{$m}Model.php';\n";
-    $props    .= "    private \${$var};\n";
-    $inits    .= "        \$this->{$var} = new {$m}Model();\n";
+    $var    = lcfirst($m);
+    $props .= "    private \${$var};\n";
+    $inits .= "        \$this->{$var} = \$this->load->model('{$m}');\n";
 }
 $main = lcfirst($models[0]);
 
 $controllerTemplate = <<<'EOT'
 <?php
 
-{{REQUIRES}}
 // Page: {{TITLE}}  (URL: /{{SLUG}})
 class {{NAME}}
 {
@@ -157,8 +148,8 @@ require_once __DIR__ . '/{{UP}}layout/header.php';
 
 EOT;
 
-$search  = ['{{REQUIRES}}', '{{PROPERTIES}}', '{{INIT}}', '{{MAIN}}', '{{NAME}}', '{{VIEWPATH}}', '{{SLUG}}', '{{TITLE}}', '{{UP}}'];
-$replace = [$requires, $props, $inits, $main, $name, $viewPath, $slug, $title, $up];
+$search  = ['{{PROPERTIES}}', '{{INIT}}', '{{MAIN}}', '{{NAME}}', '{{VIEWPATH}}', '{{SLUG}}', '{{TITLE}}', '{{UP}}'];
+$replace = [$props, $inits, $main, $name, $viewPath, $slug, $title, $up];
 
 if (!is_dir(dirname($controllerPath))) {
     mkdir(dirname($controllerPath), 0755, true);
@@ -189,3 +180,9 @@ echo "  {$step}. Edit views/{$viewPath}/index.php: the starter view shows every 
 $step++;
 echo "  {$step}. Add the menu link in views/layout/header.php:\n";
 echo "       <li><a href=\"<?= BASE_URL ?>/{$slug}\">{$title}</a></li>\n";
+
+$loaderFile = "$root/core/Loader.php";
+if (is_file($loaderFile) && strpos(file_get_contents($loaderFile), 'function model(') === false) {
+    echo "\nWARNING: core/Loader.php has no model() method yet, the generated controller needs it.\n";
+    echo "         See README (Project conventions) or langkah-rapikan-struktur.md, step 2.\n";
+}
