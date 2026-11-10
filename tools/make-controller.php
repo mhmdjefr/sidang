@@ -6,23 +6,18 @@ if (PHP_SAPI !== 'cli') {
     exit('This script can only be run from the command line.');
 }
 
-// Allowed roles = folder names under controllers/ and views/ (edit tools/roles.php to add one)
-$roles = is_file(__DIR__ . '/roles.php') ? require __DIR__ . '/roles.php' : ['komite', 'dosen', 'mahasiswa'];
+require_once __DIR__ . '/role-picker.php';
 
-$name     = $argv[1] ?? null;   // [role/]Page, e.g. komite/BimbinganProposal
+// Allowed roles = folder names under controllers/ and views/ (edit tools/roles.php to add one)
+$roles = loadRoles();
+
 $modelArg = $argv[2] ?? null;   // model(s) used by the page, e.g. Bimbingan or DosenPembimbingKelompok,Dosen
 if ($modelArg === '') $modelArg = null;
 
 // "komite/BimbinganProposal" -> role "komite" + page "BimbinganProposal"
-$role = '';
-if ($name && strpos($name, '/') !== false) {
-    [$role, $name] = explode('/', $name, 2);
-}
-
-if ($role !== '' && !in_array($role, $roles, true)) {
-    fwrite(STDERR, "Unknown role '{$role}'. Available roles: " . implode(', ', $roles) . " (add new ones in tools/roles.php)\n");
-    exit(1);
-}
+// "shared/BimbinganProposal" -> no role folder
+// "BimbinganProposal"        -> the role is asked in the terminal
+[$role, $name] = resolveRole($argv[1] ?? null, $roles);
 
 $valid  = $name && preg_match('/^[A-Za-z]+$/', $name);
 $models = [];
@@ -41,6 +36,8 @@ if ($valid) {
 if (!$valid) {
     fwrite(STDERR, "Usage: composer makeController [role/]<PageName> [Model[,Model2...]]\n");
     fwrite(STDERR, "Example: composer makeController komite/BimbinganProposal Bimbingan\n");
+    fwrite(STDERR, "         composer makeController BimbinganProposal Bimbingan   (role is asked in the terminal)\n");
+    fwrite(STDERR, "Roles: " . implode(', ', $roles) . ", or shared/<PageName> for no role\n");
     fwrite(STDERR, "         composer makeController komite/PembagianBimbingan DosenPembimbingKelompok,Dosen\n");
     exit(1);
 }
@@ -91,7 +88,7 @@ class {{NAME}}
     public function __construct()
     {
         $this->load = new Loader();
-{{INIT}}    }
+{{INIT}}{{AUTH_COMMENT}}    }
 
     public function index()
     {
@@ -148,8 +145,22 @@ require_once __DIR__ . '/{{UP}}layout/header.php';
 
 EOT;
 
-$search  = ['{{PROPERTIES}}', '{{INIT}}', '{{MAIN}}', '{{NAME}}', '{{VIEWPATH}}', '{{SLUG}}', '{{TITLE}}', '{{UP}}'];
-$replace = [$props, $inits, $main, $name, $viewPath, $slug, $title, $up];
+$authComment  = "\n        if (session_status() === PHP_SESSION_NONE) {\n            session_start();\n        }\n"
+    . "\n        // Aktifkan setelah login selesai:\n"
+    . "        // if (!isset(\$_SESSION['user_id'])) {\n"
+    . "        //     header('Location: ' . BASE_URL . '/auth');\n"
+    . "        //     exit;\n"
+    . "        // }\n";
+if ($role !== '') {
+    $authComment .= "        // if ((\$_SESSION['user_tipe'] ?? '') !== '{$role}') {\n"
+        . "        //     http_response_code(403);\n"
+        . "        //     echo '403 - Anda tidak memiliki akses ke halaman ini';\n"
+        . "        //     exit;\n"
+        . "        // }\n";
+}
+
+$search  = ['{{PROPERTIES}}', '{{INIT}}', '{{AUTH_COMMENT}}', '{{MAIN}}', '{{NAME}}', '{{VIEWPATH}}', '{{SLUG}}', '{{TITLE}}', '{{UP}}'];
+$replace = [$props, $inits, $authComment, $main, $name, $viewPath, $slug, $title, $up];
 
 if (!is_dir(dirname($controllerPath))) {
     mkdir(dirname($controllerPath), 0755, true);

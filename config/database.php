@@ -1,9 +1,9 @@
 <?php
 
-$host    = getenv('DB_HOST') ?: 'localhost';
+$host    = 'localhost';
 $db_name = 'pbl_sidang';
-$user    = getenv('DB_USER') ?: 'root';
-$pass    = getenv('DB_PASSWORD') ?: '';
+$user    = 'root';
+$pass    = '';
 
 $conn = new PDO("mysql:host={$host};dbname={$db_name};charset=utf8mb4", $user, $pass);
 $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);

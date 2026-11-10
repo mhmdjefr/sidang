@@ -6,7 +6,6 @@ class MahasiswaModel
 {
     private $db;
 
-    // pilihan urutan yang diizinkan (key = nilai dropdown "Urutkan")
     private $sorts = [
         'nama_asc'  => 'm.nama ASC',
         'nama_desc' => 'm.nama DESC',
@@ -20,7 +19,6 @@ class MahasiswaModel
         $this->db = $conn;
     }
 
-    // query dasar: data mahasiswa + akun + prodi + kelas + no hp + orang tua (wali utama)
     private function baseSelect()
     {
         return "SELECT m.id, m.nim, m.nama,
@@ -223,7 +221,6 @@ class MahasiswaModel
         }
     }
 
-    // update data wali utama kalau sudah ada, kalau belum buat baru
     private function simpanOrangTua($mahasiswaId, $data)
     {
         $stmt = $this->db->prepare("SELECT orang_tua_id FROM orang_tua_mahasiswa WHERE mahasiswa_id = ? AND is_wali_utama = 1 LIMIT 1");

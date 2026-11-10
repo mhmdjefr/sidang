@@ -16,33 +16,33 @@ $menu = [
         ['label' => 'Manajemen Dosen',     'url' => 'komite/dosen'],
     ]],
 
-    ['label' => 'Manajemen Role',     'icon' => 'bi-shield-check', 'url' => 'role'],
-    ['label' => 'Manajemen Kegiatan', 'icon' => 'bi-calendar3',    'url' => 'kegiatan'],
+    ['label' => 'Manajemen Role',     'icon' => 'bi-shield-check', 'url' => 'komite/role'],
+    ['label' => 'Manajemen Kegiatan', 'icon' => 'bi-calendar3',    'url' => 'komite/kegiatan'],
 
     ['label' => 'Manajemen Skripsi', 'icon' => 'bi-mortarboard', 'children' => [
-        ['label' => 'Pengajuan Proposal', 'url' => 'skripsi/pengajuan-proposal'],
-        ['label' => 'Skripsi',            'url' => 'skripsi/skripsi'],
+        ['label' => 'Pengajuan Proposal', 'url' => 'komite/skripsi/pengajuan-proposal'],
+        ['label' => 'Skripsi',            'url' => 'komite/skripsi/skripsi'],
     ]],
 
     ['label' => 'Manajemen Bimbingan', 'icon' => 'bi-book', 'children' => [
-        ['label' => 'Pembagian Bimbingan', 'url' => 'bimbingan/pembagian-bimbingan'],
-        ['label' => 'Bimbingan Proposal',  'url' => 'bimbingan/bimbingan-proposal'],
-        ['label' => 'Bimbingan Skripsi',   'url' => 'bimbingan/bimbingan-skripsi'],
+        ['label' => 'Pembagian Bimbingan', 'url' => 'komite/bimbingan/pembagian-bimbingan'],
+        ['label' => 'Bimbingan Proposal',  'url' => 'komite/bimbingan/bimbingan-proposal'],
+        ['label' => 'Bimbingan Skripsi',   'url' => 'komite/bimbingan/bimbingan-skripsi'],
     ]],
 
     ['label' => 'Manajemen Seminar', 'icon' => 'bi-person-workspace', 'children' => [
-        ['label' => 'Pengajuan Seminar',   'url' => 'seminar/pengajuan-seminar'],
-        ['label' => 'Penjadwalan Seminar', 'url' => 'seminar/penjadwalan-seminar'],
+        ['label' => 'Pengajuan Seminar',   'url' => 'komite/seminar/pengajuan-seminar'],
+        ['label' => 'Penjadwalan Seminar', 'url' => 'komite/seminar/penjadwalan-seminar'],
     ]],
 
     ['label' => 'Manajemen Sidang', 'icon' => 'bi-people', 'children' => [
-        ['label' => 'Pengajuan Sidang',   'url' => 'sidang/pengajuan-sidang'],
-        ['label' => 'Penjadwalan Sidang', 'url' => 'sidang/penjadwalan-sidang'],
+        ['label' => 'Pengajuan Sidang',   'url' => 'komite/sidang/pengajuan-sidang'],
+        ['label' => 'Penjadwalan Sidang', 'url' => 'komite/sidang/penjadwalan-sidang'],
     ]],
 
     ['label' => 'Manajemen Nilai', 'icon' => 'bi-bar-chart', 'children' => [
-        ['label' => 'Nilai Proposal', 'url' => 'nilai/nilai-proposal'],
-        ['label' => 'Nilai Skripsi',  'url' => 'nilai/nilai-skripsi'],
+        ['label' => 'Nilai Proposal', 'url' => 'komite/nilai/nilai-proposal'],
+        ['label' => 'Nilai Skripsi',  'url' => 'komite/nilai/nilai-skripsi'],
     ]],
 ];
 
@@ -272,7 +272,7 @@ if ($userName !== '') {
                             </a>
                         </li>
                         <li class="breadcrumb-item">
-                            <a href="<?= BASE_URL ?>/dasbor" class="text-secondary text-decoration-none">Portal Akademik</a>
+                            <a href="<?= BASE_URL ?>/dashboard" class="text-secondary text-decoration-none">Portal Akademik</a>
                         </li>
                         <li class="breadcrumb-item active text-body" aria-current="page">Portal Mahasiswa</li>
                     </ol>
@@ -294,7 +294,7 @@ if ($userName !== '') {
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                         <li>
-                            <form action="<?= BASE_URL ?>/logout" method="POST" class="m-0">
+                            <form action="<?= BASE_URL ?>/auth/logout" method="POST" class="m-0">
                                 <button type="submit" class="dropdown-item">
                                     <i class="bi bi-box-arrow-right me-2"></i> Logout
                                 </button>

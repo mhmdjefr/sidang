@@ -6,29 +6,26 @@ if (PHP_SAPI !== 'cli') {
     exit('This script can only be run from the command line.');
 }
 
-// Allowed roles = folder names under controllers/ and views/ (edit tools/roles.php to add one)
-$roles = is_file(__DIR__ . '/roles.php') ? require __DIR__ . '/roles.php' : ['komite', 'dosen', 'mahasiswa'];
+require_once __DIR__ . '/role-picker.php';
 
-$name     = $argv[1] ?? null;   // [role/]Page, e.g. komite/Jurusan
+// Allowed roles = folder names under controllers/ and views/ (edit tools/roles.php to add one)
+$roles = loadRoles();
+
 $modelArg = $argv[2] ?? null;   // optional model (= table), e.g. ProgramStudi. Default: same as the page name
 if ($modelArg === '') $modelArg = null;
 
 // "komite/Jurusan" -> role "komite" + page "Jurusan"
-$role = '';
-if ($name && strpos($name, '/') !== false) {
-    [$role, $name] = explode('/', $name, 2);
-}
-
-if ($role !== '' && !in_array($role, $roles, true)) {
-    fwrite(STDERR, "Unknown role '{$role}'. Available roles: " . implode(', ', $roles) . " (add new ones in tools/roles.php)\n");
-    exit(1);
-}
+// "shared/Jurusan" -> no role folder (controllers/Jurusan.php)
+// "Jurusan"        -> the role is asked in the terminal
+[$role, $name] = resolveRole($argv[1] ?? null, $roles);
 
 if (!$name || !preg_match('/^[A-Za-z]+$/', $name) || ($modelArg !== null && !preg_match('/^[A-Za-z]+$/', $modelArg))) {
     fwrite(STDERR, "Usage: composer makeMVC [role/]<Name> [Model]\n");
     fwrite(STDERR, "Example: composer makeMVC komite/Jurusan\n");
     fwrite(STDERR, "         composer makeMVC komite/ProgramStudi            (table: program_studi)\n");
-    fwrite(STDERR, "         composer makeMVC Categories                     (no role = shared page, controllers/Categories.php)\n");
+    fwrite(STDERR, "         composer makeMVC Jurusan                        (role is asked in the terminal)\n");
+    fwrite(STDERR, "         composer makeMVC shared/Categories              (no role = shared page, controllers/Categories.php)\n");
+    fwrite(STDERR, "Roles: " . implode(', ', $roles) . "\n");
     exit(1);
 }
 
@@ -36,7 +33,7 @@ $name     = ucfirst($name);                                                  // 
 $model    = ucfirst($modelArg ?? $name);                                     // Jurusan          (models/JurusanModel.php)
 $table    = strtolower(preg_replace('/(?<!^)([A-Z])/', '_$1', $model));      // ProgramStudi -> program_studi (table name)
 $rolePath = $role !== '' ? "{$role}/" : '';                                  // komite/
-$up       = $role !== '' ? '../../' : '../';                                 // from the view file back up to views/
+$up       = $role !== '' ? '../..' : '..';                                   // from the view file back up to views/
 $viewPath = $rolePath . strtolower($name);                                   // komite/jurusan
 $slug     = $rolePath . strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $name));  // komite/program-studi
 $title    = trim(preg_replace('/(?<!^)([A-Z])/', ' $1', $name));             // Program Studi
@@ -46,6 +43,7 @@ $modelPath      = "$root/models/{$model}Model.php";
 $controllerPath = "$root/controllers/{$rolePath}{$name}.php";
 $viewDir        = "$root/views/{$viewPath}";
 $indexViewPath  = "$viewDir/index.php";
+$formViewPath   = "$viewDir/form.php";
 
 $conflicts = [];
 // one model per table, shared by every role: reuse it when it already exists
@@ -358,113 +356,165 @@ if ($role !== '') {
         . "        // }\n";
 }
 
-// ---- view blocks
-$tableHead  = '';
-$tableCells = '';
-foreach ($listFields as $i => $f) {
-    $tableHead .= "                                    <th>{$f['label']}</th>\n";
+// ---- view blocks (index.php config + form.php fields)
+
+// kolom yang tampil di tabel:  'kunci' => 'Judul'   (kolom foreign key memakai kunci <kolom>_label)
+$columnsCode = '';
+$boolColumns = [];
+$badgeColumn = null;
+foreach ($listFields as $f) {
     $key = $f['kind'] === 'fk' ? $f['name'] . '_label' : $f['name'];
+    $columnsCode .= '    ' . $e($key) . ' => ' . $e($f['label']) . ",\n";
+
     if ($f['kind'] === 'bool') {
-        $cell = "<?= \$e(\$row['{$key}'] === null ? '' : ((int) \$row['{$key}'] === 1 ? 'Ya' : 'Tidak')) ?>";
-    } else {
-        $cell = "<?= \$e(\$row['{$key}']) ?>";
+        $boolColumns[] = $e($key);
     }
-    if ($i === 0) {
-        $tableCells .= "                                        <td class=\"fw-semibold\"><div class=\"cell-ellipsis\">{$cell}</div></td>\n";
-    } else {
-        $tableCells .= "                                        <td>{$cell}</td>\n";
+    // kolom status aktif/nonaktif tampil sebagai badge
+    if ($f['name'] === 'status' && $f['kind'] === 'enum' && isset($f['options']['aktif'], $f['options']['nonaktif'])) {
+        $badgeColumn = $e($key);
     }
 }
 
-$sortOptions = '';
+// semua kolom form dikirim ke modal (Edit / Lihat), termasuk yang tidak tampil di tabel
+$formKeys = implode(', ', array_map($e, array_column($fields, 'name')));
+
+$sortOptionsCode = '';
 foreach ($sortFields as $f) {
     $numeric = in_array($f['kind'], ['number', 'decimal', 'date', 'time', 'datetime'], true);
-    $asc  = $numeric ? 'Terkecil' : 'A-Z';
-    $desc = $numeric ? 'Terbesar' : 'Z-A';
-    foreach ([['asc', $asc], ['desc', $desc]] as [$dir, $text]) {
-        $v = $f['name'] . '_' . $dir;
-        $sortOptions .= "                            <option value=\"{$v}\" <?= \$sort === '{$v}' ? 'selected' : '' ?>>{$f['label']} ({$text})</option>\n";
+    $asc     = $numeric ? 'Terkecil' : 'A-Z';
+    $desc    = $numeric ? 'Terbesar' : 'Z-A';
+    $sortOptionsCode .= '    ' . $e($f['name'] . '_asc')  . ' => ' . $e("{$f['label']} ({$asc})")  . ",\n";
+    $sortOptionsCode .= '    ' . $e($f['name'] . '_desc') . ' => ' . $e("{$f['label']} ({$desc})") . ",\n";
+}
+
+$searchPlaceholder = !empty($searchHint) ? 'Cari ' . implode(', ', array_slice($searchHint, 0, 3)) . '...' : 'Cari data...';
+
+function indentBlock($text, $pad)
+{
+    $out = '';
+    foreach (explode("\n", rtrim($text, "\n")) as $line) {
+        $out .= $line === '' ? "\n" : $pad . $line . "\n";
     }
+    return $out;
 }
 
-$searchBox = '';
-if (!empty($searchCols)) {
-    $hint = implode(', ', array_slice($searchHint, 0, 3));
-    $searchBox = <<<EOT
-                    <div class="col-12 col-md">
-                        <div class="input-group">
-                            <span class="input-group-text input-sidang border-end-0 text-muted">
-                                <i class="bi bi-search"></i>
-                            </span>
-                            <input type="text" name="q" class="form-control input-sidang border-start-0"
-                                   placeholder="Cari {$hint}..." value="<?= \$e(\$search) ?>">
-                        </div>
-                    </div>
-
-EOT;
+// teks pilihan enum: aktif -> Aktif, belum_dinilai -> Belum dinilai
+function optionText($f, $value, $text)
+{
+    return $f['kind'] === 'enum' ? ucfirst(str_replace('_', ' ', (string) $value)) : $text;
 }
 
-$fieldMeta = "[\n";
-foreach ($fields as $f) {
-    $show = $f['kind'] === 'fk' ? $f['name'] . '_label' : $f['name'];
-    $fieldMeta .= "    ['name' => " . $e($f['name']) . ", 'label' => " . $e($f['label']) . ", 'kind' => " . $e($f['kind']) . ", 'show' => " . $e($show) . "],\n";
-}
-$fieldMeta .= "]";
+// satu input form (label + input), tanpa indentasi
+function formFieldHtml($f)
+{
+    $nm    = $f['name'];
+    $id    = 'field-' . $nm;
+    $star  = $f['required'] ? ' <span class="text-danger js-edit-only">*</span>' : '';
+    $req   = $f['required'] ? ' required' : '';
+    $def   = ($f['default'] !== null && $f['default'] !== '') ? ' value="' . htmlspecialchars($f['default']) . '"' : '';
+    $ml    = $f['maxlength'] ? ' maxlength="' . $f['maxlength'] . '"' : '';
+    $hint  = 'Masukkan ' . strtolower($f['label']) . '...';
+    $empty = $f['required'] ? 'Pilih...' : '-';
 
-$formFields = '';
-foreach ($fields as $f) {
-    $star = $f['required'] ? ' <span class="text-danger">*</span>' : '';
-    $req  = $f['required'] ? ' required' : '';
-    $nm   = $f['name'];
-    $def  = ($f['default'] !== null && $f['default'] !== '') ? ' value="' . htmlspecialchars($f['default']) . '"' : '';
-    $ml   = $f['maxlength'] ? ' maxlength="' . $f['maxlength'] . '"' : '';
+    // enum / ya-tidak yang wajib diisi dan pilihannya sedikit: tombol radio (seperti Status Akun di form Mahasiswa)
+    $useRadio = in_array($f['kind'], ['enum', 'bool'], true) && !$f['nullable'] && count($f['options']) <= 3;
 
-    $formFields .= "                    <div class=\"mb-3\">\n";
-    $formFields .= "                        <label class=\"form-label label-sidang\">{$f['label']}{$star}</label>\n";
+    if ($useRadio) {
+        $html  = '<label class="form-label fw-semibold small">' . $f['label'] . $star . "</label>\n";
+        $html .= "<div class=\"row g-3\">\n";
+        foreach ($f['options'] as $val => $text) {
+            $val     = (string) $val;
+            $rid     = $id . '-' . preg_replace('/[^A-Za-z0-9_-]/', '', $val);
+            $checked = ($f['default'] !== null && (string) $f['default'] === $val) ? ' checked' : '';
+            $dot     = '';
+            if ($val === 'aktif')    $dot = '<i class="bi bi-circle-fill text-success" style="font-size: .6rem;"></i> ';
+            if ($val === 'nonaktif') $dot = '<i class="bi bi-circle-fill text-danger" style="font-size: .6rem;"></i> ';
+
+            $html .= "    <div class=\"col-6\">\n"
+                . '        <input type="radio" class="btn-check" name="' . $nm . '" id="' . $rid . '" value="' . htmlspecialchars($val) . '"' . $checked . $req . ">\n"
+                . '        <label class="status-option" for="' . $rid . "\">\n"
+                . "            <span class=\"radio-dot\"></span>\n"
+                . '            ' . $dot . htmlspecialchars(optionText($f, $val, $text)) . "\n"
+                . "        </label>\n"
+                . "    </div>\n";
+        }
+        return $html . "</div>\n";
+    }
+
+    $label = '<label class="form-label fw-semibold small" for="' . $id . '">' . $f['label'] . $star . "</label>\n";
 
     switch ($f['kind']) {
         case 'fk':
-            $formFields .= "                        <select name=\"{$nm}\" class=\"form-select input-sidang\"{$req}>\n";
-            $formFields .= "                            <option value=\"\">" . ($f['required'] ? 'Pilih...' : '-') . "</option>\n";
-            $formFields .= "                            <?php foreach (\$options['{$nm}'] ?? [] as \$optId => \$optLabel): ?>\n";
-            $formFields .= "                                <option value=\"<?= \$optId ?>\"><?= \$e(\$optLabel) ?></option>\n";
-            $formFields .= "                            <?php endforeach; ?>\n";
-            $formFields .= "                        </select>\n";
-            break;
         case 'enum':
         case 'bool':
-            $formFields .= "                        <select name=\"{$nm}\" class=\"form-select input-sidang\"{$req}>\n";
-            $formFields .= "                            <option value=\"\">" . ($f['required'] ? 'Pilih...' : '-') . "</option>\n";
-            foreach ($f['options'] as $val => $text) {
-                $sel = ((string) $f['default'] === (string) $val && $f['default'] !== null) ? ' selected' : '';
-                $formFields .= "                            <option value=\"" . htmlspecialchars((string) $val) . "\"{$sel}>" . htmlspecialchars($text) . "</option>\n";
+            $html = $label . '<select name="' . $nm . '" id="' . $id . '" class="form-select"' . $req . ">\n"
+                . '    <option value="">' . $empty . "</option>\n";
+            if ($f['kind'] === 'fk') {
+                $html .= '    <?php foreach ($options[\'' . $nm . '\'] ?? [] as $optId => $optLabel): ?>' . "\n"
+                    . '        <option value="<?= htmlspecialchars((string) $optId) ?>"><?= htmlspecialchars((string) $optLabel) ?></option>' . "\n"
+                    . "    <?php endforeach; ?>\n";
+            } else {
+                foreach ($f['options'] as $val => $text) {
+                    $sel   = ($f['default'] !== null && (string) $f['default'] === (string) $val) ? ' selected' : '';
+                    $html .= '    <option value="' . htmlspecialchars((string) $val) . '"' . $sel . '>' . htmlspecialchars(optionText($f, $val, $text)) . "</option>\n";
+                }
             }
-            $formFields .= "                        </select>\n";
-            break;
+            return $html . "</select>\n";
+
         case 'textarea':
-            $formFields .= "                        <textarea name=\"{$nm}\" class=\"form-control input-sidang\" rows=\"3\"{$req}></textarea>\n";
-            break;
+            return $label . '<textarea name="' . $nm . '" id="' . $id . '" class="form-control" rows="3" placeholder="' . $hint . '"' . $req . "></textarea>\n";
+
         case 'number':
-            $formFields .= "                        <input type=\"number\" name=\"{$nm}\" class=\"form-control input-sidang\"{$def}{$req}>\n";
-            break;
+            return $label . '<input type="number" name="' . $nm . '" id="' . $id . '" class="form-control" placeholder="' . $hint . '"' . $def . $req . ">\n";
+
         case 'decimal':
-            $formFields .= "                        <input type=\"number\" step=\"any\" name=\"{$nm}\" class=\"form-control input-sidang\"{$def}{$req}>\n";
-            break;
+            return $label . '<input type="number" step="any" name="' . $nm . '" id="' . $id . '" class="form-control" placeholder="' . $hint . '"' . $def . $req . ">\n";
+
         case 'date':
-            $formFields .= "                        <input type=\"date\" name=\"{$nm}\" class=\"form-control input-sidang\"{$def}{$req}>\n";
-            break;
+            return $label . '<input type="date" name="' . $nm . '" id="' . $id . '" class="form-control"' . $def . $req . ">\n";
+
         case 'time':
-            $formFields .= "                        <input type=\"time\" name=\"{$nm}\" class=\"form-control input-sidang\"{$def}{$req}>\n";
-            break;
+            return $label . '<input type="time" name="' . $nm . '" id="' . $id . '" class="form-control"' . $def . $req . ">\n";
+
         case 'datetime':
-            $formFields .= "                        <input type=\"datetime-local\" name=\"{$nm}\" class=\"form-control input-sidang\"{$def}{$req}>\n";
-            break;
+            return $label . '<input type="datetime-local" name="' . $nm . '" id="' . $id . '" class="form-control"' . $def . $req . ">\n";
+
         default:
             $type = $f['isEmail'] ? 'email' : 'text';
-            $formFields .= "                        <input type=\"{$type}\" name=\"{$nm}\" class=\"form-control input-sidang\"{$ml}{$def}{$req}>\n";
+            return $label . '<input type="' . $type . '" name="' . $nm . '" id="' . $id . '" class="form-control" placeholder="' . $hint . '"' . $ml . $def . $req . ">\n";
     }
-    $formFields .= "                    </div>\n\n";
 }
+
+// susun input: textarea satu baris penuh, sisanya dua kolom per baris
+$formHtml = '';
+$pair     = [];
+$pad      = str_repeat(' ', 28);
+
+$flushPair = function () use (&$pair, &$formHtml, $pad) {
+    if (empty($pair)) {
+        return;
+    }
+    $formHtml .= $pad . "<div class=\"row g-3 mb-3\">\n";
+    foreach ($pair as $html) {
+        $formHtml .= $pad . "    <div class=\"col-md-6\">\n" . indentBlock($html, $pad . '        ') . $pad . "    </div>\n";
+    }
+    $formHtml .= $pad . "</div>\n\n";
+    $pair = [];
+};
+
+foreach ($fields as $f) {
+    $html = formFieldHtml($f);
+    if ($f['kind'] === 'textarea') {
+        $flushPair();
+        $formHtml .= $pad . "<div class=\"mb-3\">\n" . indentBlock($html, $pad . '    ') . $pad . "</div>\n\n";
+    } else {
+        $pair[] = $html;
+        if (count($pair) === 2) {
+            $flushPair();
+        }
+    }
+}
+$flushPair();
 
 // ---------------------------------------------------------------------------
 // Templates
@@ -786,108 +836,226 @@ EOT;
 
 $viewTemplate = <<<'EOT'
 <?php
-$rows        = $rows        ?? [];
-$options     = $options     ?? [];
-$search      = $search      ?? '';
-$sort        = $sort        ?? '';
-$total       = $total       ?? 0;
-$currentPage = $currentPage ?? 1;
-$totalPages  = $totalPages  ?? 1;
-$perPage     = $perPage     ?? 10;
-$flash       = $flash       ?? null;
+// ====================================================================
+// PENGATURAN HALAMAN -- dibuat otomatis dari kolom tabel '{{TABLE}}'
+// ====================================================================
+$slug      = '{{SLUG}}';
+$modalName = '{{NAME}}';
+$up        = '{{UP}}';                 // dari folder view ke views/
 
-// htmlspecialchars: supaya teks dari database tidak bisa disisipi kode HTML/JS
-$e = function ($v) { return htmlspecialchars((string) ($v ?? '')); };
+$rows    = $rows    ?? [];             // data dari controller
+$options = $options ?? [];             // pilihan dropdown foreign key (dipakai form.php)
 
-// kolom yang tampil di form dan di modal detail
-$fieldMeta = {{FIELD_META}};
+// Kolom tabel:  'kunci_kolom_db' => 'Judul Kolom'
+// (kolom foreign key memakai kunci <kolom>_label = nama dari tabel induk)
+$columns = [
+{{COLUMNS}}];
 
-$from  = $total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0;
-$to    = $total > 0 ? $from + count($rows) - 1 : 0;
-$query = '&q=' . urlencode($search) . '&sort=' . urlencode($sort);
+// Kunci data yang dikirim ke modal form saat klik Edit / Lihat.
+// Atribut name pada input di form.php harus sama dengan kunci ini.
+$formFields = [{{FORM_KEYS}}];
 
-require_once __DIR__ . '/{{UP}}layout/header.php';
+// Kolom ya/tidak (tinyint(1)) dan kolom yang tampil sebagai badge aktif/nonaktif
+$boolColumns = [{{BOOL_COLUMNS}}];
+$badgeColumn = {{BADGE_COLUMN}};
+
+// Pilihan urutan:  'kunci' => 'Label'
+// Kunci harus sama dengan $sorts di model. Kosongkan ([]) untuk menyembunyikan dropdown urutan.
+$sortOptions = [
+{{SORT_OPTIONS}}];
+
+$searchPlaceholder = {{SEARCH_PLACEHOLDER}};
+$itemLabel         = {{ITEM_LABEL}};   // dipakai di teks "Menampilkan 1 - 10 dari 25 ..."
+
+$modalFormId = 'modalForm' . $modalName;
+
+// ====================================================================
+// DATA DARI CONTROLLER (semua punya nilai bawaan yang aman)
+// ====================================================================
+$search      = $search ?? '';
+$sort        = $sort   ?? '';
+$total       = (int) ($total       ?? count($rows));
+$perPage     = (int) ($perPage     ?? 10);
+$currentPage = (int) ($currentPage ?? 1);
+$totalPages  = (int) ($totalPages  ?? 1);
+$flash       = $flash ?? null;   // ['type' => 'success|danger|warning', 'message' => '...']
+
+$from = $total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0;
+$to   = $total > 0 ? $from + count($rows) - 1 : 0;
+
+// URL halaman pagination, sudah di-escape untuk dipakai di atribut href
+$pageUrl = fn($p) => htmlspecialchars(
+    BASE_URL . '/' . $slug . '?' . http_build_query(['page' => $p, 'q' => $search, 'sort' => $sort])
+);
+
+$firstKey     = array_key_first($columns);
+$currentLabel = $sortOptions[$sort] ?? 'Urutkan';
+
+require_once __DIR__ . '/' . $up . '/layout/header.php';
+
+// form.php (modal) dimuat hanya kalau filenya ada, supaya halaman tidak error saat form belum dibuat
+$formFile = __DIR__ . '/form.php';
+if (is_file($formFile)) {
+    require $formFile;
+}
 ?>
 
-    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
-        <div>
-            <h1 class="h1 mb-0 fw-bold">Manajemen {{TITLE}}</h1>
-            <p class="mb-0" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
+<div class="d-flex flex-column gap-2">
+
+    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+        <div class="d-flex flex-column gap-1">
+            <?php /* UBAH MANUAL: judul dan subjudul halaman */ ?>
+            <h3 class="mb-0 fw-bold">Manajemen {{TITLE}}</h3>
+            <p class="small m-0" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
         </div>
 
         <div class="card border-0 shadow-sm">
-            <div class="card-body py-3 px-4">
-                <span class="fw-bold text-uppercase" style="color: var(--primary); letter-spacing: .03em;">
+            <div class="card-body py-2 px-3">
+                <span class="fw-bold text-uppercase small" style="color: var(--primary); letter-spacing: .03em;">
                     Total : <?= $total ?> Data
                 </span>
             </div>
         </div>
     </div>
 
-<?php if (!empty($flash)): ?>
-    <div class="alert alert-<?= $e($flash['type']) ?> alert-dismissible fade show" role="alert">
-        <?= $e($flash['message']) ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-<?php endif; ?>
+    <?php if (!empty($flash['message'])): ?>
+        <div class="alert alert-<?= htmlspecialchars($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+            <?= htmlspecialchars($flash['message']) ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    <?php endif; ?>
 
-    <div id="content">
+    <div id="content" style="font-size: 14px;">
+
         <div class="card border-0 shadow-sm">
-            <div class="card-body p-3 p-md-4">
+            <div class="card-body p-3">
 
-                <form action="<?= BASE_URL ?>/{{SLUG}}" method="GET" class="row g-3 pb-3 border-bottom" role="search">
-{{SEARCH_BOX}}                    <div class="col-12 col-md-4 col-lg-3">
-                        <select name="sort" class="form-select" style="border-color: var(--primary);" onchange="this.form.submit()">
-                            <option value="">Urutkan</option>
-{{SORT_OPTIONS}}                        </select>
+                <!-- ===================== SEARCH & SORT ===================== -->
+                <form action="<?= BASE_URL ?>/<?= $slug ?>" method="GET"
+                      class="d-flex flex-wrap align-items-stretch gap-3 gap-lg-5 pb-3 border-bottom" role="search">
+
+                    <div class="flex-grow-1" style="min-width: 240px;">
+                        <div class="d-flex gap-2">
+                            <input type="text" name="q" class="form-control px-2 py-2 input-sidang ps-3"
+                                   style="border-radius: 8px; font-size: 14px;"
+                                   placeholder="<?= htmlspecialchars($searchPlaceholder) ?>"
+                                   value="<?= htmlspecialchars($search) ?>">
+
+                            <button type="submit"
+                                    class="btn btn-primary px-3 d-flex align-items-center gap-2 text-nowrap"
+                                    style="background-color: #0b4f8a; border-color: #0b4f8a; border-radius: 8px; font-size: 14px;">
+                                <i class="bi bi-search"></i> Cari
+                            </button>
+                        </div>
                     </div>
+
+                    <?php if (!empty($sortOptions)): ?>
+                    <div class="dropdown sort-dropdown d-flex" style="width: 220px; max-width: 100%;">
+                        <input type="hidden" name="sort" value="<?= htmlspecialchars($sort) ?>">
+
+                        <button type="button" class="form-select w-100 text-start d-flex align-items-center gap-2"
+                                style="border-color: var(--primary); border-radius: 8px; font-size: 14px;"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-sort-down text-muted"></i>
+                            <span class="text-truncate"><?= htmlspecialchars($currentLabel) ?></span>
+                        </button>
+
+                        <ul class="dropdown-menu w-100">
+                            <li><h6 class="dropdown-header">Urutkan berdasarkan</h6></li>
+                            <?php foreach ($sortOptions as $value => $label): ?>
+                                <li>
+                                    <button type="button"
+                                            class="dropdown-item sort-item <?= $sort === $value ? 'is-selected' : '' ?>"
+                                            data-value="<?= htmlspecialchars($value) ?>">
+                                        <?= htmlspecialchars($label) ?>
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                    <?php endif; ?>
                 </form>
 
+                <!-- ===================== TOMBOL TAMBAH ===================== -->
                 <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap py-3">
-                    <button type="button" class="btn btn-sidang" data-bs-toggle="modal" data-bs-target="#modalForm">
-                        <i class="bi bi-plus-lg"></i> Tambah Data
+                    <button type="button" class="btn btn-sidang" style="font-size: 14px;"
+                            data-mode="add" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
+                        <i class="bi bi-plus"></i> Tambah Data
                     </button>
                 </div>
 
                 <?php if (empty($rows)): ?>
+
+                    <!-- ===================== DATA KOSONG ===================== -->
                     <div class="text-center p-5 border rounded">
                         <i class="bi bi-inbox text-muted" style="font-size: 2.5rem;"></i>
-                        <?php if (!empty($search)): ?>
-                            <p class="mt-3 mb-3 text-muted">Tidak ada data yang cocok dengan "<?= $e($search) ?>".</p>
-                            <a href="<?= BASE_URL ?>/{{SLUG}}" class="btn btn-outline-secondary btn-sm">Hapus pencarian</a>
+                        <?php if ($search !== ''): ?>
+                            <p class="mt-3 mb-3 text-muted">Tidak ada data yang cocok dengan "<?= htmlspecialchars($search) ?>".</p>
+                            <a href="<?= BASE_URL ?>/<?= $slug ?>" class="btn btn-outline-secondary btn-sm">Hapus pencarian</a>
                         <?php else: ?>
                             <p class="mt-3 mb-3 text-muted">Belum ada data.</p>
-                            <button type="button" class="btn btn-sidang btn-sm" data-bs-toggle="modal" data-bs-target="#modalForm">
-                                <i class="bi bi-plus-lg"></i> Tambah Data
+                            <button type="button" class="btn btn-sidang btn-sm"
+                                    data-mode="add" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
+                                <i class="bi bi-plus"></i> Tambah Data
                             </button>
                         <?php endif; ?>
                     </div>
+
                 <?php else: ?>
+
+                    <!-- ===================== TABEL ===================== -->
                     <div class="border rounded overflow-hidden">
                         <div class="table-responsive">
                             <table class="table tbl-sidang table-hover align-middle mb-0">
                                 <thead>
                                 <tr>
-{{TABLE_HEAD}}                                    <th class="text-center">Detail</th>
-                                    <th class="text-center">Aksi</th>
+                                    <?php foreach ($columns as $label): ?>
+                                        <th class="py-2"><?= htmlspecialchars($label) ?></th>
+                                    <?php endforeach; ?>
+                                    <th class="py-2 text-center">Detail</th>
+                                    <th class="py-2 text-center">Aksi</th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 <?php foreach ($rows as $row): ?>
-                                    <tr data-row="<?= htmlspecialchars(json_encode($row, JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8') ?>">
-{{TABLE_CELLS}}                                        <td class="text-center">
-                                            <button type="button" class="btn btn-lihat btn-sm" data-bs-toggle="modal" data-bs-target="#modalDetail">
-                                                <i class="bi bi-eye"></i> Lihat
+                                    <?php
+                                    // hanya kolom yang diizinkan yang dikirim ke browser (jangan sertakan password dll.)
+                                    $rowData = array_intersect_key($row, array_flip(array_merge(['id'], $formFields)));
+                                    ?>
+                                    <tr data-row="<?= htmlspecialchars(json_encode($rowData, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES) ?>">
+
+                                        <?php foreach ($columns as $key => $label): ?>
+                                            <?php
+                                            $cell = (string) ($row[$key] ?? '');
+                                            if (in_array($key, $boolColumns, true) && ($row[$key] ?? null) !== null) {
+                                                $cell = (int) $row[$key] === 1 ? 'Ya' : 'Tidak';
+                                            }
+                                            ?>
+                                            <td class="py-2 <?= $key === $firstKey ? 'fw-semibold' : '' ?>">
+                                                <?php if ($key === $badgeColumn): ?>
+                                                    <?php if ($cell === 'aktif'): ?>
+                                                        <span class="badge rounded-pill badge-aktif fw-semibold"><i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Aktif</span>
+                                                    <?php else: ?>
+                                                        <span class="badge rounded-pill badge-nonaktif fw-semibold"><i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Nonaktif</span>
+                                                    <?php endif; ?>
+                                                <?php else: ?>
+                                                    <div class="cell-ellipsis" title="<?= htmlspecialchars($cell) ?>"><?= htmlspecialchars($cell) ?></div>
+                                                <?php endif; ?>
+                                            </td>
+                                        <?php endforeach; ?>
+
+                                        <td class="py-2 text-center">
+                                            <button type="button" class="btn btn-lihat btn-sm px-3"
+                                                    data-mode="detail" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
+                                                <i class="bi bi-eye-fill"></i> Lihat
                                             </button>
                                         </td>
-                                        <td class="text-center text-nowrap">
-                                            <button type="button" class="btn btn-sidang btn-sm" data-bs-toggle="modal" data-bs-target="#modalForm">
+                                        <td class="py-2 text-center">
+                                            <button type="button" class="btn btn-sidang btn-sm px-4"
+                                                    data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
                                                 Edit
                                             </button>
-                                            <form action="<?= BASE_URL ?>/{{SLUG}}/<?= $row['id'] ?>/delete" method="POST" class="d-inline"
-                                                  onsubmit="return confirm('Yakin ingin menghapus data ini?')">
-                                                <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
-                                            </form>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -895,163 +1063,252 @@ require_once __DIR__ . '/{{UP}}layout/header.php';
                             </table>
                         </div>
 
-                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-3" style="background: var(--bg-input);">
+                        <!-- ===================== PAGINATION ===================== -->
+                        <?php
+                        $window = 2;   // jumlah nomor di kiri dan kanan halaman aktif
+                        $start  = max(1, $currentPage - $window);
+                        $end    = min($totalPages, $currentPage + $window);
+                        ?>
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2" style="background: var(--bg-input);">
                             <small style="color: var(--color-text-desc);">
                                 Menampilkan <strong class="text-dark"><?= $from ?> - <?= $to ?></strong>
-                                dari <strong class="text-dark"><?= $total ?></strong> data
+                                dari <strong class="text-dark"><?= $total ?></strong> <?= htmlspecialchars($itemLabel) ?>
                             </small>
 
                             <nav aria-label="Pagination">
                                 <ul class="pagination pagination-sm mb-0 gap-1">
                                     <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                                        <a class="page-link rounded" href="<?= BASE_URL ?>/{{SLUG}}?page=<?= max(1, $currentPage - 1) ?><?= $query ?>">Sebelumnya</a>
+                                        <a class="page-link rounded" style="color: var(--color-text);"
+                                           href="<?= $pageUrl(max(1, $currentPage - 1)) ?>">Sebelumnya</a>
                                     </li>
-                                    <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+
+                                    <?php if ($start > 1): ?>
+                                        <li class="page-item">
+                                            <a class="page-link rounded" style="color: var(--color-text);" href="<?= $pageUrl(1) ?>">1</a>
+                                        </li>
+                                        <?php if ($start > 2): ?>
+                                            <li class="page-item disabled"><span class="page-link rounded">&hellip;</span></li>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+
+                                    <?php for ($i = $start; $i <= $end; $i++): ?>
                                         <li class="page-item">
                                             <a class="page-link rounded <?= $i === $currentPage ? 'text-white' : '' ?>"
                                                style="<?= $i === $currentPage ? 'background: var(--primary); border-color: var(--primary);' : 'color: var(--color-text);' ?>"
-                                               href="<?= BASE_URL ?>/{{SLUG}}?page=<?= $i ?><?= $query ?>"><?= $i ?></a>
+                                               href="<?= $pageUrl($i) ?>"><?= $i ?></a>
                                         </li>
                                     <?php endfor; ?>
+
+                                    <?php if ($end < $totalPages): ?>
+                                        <?php if ($end < $totalPages - 1): ?>
+                                            <li class="page-item disabled"><span class="page-link rounded">&hellip;</span></li>
+                                        <?php endif; ?>
+                                        <li class="page-item">
+                                            <a class="page-link rounded" style="color: var(--color-text);" href="<?= $pageUrl($totalPages) ?>"><?= $totalPages ?></a>
+                                        </li>
+                                    <?php endif; ?>
+
                                     <li class="page-item <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
-                                        <a class="page-link rounded" style="color: var(--color-text);" href="<?= BASE_URL ?>/{{SLUG}}?page=<?= min($totalPages, $currentPage + 1) ?><?= $query ?>">Selanjutnya</a>
+                                        <a class="page-link rounded" style="color: var(--color-text);"
+                                           href="<?= $pageUrl(min($totalPages, $currentPage + 1)) ?>">Selanjutnya</a>
                                     </li>
                                 </ul>
                             </nav>
                         </div>
                     </div>
+
                 <?php endif; ?>
 
             </div>
         </div>
     </div>
+</div>
 
+<script>
+(function () {
+    var baseUrl = '<?= BASE_URL ?>';
 
-    <!-- ===== MODAL FORM (Tambah & Edit) ===== -->
-    <div class="modal fade" id="modalForm" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <form action="<?= BASE_URL ?>/{{SLUG}}/store" method="POST" class="modal-content modal-sidang">
+    // ---------- dropdown urutan: ganti label lalu kirim form ----------
+    document.querySelectorAll('.sort-dropdown').forEach(function (dropdown) {
+        var input = dropdown.querySelector('input[name="sort"]');
+        var label = dropdown.querySelector('button.form-select span');
 
-                <div class="modal-header border-0 pb-0 px-4 pt-4">
-                    <div class="d-flex align-items-center gap-3">
-                        <span class="modal-accent"></span>
-                        <div>
-                            <h5 class="modal-title-sidang mb-0" id="formTitle">Formulir Tambah {{TITLE}}</h5>
-                            <small style="color: var(--color-text-desc);">Sistem SIDANG TIK PNJ</small>
-                        </div>
-                    </div>
-                    <button type="button" class="btn-close-sidang" data-bs-dismiss="modal" aria-label="Close">
-                        <i class="bi bi-x-lg"></i>
-                    </button>
-                </div>
+        dropdown.querySelectorAll('.sort-item').forEach(function (item) {
+            item.addEventListener('click', function () {
+                input.value = item.dataset.value;
+                label.textContent = item.textContent.trim();
 
-                <div class="modal-body px-4">
-                    <div class="card-section">
-{{FORM_FIELDS}}                    </div>
-                </div>
-
-                <div class="modal-footer border-0 px-4 pb-4 justify-content-between">
-                    <small style="color: var(--color-text-desc);">
-                        <i class="bi bi-info-circle"></i> Bidang bertanda bintang (<span class="text-danger fw-bold">*</span>) wajib diisi
-                    </small>
-                    <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-sidang"><i class="bi bi-check-lg"></i> Simpan Data</button>
-                    </div>
-                </div>
-
-            </form>
-        </div>
-    </div>
-
-
-    <!-- ===== MODAL DETAIL ===== -->
-    <div class="modal fade" id="modalDetail" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content modal-sidang">
-
-                <div class="modal-header border-0 pb-0 px-4 pt-4">
-                    <div class="d-flex align-items-center gap-3">
-                        <span class="modal-accent"></span>
-                        <div>
-                            <h5 class="modal-title-sidang mb-0">Detail {{TITLE}}</h5>
-                            <small style="color: var(--color-text-desc);">Sistem SIDANG TIK PNJ</small>
-                        </div>
-                    </div>
-                    <button type="button" class="btn-close-sidang" data-bs-dismiss="modal" aria-label="Close">
-                        <i class="bi bi-x-lg"></i>
-                    </button>
-                </div>
-
-                <div class="modal-body px-4 pb-4">
-                    <div class="card-section" id="detailBody"></div>
-                </div>
-
-            </div>
-        </div>
-    </div>
-
-
-    <script>
-        const BASE   = '<?= BASE_URL ?>';
-        const fields = <?= json_encode($fieldMeta) ?>;
-
-        // ---------- Modal Form (Tambah / Edit) ----------
-        const modalForm = document.getElementById('modalForm');
-        const form      = modalForm.querySelector('form');
-
-        modalForm.addEventListener('show.bs.modal', (event) => {
-            const tr = event.relatedTarget ? event.relatedTarget.closest('tr') : null;
-            form.reset();
-
-            if (tr) {
-                // mode Edit
-                const row = JSON.parse(tr.dataset.row);
-                document.getElementById('formTitle').textContent = 'Formulir Edit {{TITLE}}';
-                form.action = BASE + '/{{SLUG}}/' + row.id + '/update';
-
-                fields.forEach(f => {
-                    const input = form.elements[f.name];
-                    if (!input) return;
-
-                    let value = row[f.name] ?? '';
-                    if (f.kind === 'datetime') value = String(value).replace(' ', 'T').slice(0, 16);
-                    input.value = value;
+                dropdown.querySelectorAll('.sort-item').forEach(function (i) {
+                    i.classList.remove('is-selected');
                 });
-            } else {
-                // mode Tambah
-                document.getElementById('formTitle').textContent = 'Formulir Tambah {{TITLE}}';
-                form.action = BASE + '/{{SLUG}}/store';
-            }
-        });
+                item.classList.add('is-selected');
 
-        // ---------- Modal Detail ----------
-        document.getElementById('modalDetail').addEventListener('show.bs.modal', (event) => {
-            const row  = JSON.parse(event.relatedTarget.closest('tr').dataset.row);
-            const body = document.getElementById('detailBody');
-            body.innerHTML = '';
-
-            fields.forEach(f => {
-                let value = row[f.show];
-                if (f.kind === 'bool' && value !== null) value = Number(value) === 1 ? 'Ya' : 'Tidak';
-
-                const wrap  = document.createElement('div');
-                const label = document.createElement('div');
-                const text  = document.createElement('div');
-
-                wrap.className  = 'mb-3';
-                label.className = 'detail-label mb-1';
-                text.className  = 'detail-value';
-                label.textContent = f.label;
-                text.textContent  = (value === null || value === undefined || value === '') ? '-' : value;
-
-                wrap.append(label, text);
-                body.append(wrap);
+                dropdown.closest('form').submit();
             });
         });
-    </script>
+    });
 
-<?php require_once __DIR__ . '/{{UP}}layout/footer.php'; ?>
+    // ---------- modal form: satu modal untuk Tambah, Edit, dan Detail ----------
+    var modalEl = document.getElementById('<?= $modalFormId ?>');
+    if (modalEl) {
+        modalEl.addEventListener('show.bs.modal', function (e) {
+            var btn      = e.relatedTarget;
+            var form     = modalEl.querySelector('.js-form');
+            var title    = modalEl.querySelector('.js-form-title');
+            var fieldset = modalEl.querySelector('.js-fieldset');
+            if (!form) return;
+
+            var mode     = (btn && btn.dataset.mode) || 'add';   // add | edit | detail
+            var isEdit   = mode === 'edit';
+            var isDetail = mode === 'detail';
+            var row      = null;
+
+            form.reset();
+
+            if (mode === 'add') {
+                form.action = baseUrl + '/<?= $slug ?>/store';
+            } else {
+                row = JSON.parse(btn.closest('tr').dataset.row);
+
+                Object.keys(row).forEach(function (key) {
+                    var val = (row[key] === null ? '' : row[key]);
+                    form.querySelectorAll('[name="' + key + '"]').forEach(function (field) {
+                        if (field.type === 'radio') {
+                            field.checked = (field.value === String(val));   // radio: centang yang nilainya cocok
+                        } else if (field.type === 'datetime-local') {
+                            field.value = String(val).replace(' ', 'T').slice(0, 16);
+                        } else {
+                            field.value = val;
+                        }
+                    });
+                });
+
+                form.action = isEdit
+                    ? baseUrl + '/<?= $slug ?>/' + encodeURIComponent(row.id) + '/update'
+                    : '';
+            }
+
+            // judul sesuai mode
+            if (title) {
+                var key = isEdit ? 'titleEdit' : (isDetail ? 'titleDetail' : 'titleAdd');
+                if (title.dataset[key]) title.textContent = title.dataset[key];
+            }
+
+            // teks tombol simpan sesuai mode
+            var submitText = modalEl.querySelector('.js-submit-text');
+            if (submitText) {
+                var submitBtn = submitText.closest('button');
+                submitText.textContent = isEdit ? submitBtn.dataset.textEdit : submitBtn.dataset.textAdd;
+            }
+
+            form.classList.toggle('form-detail', isDetail);
+
+            // kunci (atau buka kunci) setiap input langsung
+            form.querySelectorAll('input, select, textarea').forEach(function (el) {
+                if (el.hasAttribute('data-keep-disabled')) return;   // input yang memang selalu disabled
+                el.disabled = isDetail;
+            });
+            if (fieldset) fieldset.disabled = isDetail;
+
+            modalEl.querySelectorAll('.js-edit-only').forEach(function (el) {
+                el.classList.toggle('d-none', isDetail);
+            });
+            modalEl.querySelectorAll('.js-detail-only').forEach(function (el) {
+                el.classList.toggle('d-none', !isDetail);
+            });
+
+            // beri kesempatan form.php mengisi input khusus (mis. dropdown bertingkat)
+            modalEl.dispatchEvent(new CustomEvent('form:filled', { detail: { mode: mode, row: row } }));
+        });
+    }
+})();
+</script>
+
+<?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>
+
+EOT;
+
+$formTemplate = <<<'EOT'
+<?php
+// ====================================================================
+// PENGATURAN FORM -- dibuat otomatis dari kolom tabel '{{TABLE}}'
+// ====================================================================
+$label = '{{TITLE}}';   // nama entitas untuk judul modal
+
+// ====================================================================
+// DATA DARI INDEX
+// ====================================================================
+$modalId = $modalFormId ?? ($modalId ?? 'modalForm');
+$slug    = $slug ?? '';
+$options = $options ?? [];   // pilihan dropdown foreign key
+?>
+
+<!-- Modal Bootstrap: satu modal untuk Tambah, Edit, dan Detail -->
+<div class="modal fade" id="<?= $modalId ?>" tabindex="-1" aria-labelledby="<?= $modalId ?>Label" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-scroll-body">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+
+            <!-- HEADER MODAL -->
+            <div class="modal-header px-4 py-2 border-bottom align-items-center">
+                <div class="d-flex align-items-center gap-3">
+                    <!-- Aksen garis biru vertikal di sebelah kiri judul -->
+                    <div style="width: 8px; height: 32px; background-color: var(--primary); border-radius: 4px;"></div>
+                    <div>
+                        <h5 class="fw-bold mb-0 js-form-title" id="<?= $modalId ?>Label" style="color: var(--primary);"
+                            data-title-add="Formulir Tambah <?= htmlspecialchars($label) ?>"
+                            data-title-edit="Formulir Edit <?= htmlspecialchars($label) ?>"
+                            data-title-detail="Detail <?= htmlspecialchars($label) ?>">
+                            Formulir Tambah <?= htmlspecialchars($label) ?>
+                        </h5>
+                        <small style="font-size: 0.7rem; color: var(--color-text-desc);">Sistem SIDANG TIK PNJ &bull; Kelola Data <?= htmlspecialchars($label) ?></small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- FORM & BODY MODAL -->
+            <form class="js-form d-flex flex-column overflow-hidden"
+                  action="<?= BASE_URL ?>/<?= $slug ?>/store" method="POST">
+
+                <div class="modal-body px-4 py-2 bg-light scroll-thin">
+
+                    <!-- fieldset disabled (diatur script) = semua input terkunci di mode Detail -->
+                    <fieldset class="js-fieldset">
+
+                        <div class="card border bg-white shadow-sm rounded-3 p-4">
+                            <h6 class="fw-bold mb-3" style="color: var(--primary);">Data <?= htmlspecialchars($label) ?></h6>
+
+                            <!-- ============ INPUT: tambah / ubah / hapus di antara penanda ini ============ -->
+                            <!-- name pada input harus sama dengan kunci di $formFields (index.php) dan kolom di model -->
+
+{{FORM_FIELDS}}
+                            <!-- ============ AKHIR INPUT ============ -->
+                        </div>
+
+                    </fieldset>
+                </div>
+
+                <!-- FOOTER MODAL -->
+                <div class="modal-footer px-4 py-2 bg-white border-top d-flex justify-content-between align-items-center">
+                    <div class="text-muted small js-edit-only">
+                        <i class="bi bi-info-circle me-1"></i> ( <span class="text-danger">*</span> ) Bidang bertanda bintang wajib diisi
+                    </div>
+
+                    <div class="d-flex gap-2 ms-auto">
+                        <button type="submit" class="btn text-white px-4 js-edit-only" style="background-color: var(--primary);"
+                                data-text-add="Simpan Data" data-text-edit="Simpan Perubahan">
+                            <i class="bi bi-check-lg me-1"></i> <span class="js-submit-text">Simpan Data</span>
+                        </button>
+                        <button type="button" class="btn px-4 js-detail-only d-none" data-bs-dismiss="modal" style="background-color: var(--danger); color: white;">
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
 
 EOT;
 
@@ -1063,7 +1320,7 @@ $idReturn = $uuidMode ? "\$row['id']" : '$this->db->lastInsertId()';
 $search  = ['{{USE_UUID}}', '{{FIELDS}}', '{{NULLABLE}}', '{{HASDEFAULT}}', '{{SORTS}}', '{{SEARCH}}', '{{JOIN_NOTE}}', '{{SELECT_COLS}}', '{{JOINS}}',
     '{{DEFAULT_ORDER}}', '{{OPTION_QUERIES}}', '{{ID_CREATE}}', '{{ID_RETURN}}',
     '{{AUTH_COMMENT}}', '{{FORM_DATA}}', '{{REQUIRED}}', '{{RULES}}', '{{VALID_DATE}}',
-    '{{FIELD_META}}', '{{SEARCH_BOX}}', '{{SORT_OPTIONS}}', '{{TABLE_HEAD}}', '{{TABLE_CELLS}}', '{{FORM_FIELDS}}',
+    '{{COLUMNS}}', '{{FORM_KEYS}}', '{{BOOL_COLUMNS}}', '{{BADGE_COLUMN}}', '{{SORT_OPTIONS}}', '{{SEARCH_PLACEHOLDER}}', '{{ITEM_LABEL}}', '{{FORM_FIELDS}}',
     '{{NAME}}', '{{MODEL}}', '{{TABLE}}', '{{TITLE}}', '{{SLUG}}', '{{VIEWPATH}}', '{{UP}}'];
 $replace = [$uuidMode ? "\nuse Ramsey\\Uuid\\Uuid;\n" : '',
     $listOf(function ($f) { return true; }),
@@ -1083,12 +1340,14 @@ $replace = [$uuidMode ? "\nuse Ramsey\\Uuid\\Uuid;\n" : '',
     implode(', ', $required),
     $rules,
     $validDateHelper,
-    $fieldMeta,
-    $searchBox,
-    $sortOptions,
-    $tableHead,
-    $tableCells,
-    $formFields,
+    $columnsCode,
+    $formKeys,
+    implode(', ', $boolColumns),
+    $badgeColumn ?? 'null',
+    $sortOptionsCode,
+    $e($searchPlaceholder),
+    $e(strtolower($title)),
+    $formHtml,
     $name, $model, $table, $title, $slug, $viewPath, $up];
 
 if (!is_dir(dirname($controllerPath))) {
@@ -1099,18 +1358,23 @@ mkdir($viewDir, 0755, true);
 if (!$reuseModel) file_put_contents($modelPath, str_replace($search, $replace, $modelTemplate));
 file_put_contents($controllerPath, str_replace($search, $replace, $controllerTemplate));
 file_put_contents($indexViewPath, str_replace($search, $replace, $viewTemplate));
+file_put_contents($formViewPath, str_replace($search, $replace, $formTemplate));
 
 echo "Created:\n";
 echo $reuseModel ? "  - (model reused, already exists: models/{$model}Model.php)\n" : "  - models/{$model}Model.php\n";
 echo "  - controllers/{$rolePath}{$name}.php\n";
 echo "  - views/{$viewPath}/index.php\n";
+echo "  - views/{$viewPath}/form.php\n";
 echo "\n";
 echo "Page URL: /{$slug}   (table: {$table}, " . count($fields) . " form fields)\n";
 echo "\n";
 echo "Next steps:\n";
-echo "  1. Open the page and try add / edit / delete. The form, table columns and checks were built from the columns of '{$table}'.\n";
-echo "  2. Change labels, column order or checks in the model, controller and view if you need something special.\n";
-echo "  3. Add a nav link in views/layout/header.php if you want it in the sidebar.\n";
+echo "  1. Add the menu link in views/layout/header.php:\n";
+echo "       <li><a href=\"<?= BASE_URL ?>/{$slug}\">{$title}</a></li>\n";
+echo "  2. Open the page and try add / edit / lihat. The table, search, sort and form were built from the columns of '{$table}'.\n";
+echo "  3. Change labels, which columns are shown (\$columns in index.php) or the inputs (form.php, between the INPUT markers) if you need something special.\n";
+echo "  4. The page has no delete button (same as the finished pages). The controller still has delete(); add a button in index.php if you need it.\n";
+echo "  5. Enable the login check in the controller constructor when auth is ready.\n";
 
 $warnings = [];
 foreach ($skipped as $s) {
