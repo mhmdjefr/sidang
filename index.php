@@ -15,13 +15,14 @@ if (PHP_SAPI === 'cli-server') {
     }
 }
 
-require_once __DIR__ . '/vendor/autoload.php';
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/core/Loader.php';
 
 // URL parser
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $base = trim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+
+define('BASE_URL', $base === '' ? '' : '/' . $base);
 
 if ($base !== '' && ($uri === '/' . $base || strpos($uri, '/' . $base . '/') === 0)) {
     $uri = substr($uri, strlen('/' . $base));

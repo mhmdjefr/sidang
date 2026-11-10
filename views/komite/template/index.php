@@ -4,7 +4,7 @@
 // ====================================================================
 $slug      = 'komite';
 $modalName = 'Komite';
-$up        = '..';                 // dari folder view ke views/:  '..' (views/xxx/)  atau  '../..' (views/xxx/yyy/)
+$up        = '../..';                 // dari folder view ke views/:  '..' (views/xxx/)  atau  '../..' (views/xxx/yyy/)
  
 // ---- DATA DUMMY (hapus 2 baris ini kalau controller sudah mengirim data) ----
 $dummyRows = [
@@ -70,8 +70,7 @@ if (is_file($formFile)) {
 }
 ?>
  
-<div class="d-flex flex-column gap-2">
- 
+<div class="d-flex flex-column gap-2"> 
     <div class="d-flex flex-column gap-1">
         <?php /* UBAH MANUAL: judul dan subjudul halaman */ ?>
         <h3 class="mb-0 fw-bold">Pengajuan Proposal &amp; Pembimbing</h3>

@@ -1,16 +1,14 @@
 <?php
 
-require_once __DIR__ . '/../models/KomiteModel.php';
-
 class Template
 {
     private $model;
     private $load;
 
     public function __construct()
-    {
-        $this->model = new KomiteModel();
+    {        
         $this->load  = new Loader();
+        $this->model = $this->load->model('Mahasiswa');
     }
 
     public function index()
@@ -18,7 +16,7 @@ class Template
         $search = trim($_GET['q'] ?? '');
         $rows   = $this->model->getAll($search);
 
-        $this->load->view('views/template/index.php', [
+        $this->load->view('views/komite/template/index.php', [
             'rows'   => $rows,
             'search' => $search,
         ]);
@@ -32,7 +30,7 @@ class Template
             $this->model->create(['nama' => $nama]);
         }
 
-        header('Location: ' . BASE_URL . '/template');
+        header('Location: ' . BASE_URL . '/komite/template');
         exit;
     }
 
@@ -50,7 +48,7 @@ class Template
             $this->model->update($id, ['nama' => $nama]);
         }
 
-        header('Location: ' . BASE_URL . '/template');
+        header('Location: ' . BASE_URL . '/komite/template');
         exit;
     }
 
@@ -63,7 +61,7 @@ class Template
         }
 
         $this->model->delete($id);
-        header('Location: ' . BASE_URL . '/template');
+        header('Location: ' . BASE_URL . '/komite/template');
         exit;
     }
 }
