@@ -703,3 +703,141 @@ body {
     font-size: .9rem;
     min-height: 42px;
 }
+
+
+/* ---------- kartu statistik ---------- */
+.stat-card .stat-label { 
+    font-size: .72rem; 
+    font-weight: 700; 
+    letter-spacing: .03em; 
+    text-transform: uppercase; 
+    color: var(--primary); 
+}
+.stat-card .stat-value { 
+    font-size: 1.5rem; 
+    font-weight: 800; 
+    line-height: 1.2; 
+    color: var(--color-text, #0f172a); 
+}
+.stat-card .stat-desc  { 
+    font-size: .72rem; 
+    color: var(--color-text-desc); 
+}
+.stat-card .stat-icon  { 
+    width: 36px; 
+    height: 36px; 
+    border-radius: 8px; 
+    background: #E8F0F8; 
+    color: var(--primary); 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    flex-shrink: 0; }
+
+/* ---------- badge status kegiatan ---------- */
+.badge-keg { 
+    font-size: .7rem; 
+    padding: .35em .75em; 
+}
+.badge-terjadwal   { 
+    background: #FEF3C7; 
+    color: #B45309; 
+}
+.badge-berlangsung { 
+    background: #E0ECF8; 
+    color: #0B4F8A; 
+}
+.badge-selesai     { 
+    background: #D1FAE5; 
+    color: #047857; 
+}
+
+/* ---------- kalender akademik ---------- */
+.cal-wrap  { 
+    border: 1px solid #E2E8F0; 
+    border-radius: 10px; 
+    padding: 1rem; 
+    background: #fff; 
+}
+.cal-grid  { 
+    display: grid; 
+    grid-template-columns: repeat(7, 1fr); 
+    border: 1px solid #E2E8F0; 
+    border-radius: 6px; 
+    overflow: hidden; 
+}
+.cal-head  { 
+    background: #F1F5F9; 
+    font-size: .72rem; 
+    font-weight: 600; 
+    text-align: center; 
+    padding: .4rem 0; 
+    border-bottom: 1px solid #E2E8F0; 
+    border-right: 1px solid #E2E8F0; 
+}
+.cal-cell  { 
+    min-height: 78px; 
+    padding: 4px; 
+    font-size: .72rem; 
+    border-right: 1px solid #E2E8F0; 
+    border-bottom: 1px solid #E2E8F0; 
+    background: #fff; 
+    position: relative; 
+    overflow: hidden; }
+.cal-cell.is-out   { 
+    background: #F8FAFC; 
+    color: #94A3B8; 
+}
+.cal-cell.in-range { 
+    background: #EAF2FB; 
+}
+.cal-cell.is-today { 
+    outline: 2px solid var(--primary); 
+    outline-offset: -2px; 
+}
+.cal-cell.is-sun .cal-num { 
+    color: #DC2626; 
+}
+.cal-today-badge { 
+    background: var(--primary); 
+    color: #fff; 
+    font-size: .55rem; 
+    font-weight: 700; 
+    border-radius: 4px; 
+    padding: 1px 4px; 
+    margin-left: 4px; 
+}
+.cal-event { 
+    display: block; 
+    font-size: .62rem; 
+    line-height: 1.2; 
+    padding: 2px 4px; 
+    margin-top: 3px; 
+    border-left: 3px solid; 
+    border-radius: 3px; 
+    overflow: hidden; 
+    text-overflow: ellipsis; 
+    white-space: nowrap; 
+}
+.cal-nav   { 
+    border: 0; 
+    background: transparent; 
+    color: var(--primary); 
+    font-size: 1.1rem; }
+
+/* ---------- panel jadwal kegiatan ---------- */
+.jadwal-card  { 
+    border: 1px solid #E2E8F0; 
+    border-radius: 8px; 
+    padding: .85rem; 
+    background: #fff; 
+    box-shadow: 0 1px 3px rgba(0,0,0,.06); 
+}
+.jadwal-range { 
+    background: #E8F0F8; 
+    color: #0F172A; 
+    font-size: .75rem; 
+    font-weight: 600; 
+    text-align: center; 
+    border-radius: 6px; 
+    padding: .5rem; }

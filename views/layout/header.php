@@ -139,10 +139,10 @@ if ($userName !== '') {
                             </a>
  
                             <!-- Manajemen Kegiatan -->
-                            <a href="#"
-                               class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-2 py-1  text-decoration-none">
-                                <i class="bi bi-calendar3 fs-6"></i>
-                                <span>Manajemen Kegiatan</span>
+                            <a href="<?= BASE_URL ?>/komite/kegiatan"
+                                class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-2 py-1 text-decoration-none <?= $page === '/komite/kegiatan' ? 'active' : '' ?>">
+                                 <i class="bi bi-calendar3 fs-6"></i>
+                                 <span>Manajemen Kegiatan</span>
                             </a>
  
                             <!-- Manajemen Skripsi -->
