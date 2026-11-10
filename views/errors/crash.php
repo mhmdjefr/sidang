@@ -9,7 +9,7 @@
 <body style="min-height: 100vh; background: #f4f6fb;" class="d-flex align-items-center justify-content-center">
 
     <div class="text-center p-4" style="max-width: 480px;">
-        <img src="https://media.tenor.com/G2mqJo9l97sAAAAM/same-chan-sabart.gif" 
+        <img src="https://tenor.com/bXkaq.gif" 
          width="480" 
          height="480" 
          alt="error cat" 
