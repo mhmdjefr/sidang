@@ -1,4 +1,3 @@
-
 <?php
 
 set_exception_handler(function (Throwable $exception) {
@@ -44,8 +43,8 @@ if (isset($segments[1]) && preg_match('/^[a-z]+$/', $segments[0])) {
 }
 
 // Default controller
-$noIdActions = ['create', 'store'];
-$page = $segments[0] ?: '';
+$noIdActions = ['create', 'store', 'login', 'logout'];
+$page = $segments[0] ?: 'auth';
 
 if (!isset($segments[1]) || $segments[1] === '') {
     $id = null;
@@ -61,7 +60,7 @@ if (!isset($segments[1]) || $segments[1] === '') {
 $method = $_SERVER['REQUEST_METHOD'];
 
 // POST-only actions
-$postOnlyActions = ['store', 'update', 'delete'];
+$postOnlyActions = ['store', 'update', 'delete', 'login'];
 $expectsPost = in_array($action, $postOnlyActions, true);
 
 // Find controller
@@ -110,7 +109,9 @@ if (!class_exists($controllerName)) {
 }
 
 // Validate HTTP method
-if (($expectsPost && $method !== 'POST') || (!$expectsPost && $method !== 'GET')) {
+if ($action === 'logout') {
+    // logout accepts both GET and POST
+} elseif (($expectsPost && $method !== 'POST') || (!$expectsPost && $method !== 'GET')) {
     http_response_code(404);
     echo '404 - Action not found';
     exit;

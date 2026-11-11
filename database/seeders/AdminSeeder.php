@@ -15,19 +15,15 @@ class AdminSeeder extends Seeder
             return;
         }
 
-        [$akunId] = $this->insert('akun', [[
-            'username'    => $username,
-            'email'       => 'admin@sidang.com',
-            'password'    => password_hash($password, PASSWORD_DEFAULT),
-            'tipe_profil' => 'komite',
-        ]]);
+        $stmt = $this->db->prepare('INSERT INTO akun (username, email, password, tipe_profil) VALUES (?, ?, ?, ?)');
+        $stmt->execute([$username, 'admin@sidang.com', password_hash($password, PASSWORD_DEFAULT), 'komite']);
+        $akunId = $this->db->lastInsertId();
 
-        $this->insert('komite', [
-            ['akun_id' => $akunId, 'nama' => 'Admin TIK'],
-        ]);
+        $stmt2 = $this->db->prepare('INSERT INTO komite (akun_id, nama) VALUES (?, ?)');
+        $stmt2->execute([$akunId, 'Admin TIK']);
 
-        $this->insert('akun_role', [
-            ['akun_id' => $akunId, 'role_id' => $this->idOf('role', 'nama', 'komite')],
-        ]);
+        $roleId = $this->idOf('role', 'nama', 'komite');
+        $stmt3 = $this->db->prepare('INSERT INTO akun_role (akun_id, role_id) VALUES (?, ?)');
+        $stmt3->execute([$akunId, $roleId]);
     }
 }

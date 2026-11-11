@@ -32,7 +32,8 @@ class Auth
                 $_SESSION['user_email'] = $user['email'];
                 $_SESSION['user_tipe'] = $user['tipe_profil'];
 
-                header('Location: ' . BASE_URL . '/dashboard');
+                $role = !empty($user['tipe_profil']) ? strtolower($user['tipe_profil']) : 'komite';
+                header('Location: ' . BASE_URL . '/' . $role . '/dashboard');
                 exit();
             } else {
                 $error_message = 'Email atau password salah.';

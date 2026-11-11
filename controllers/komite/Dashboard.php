@@ -2,10 +2,18 @@
 
 class Dashboard
 {
-    // sementara
+    private $load;
+
+    public function __construct()
+    {
+        $this->load = new Loader();
+    }
+
     public function index()
     {
-        header('Location: ' . BASE_URL . '/komite/dashboard');
-        exit;
+        $this->load->view('views/komite/dashboard/index.php', [
+            'judul' => 'Dashboard Komite',
+            'rows'  => [],
+        ]);
     }
 }
