@@ -60,7 +60,7 @@ if (!isset($segments[1]) || $segments[1] === '') {
 $method = $_SERVER['REQUEST_METHOD'];
 
 // POST-only actions
-$postOnlyActions = ['store', 'update', 'delete', 'login'];
+$postOnlyActions = ['store', 'update', 'delete', 'login', 'accept', 'reject'];
 $expectsPost = in_array($action, $postOnlyActions, true);
 
 // Find controller
