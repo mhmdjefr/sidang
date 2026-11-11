@@ -1,3 +1,47 @@
+# ── Composer / Dependencies ───────────────────────────
 /vendor/
+
+# ── IDE & Editor ─────────────────────────────────────
 /.idea/
+/.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# ── macOS ─────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.AppleDouble
+.LSOverride
+__MACOSX/
+.Spotlight-V100
+.Trashes
+Icon?
+
+# ── Windows ───────────────────────────────────────────
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ── Environment / Credentials / Keys ─────────────────
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+secrets.php
+credentials.php
+
+# ── Config database (tiap developer punya sendiri) ────
 /config/
+!/config/database.example.php
+
+# ── Logs & Cache ──────────────────────────────────────
+/storage/logs/
+/storage/cache/
+*.log
+
+# ── Upload temp ───────────────────────────────────────
+/public/uploads/temp/
