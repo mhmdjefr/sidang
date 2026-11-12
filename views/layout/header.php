@@ -72,15 +72,56 @@ $initials = 'SP';
                                 <i class="bi bi-grid fs-6"></i>
                                 <span>Dasbor</span>
                             </a>
-
-                            <!-- Jadwal -->
-                            <a href="<?= BASE_URL ?>/dosen/jadwal"
-                               class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-3 py-2 text-decoration-none rounded-2 <?= $isJadwalActive ? 'active' : '' ?>">
-                                <i class="bi bi-calendar3 fs-6"></i>
-                                <span>Jadwal</span>
+ 
+                            <!-- Manajemen Akun -->
+                            <div class="sb-group">
+                                <a href="#sbGroupAkun"
+                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-2 py-1  text-decoration-none"
+                                   data-bs-toggle="collapse" role="button" aria-expanded="true" aria-controls="sbGroupAkun">
+                                    <i class="bi bi-person-gear fs-6"></i>
+                                    <span>Manajemen Akun</span>
+                                    <i class="bi bi-chevron-up sb-chevron ms-auto"></i>
+                                </a>
+                                <div class="collapse show" id="sbGroupAkun">
+                                    <a href="<?= BASE_URL ?>/komite/mahasiswa"
+                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none <?= $page === '/komite/mahasiswa' ? 'active' : '' ?>">Manajemen Mahasiswa</a>
+                                    <a href="<?= BASE_URL ?>/komite/dosen"
+                                       class="list-group-item list-group-item-action py-2 ps-5 pe-3 small fw-semibold text-decoration-none <?= $page === '/komite/dosen' ? 'active' : '' ?>">Manajemen Dosen</a>
+                                </div>
+                            </div>
+ 
+                            <!-- Manajemen Role -->
+                            <a href="#"
+                               class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-2 py-1  text-decoration-none">
+                                <i class="bi bi-shield-check fs-6"></i>
+                                <span>Manajemen Role</span>
                             </a>
-
-                            <!-- Bimbingan -->
+ 
+                            <!-- Manajemen Kegiatan -->
+                            <a href="<?= BASE_URL ?>/komite/kegiatan"
+                                class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-2 py-1 text-decoration-none <?= $page === '/komite/kegiatan' ? 'active' : '' ?>">
+                                 <i class="bi bi-calendar3 fs-6"></i>
+                                 <span>Manajemen Kegiatan</span>
+                            </a>
+ 
+                            <!-- Manajemen Skripsi -->
+                            <div class="sb-group">
+                                <a href="#sbGroupSkripsi"
+                                   class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-2 py-1  text-decoration-none"
+                                   data-bs-toggle="collapse" role="button" aria-expanded="true" aria-controls="sbGroupSkripsi">
+                                    <i class="bi bi-mortarboard fs-6"></i>
+                                    <span>Manajemen Skripsi</span>
+                                    <i class="bi bi-chevron-up sb-chevron ms-auto"></i>
+                                </a>
+                                <div class="collapse show" id="sbGroupSkripsi">
+                                    <a href="#"
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Pengajuan Proposal</a>
+                                    <a href="#"
+                                       class="list-group-item list-group-item-action py-1 ps-5 pe-3  text-decoration-none">Skripsi</a>
+                                </div>
+                            </div>
+ 
+                            <!-- Manajemen Bimbingan -->
                             <div class="sb-group">
                                 <a href="#sbGroupBimbingan"
                                    class="list-group-item list-group-item-action sb-toggle d-flex align-items-center gap-3 px-3 py-2 text-decoration-none"

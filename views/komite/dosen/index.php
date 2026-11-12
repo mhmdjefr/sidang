@@ -18,16 +18,18 @@ $totalAktif = $totalAktif ?? 0;
 
 // Kolom tabel:  'kunci_kolom_db' => 'Judul Kolom'
 $columns = [
-        'nama'   => 'Nama',
-        'nip'    => 'NIP',
+        'nama'   => 'Nama',        
         'email'  => 'Email',
         'role'   => 'Role',
         'status' => 'Status',
 ];
+$subText = [
+    'nama' => ['key' => 'nip', 'prefix' => 'NIP: '],
+];
 
 // Kunci data yang dikirim ke modal form saat klik Edit / Lihat.
 // Atribut name pada input di form.php harus sama dengan kunci ini.
-$formFields = array_keys($columns);
+$formFields = array_merge(array_keys($columns), ['nip']);
 
 // Pilihan urutan:  'kunci' => 'Label'
 // Kunci harus sama dengan $sorts di model.
@@ -74,8 +76,7 @@ if (is_file($formFile)) {
 }
 ?>
 
-    <div class="d-flex flex-column gap-2">
-
+    <div class="d-flex flex-column gap-4">
         <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
             <div class="d-flex flex-column gap-1">
                 <?php /* UBAH MANUAL: judul dan subjudul halaman */ ?>
@@ -99,7 +100,7 @@ if (is_file($formFile)) {
             </div>
         <?php endif; ?>
 
-        <div id="content" style="font-size: 14px;">
+        <div id="content" class="main-content">
 
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-3">
@@ -232,6 +233,9 @@ if (is_file($formFile)) {
                                                         <?php else: ?>
                                                             <span class="badge rounded-pill badge-nonaktif fw-semibold"><i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Nonaktif</span>
                                                         <?php endif; ?>
+                                                    <?php elseif (isset($subText[$key])): ?>
+                                                        <div class="cell-ellipsis" title="<?= htmlspecialchars($cell) ?>"><?= htmlspecialchars($cell) ?></div>
+                                                        <div class="cell-sub cell-ellipsis"><?= htmlspecialchars($subText[$key]['prefix'] . $row[$subText[$key]['key']]) ?></div>
                                                     <?php else: ?>
                                                         <div class="cell-ellipsis" title="<?= htmlspecialchars($cell) ?>"><?= htmlspecialchars($cell) ?></div>
                                                     <?php endif; ?>
@@ -245,9 +249,13 @@ if (is_file($formFile)) {
                                                 </button>
                                             </td>
                                             <td class="py-2 text-center">
-                                                <button type="button" class="btn btn-sidang btn-sm px-4"
+                                                <button type="button" class="btn btn-sidang btn-sm px-2"
                                                         data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
                                                     Edit
+                                                </button>
+                                                <button type="button" class="btn btn-hapus btn-sm px-2"
+                                                        data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
+                                                    Hapus
                                                 </button>
                                             </td>
                                         </tr>
@@ -419,6 +427,9 @@ if (is_file($formFile)) {
                     });
                     modalEl.querySelectorAll('.js-detail-only').forEach(function (el) {
                         el.classList.toggle('d-none', !isDetail);
+                    });
+                    modalEl.querySelectorAll('.bg-detail').forEach(function (el) {
+                        el.classList.toggle('form-detail', isDetail);
                     });
 
                     // beri kesempatan form.php mengisi input khusus (mis. dropdown bertingkat)

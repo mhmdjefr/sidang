@@ -30,8 +30,7 @@ if (!is_file($file)) {
     exit(1);
 }
 
-try {
-    require_once $root . '/vendor/autoload.php';
+try {    
     require_once $root . '/config/database.php';   // defines the global $conn
     require_once $root . '/core/Seeder.php';
     require_once $file;

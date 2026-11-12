@@ -2,7 +2,7 @@
 // ====================================================================
 // PENGATURAN HALAMAN INI -- ubah 3 baris pertama sesuai halamanmu
 // ====================================================================
-$slug      = 'komite/Kegiatan';
+$slug      = 'komite/kegiatan';
 $modalName = 'Kegiatan';
 $up        = '../..';              // views/komite/kegiatan/ -> views/
 
@@ -10,9 +10,9 @@ $up        = '../..';              // views/komite/kegiatan/ -> views/
 $rows = $rows ?? [];
 
 // data tambahan khusus halaman Kegiatan
-$totalKegiatan   = $totalKegiatan   ?? 0;      // kartu "Total Kegiatan"
-$totalAktif      = $totalAktif      ?? 0;      // kartu "Kegiatan Aktif"
-$kegiatanSaatIni = $kegiatanSaatIni ?? '-';    // kartu "Kegiatan Saat Ini" (nama kegiatan yang berlangsung)
+$totalKegiatan    = $totalKegiatan    ?? 0;      // kartu "Total Kegiatan"
+$totalAktif       = $totalAktif       ?? 0;      // kartu "Kegiatan Aktif"
+$kegiatanSaatIni  = $kegiatanSaatIni  ?? '-';    // kartu "Kegiatan Saat Ini" (nama kegiatan yang berlangsung)
 $kegiatanKalender = $kegiatanKalender ?? $rows; // SEMUA kegiatan (tanpa pagination) untuk kalender
 
 // ====================================================================
@@ -36,8 +36,8 @@ $formFields = array_merge(array_keys($columns), ['deskripsi']);
 // Kunci harus sama dengan $orderMap di model. Kosongkan ([]) untuk menyembunyikan dropdown urutan.
 $sortOptions = [];
 
-$searchPlaceholder = 'Cari nama Kegiatan...';
-$itemLabel         = 'Kegiatan';   // dipakai di teks "Menampilkan 1 - 10 dari 25 Kegiatan"
+$searchPlaceholder = 'Cari nama kegiatan...';
+$itemLabel         = 'kegiatan';   // dipakai di teks "Menampilkan 1 - 10 dari 25 kegiatan"
 
 $modalFormId = 'modalForm' . $modalName;
 
@@ -88,7 +88,7 @@ if (is_file($formFile)) {
 }
 ?>
 
-    <div class="d-flex flex-column gap-2">
+    <div class="d-flex flex-column gap-4">
 
         <div class="d-flex flex-column gap-1">
             <?php /* UBAH MANUAL: judul dan subjudul halaman */ ?>
@@ -103,103 +103,128 @@ if (is_file($formFile)) {
             </div>
         <?php endif; ?>
 
-        <!-- ===================== KARTU STATISTIK ===================== -->
-        <div class="row g-3 mb-1">
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm stat-card h-100">
-                    <div class="card-body p-3">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div>
-                                <div class="stat-label">Total Kegiatan</div>
-                                <div class="stat-value"><?= (int) $totalKegiatan ?></div>
-                            </div>
-                            <div class="stat-icon"><i class="bi bi-clock"></i></div>
-                        </div>
-                        <div class="stat-desc mt-2">Tahapan akademik terdaftar</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm stat-card h-100">
-                    <div class="card-body p-3">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div>
-                                <div class="stat-label">Kegiatan Aktif</div>
-                                <div class="stat-value"><?= (int) $totalAktif ?></div>
-                            </div>
-                            <div class="stat-icon"><i class="bi bi-play-circle"></i></div>
-                        </div>
-                        <div class="stat-desc mt-2">Sedang berjalan saat ini</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card border-0 shadow-sm stat-card h-100">
-                    <div class="card-body p-3">
-                        <div class="d-flex justify-content-between align-items-start gap-2">
-                            <div class="overflow-hidden">
-                                <div class="stat-label">Kegiatan Saat Ini</div>
-                                <div class="stat-value text-truncate" title="<?= htmlspecialchars($kegiatanSaatIni) ?>"><?= htmlspecialchars($kegiatanSaatIni) ?></div>
-                            </div>
-                            <div class="stat-icon"><i class="bi bi-calendar3"></i></div>
-                        </div>
-                        <div class="stat-desc mt-2">Tahap yang sedang berjalan</div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <div id="content" class="main-content">
 
-        <div id="content" style="font-size: 14px;">
+            <!-- ===================== KARTU STATISTIK ===================== -->
+            <div class="row g-3 mb-1">
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm stat-card h-100">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="stat-label">Total Kegiatan</div>
+                                    <div class="stat-value"><?= (int) $totalKegiatan ?></div>
+                                </div>
+                                <div class="stat-icon"><i class="bi bi-clock"></i></div>
+                            </div>
+                            <div class="stat-desc mt-2">Tahapan akademik terdaftar</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm stat-card h-100">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="stat-label">Kegiatan Aktif</div>
+                                    <div class="stat-value"><?= (int) $totalAktif ?></div>
+                                </div>
+                                <div class="stat-icon"><i class="bi bi-play-circle"></i></div>
+                            </div>
+                            <div class="stat-desc mt-2">Sedang berjalan saat ini</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm stat-card h-100">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div class="overflow-hidden">
+                                    <div class="stat-label">Kegiatan Saat Ini</div>
+                                    <div class="stat-value text-truncate" title="<?= htmlspecialchars($kegiatanSaatIni) ?>"><?= htmlspecialchars($kegiatanSaatIni) ?></div>
+                                </div>
+                                <div class="stat-icon"><i class="bi bi-calendar3"></i></div>
+                            </div>
+                            <div class="stat-desc mt-2">Tahap yang sedang berjalan</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-3">
 
-                    <!-- ===================== SEARCH & TOMBOL TAMBAH ===================== -->
-                    <div class="d-flex flex-wrap align-items-stretch gap-3 pb-3">
+                    <!-- ===================== SEARCH & SORT ===================== -->
+                    <form action="<?= BASE_URL ?>/<?= $slug ?>" method="GET"
+                          class="d-flex flex-wrap align-items-stretch gap-3 gap-lg-5 pb-3 border-bottom" role="search">
 
-                        <form action="<?= BASE_URL ?>/<?= $slug ?>" method="GET"
-                              class="d-flex flex-wrap align-items-stretch gap-3 flex-grow-1" role="search">
-
-                            <div class="flex-grow-1 position-relative" style="min-width: 240px;">
-                                <i class="bi bi-search position-absolute top-50 translate-middle-y text-muted" style="left: 12px;"></i>
-                                <input type="text" name="q" class="form-control px-2 py-2 input-sidang"
-                                       style="border-radius: 8px; font-size: 14px; padding-left: 36px !important;"
+                        <div class="flex-grow-1" style="min-width: 240px;">
+                            <div class="d-flex gap-2">
+                                <input type="text" name="q" class="form-control px-2 py-2 input-sidang ps-3"
+                                       style="border-radius: 8px; font-size: 14px;"
                                        placeholder="<?= htmlspecialchars($searchPlaceholder) ?>"
                                        value="<?= htmlspecialchars($search) ?>">
+
+                                <button type="submit"
+                                        class="btn btn-primary px-3 d-flex align-items-center gap-2 text-nowrap"
+                                        style="background-color: #0b4f8a; border-color: #0b4f8a; border-radius: 8px; font-size: 14px;">
+                                    <i class="bi bi-search"></i> Cari
+                                </button>
+                            </div>
+                        </div>
+
+                        <?php if (!empty($sortOptions)): ?>
+                            <div class="dropdown sort-dropdown d-flex" style="width: 220px; max-width: 100%;">
+                                <input type="hidden" name="sort" value="<?= htmlspecialchars($sort) ?>">
+
+                                <button type="button" class="form-select w-100 text-start d-flex align-items-center gap-2"
+                                        style="border-color: var(--primary); border-radius: 8px; font-size: 14px;"
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-sort-down text-muted"></i>
+                                    <span class="text-truncate"><?= htmlspecialchars($currentLabel) ?></span>
+                                </button>
+
+                                <ul class="dropdown-menu w-100">
+                                    <li><h6 class="dropdown-header">Urutkan berdasarkan</h6></li>
+                                    <?php foreach ($sortOptions as $value => $label): ?>
+                                        <li>
+                                            <button type="button"
+                                                    class="dropdown-item sort-item <?= $sort === $value ? 'is-selected' : '' ?>"
+                                                    data-value="<?= htmlspecialchars($value) ?>">
+                                                <?= htmlspecialchars($label) ?>
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </div>
+                        <?php endif; ?>
+                    </form>
+
+                    <!-- ===================== PILIH SEMUA, UBAH STATUS & TOMBOL TAMBAH ===================== -->
+                    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap pt-4 pb-3">
+                        <div class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" id="checkAll">
+                            <label class="form-check-label" for="checkAll">Pilih Semua</label>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <div class="dropdown">
+                                <button class="btn btn-sidang-outline dropdown-toggle" style="font-size: 14px;" type="button"
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                    Ubah Status
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" href="#">Jadikan Aktif</a></li>
+                                    <li><a class="dropdown-item" href="#">Jadikan Nonaktif</a></li>
+                                </ul>
                             </div>
 
-                            <?php if (!empty($sortOptions)): ?>
-                                <div class="dropdown sort-dropdown d-flex" style="width: 220px; max-width: 100%;">
-                                    <input type="hidden" name="sort" value="<?= htmlspecialchars($sort) ?>">
-
-                                    <button type="button" class="form-select w-100 text-start d-flex align-items-center gap-2"
-                                            style="border-color: var(--primary); border-radius: 8px; font-size: 14px;"
-                                            data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="bi bi-sort-down text-muted"></i>
-                                        <span class="text-truncate"><?= htmlspecialchars($currentLabel) ?></span>
-                                    </button>
-
-                                    <ul class="dropdown-menu w-100">
-                                        <li><h6 class="dropdown-header">Urutkan berdasarkan</h6></li>
-                                        <?php foreach ($sortOptions as $value => $label): ?>
-                                            <li>
-                                                <button type="button"
-                                                        class="dropdown-item sort-item <?= $sort === $value ? 'is-selected' : '' ?>"
-                                                        data-value="<?= htmlspecialchars($value) ?>">
-                                                    <?= htmlspecialchars($label) ?>
-                                                    <i class="bi bi-check-lg"></i>
-                                                </button>
-                                            </li>
-                                        <?php endforeach; ?>
-                                    </ul>
-                                </div>
-                            <?php endif; ?>
-                        </form>
-
-                        <button type="button" class="btn btn-sidang d-flex align-items-center gap-1 text-nowrap" style="font-size: 14px;"
-                                data-mode="add" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
-                            <i class="bi bi-plus-lg"></i> Tambah Data
-                        </button>
+                            <button type="button" class="btn btn-sidang" style="font-size: 14px;"
+                                    data-mode="add" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
+                                <i class="bi bi-plus"></i> Tambah Data
+                            </button>
+                        </div>
                     </div>
 
                     <?php if (empty($rows)): ?>
@@ -227,19 +252,25 @@ if (is_file($formFile)) {
                                 <table class="table tbl-sidang table-hover align-middle mb-0">
                                     <thead>
                                     <tr>
+                                        <th class="py-2" style="width: 40px;"></th>
                                         <?php foreach ($columns as $label): ?>
                                             <th class="py-2"><?= htmlspecialchars($label) ?></th>
                                         <?php endforeach; ?>
+                                        <th class="py-2 text-center">Detail</th>
                                         <th class="py-2 text-center">Aksi</th>
                                     </tr>
                                     </thead>
                                     <tbody>
                                     <?php foreach ($rows as $row): ?>
                                         <?php
-                                        // hanya kolom yang diizinkan yang dikirim ke browser
+                                        // hanya kolom yang diizinkan yang dikirim ke browser (jangan sertakan password dll.)
                                         $rowData = array_intersect_key($row, array_flip(array_merge(['id'], $formFields)));
                                         ?>
                                         <tr data-row="<?= htmlspecialchars(json_encode($rowData, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>">
+
+                                            <td class="py-2">
+                                                <input class="form-check-input row-check" type="checkbox" name="ids[]" value="<?= htmlspecialchars($row['id']) ?>">
+                                            </td>
 
                                             <?php foreach ($columns as $key => $label): ?>
                                                 <?php $cell = (string) ($row[$key] ?? ''); ?>
@@ -255,6 +286,9 @@ if (is_file($formFile)) {
                                                         <?php endif; ?>
                                                     <?php elseif ($key === 'mulai' || $key === 'selesai'): ?>
                                                         <?= htmlspecialchars(tglIndo($cell)) ?>
+                                                    <?php elseif (isset($subText[$key])): ?>
+                                                        <div class="cell-ellipsis" title="<?= htmlspecialchars($cell) ?>"><?= htmlspecialchars($cell) ?></div>
+                                                        <div class="cell-sub cell-ellipsis"><?= htmlspecialchars($subText[$key]['prefix'] . $row[$subText[$key]['key']]) ?></div>
                                                     <?php else: ?>
                                                         <div class="cell-ellipsis" title="<?= htmlspecialchars($cell) ?>"><?= htmlspecialchars($cell) ?></div>
                                                     <?php endif; ?>
@@ -262,9 +296,19 @@ if (is_file($formFile)) {
                                             <?php endforeach; ?>
 
                                             <td class="py-2 text-center">
-                                                <button type="button" class="btn btn-sidang btn-sm px-3"
+                                                <button type="button" class="btn btn-lihat btn-sm px-3"
+                                                        data-mode="detail" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
+                                                    <i class="bi bi-eye-fill"></i> Lihat
+                                                </button>
+                                            </td>
+                                            <td class="py-2 text-center">
+                                                <button type="button" class="btn btn-sidang btn-sm px-2"
                                                         data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
                                                     Edit
+                                                </button>
+                                                <button type="button" class="btn btn-hapus btn-sm px-2"
+                                                        data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
+                                                    Hapus
                                                 </button>
                                             </td>
                                         </tr>
@@ -369,6 +413,19 @@ if (is_file($formFile)) {
         (function () {
             var baseUrl = '<?= BASE_URL ?>';
 
+            // ---------- Pilih Semua ----------
+            var checkAll = document.getElementById('checkAll');
+            if (checkAll) {
+                checkAll.addEventListener('change', function () {
+                    document.querySelectorAll('.row-check').forEach(function (c) { c.checked = checkAll.checked; });
+                });
+                document.addEventListener('change', function (e) {
+                    if (!e.target.classList.contains('row-check')) return;
+                    var all = Array.prototype.slice.call(document.querySelectorAll('.row-check'));
+                    checkAll.checked = all.length > 0 && all.every(function (c) { return c.checked; });
+                });
+            }
+
             // ---------- dropdown urutan: ganti label lalu kirim form ----------
             document.querySelectorAll('.sort-dropdown').forEach(function (dropdown) {
                 var input = dropdown.querySelector('input[name="sort"]');
@@ -410,23 +467,25 @@ if (is_file($formFile)) {
                         form.action = baseUrl + '/<?= $slug ?>/store';
                     } else {
                         // data baris ada di <tr> (tabel) atau di tombolnya sendiri (panel kalender)
-                        var rowEl = btn.closest('tr') || btn;
-                        row = JSON.parse(rowEl.dataset.row);
+                        var rowEl = (btn && btn.closest('tr')) || btn;
+                        row = rowEl && rowEl.dataset.row ? JSON.parse(rowEl.dataset.row) : null;
 
-                        Object.keys(row).forEach(function (key) {
-                            var val = (row[key] === null ? '' : row[key]);
-                            form.querySelectorAll('[name="' + key + '"]').forEach(function (field) {
-                                if (field.type === 'radio') {
-                                    field.checked = (field.value === String(val));   // radio: centang yang nilainya cocok
-                                } else {
-                                    field.value = val;
-                                }
+                        if (row) {
+                            Object.keys(row).forEach(function (key) {
+                                var val = (row[key] === null ? '' : row[key]);
+                                form.querySelectorAll('[name="' + key + '"]').forEach(function (field) {
+                                    if (field.type === 'radio') {
+                                        field.checked = (field.value === String(val));   // radio: centang yang nilainya cocok
+                                    } else {
+                                        field.value = val;
+                                    }
+                                });
                             });
-                        });
 
-                        form.action = isEdit
-                            ? baseUrl + '/<?= $slug ?>/' + encodeURIComponent(row.id) + '/update'
-                            : '';
+                            form.action = isEdit
+                                ? baseUrl + '/<?= $slug ?>/' + encodeURIComponent(row.id) + '/update'
+                                : '';
+                        }
                     }
 
                     // judul sesuai mode
@@ -456,6 +515,9 @@ if (is_file($formFile)) {
                     });
                     modalEl.querySelectorAll('.js-detail-only').forEach(function (el) {
                         el.classList.toggle('d-none', !isDetail);
+                    });
+                    modalEl.querySelectorAll('.bg-detail').forEach(function (el) {
+                        el.classList.toggle('form-detail', isDetail);
                     });
 
                     // beri kesempatan form.php mengisi input khusus (mis. batas tanggal)

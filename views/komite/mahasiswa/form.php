@@ -14,7 +14,7 @@ $kelasByProdi = $kelasByProdi ?? [];
         <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
 
             <!-- HEADER MODAL -->
-            <div class="modal-header px-4 py-2 border-bottom align-items-center">
+            <div class="modal-header px-4 py-3 border-bottom align-items-center">
                 <div class="d-flex align-items-center gap-3">
                     <!-- Aksen garis biru vertikal di sebelah kiri judul -->
                     <div style="width: 8px; height: 32px; background-color: var(--primary); border-radius: 4px;"></div>
@@ -51,7 +51,7 @@ $kelasByProdi = $kelasByProdi ?? [];
                                 <label class="form-label fw-semibold small" for="field-nama">
                                     Nama <span class="text-danger js-edit-only">*</span>
                                 </label>
-                                <input type="text" id="field-nama" name="nama" class="form-control"
+                                <input type="text" id="field-nama" name="nama" class="form-control bg-detail form-control-custom"
                                        placeholder="Masukkan nama..." required>
                             </div>
 
@@ -59,7 +59,7 @@ $kelasByProdi = $kelasByProdi ?? [];
                                 <label class="form-label fw-semibold small" for="field-nim">
                                     NIM <span class="text-danger js-edit-only">*</span>
                                 </label>
-                                <input type="text" id="field-nim" name="nim" class="form-control"
+                                <input type="text" id="field-nim" name="nim" class="form-control bg-detail form-control-custom"
                                        placeholder="Masukkan nim..." required>
                             </div>
 
@@ -68,14 +68,14 @@ $kelasByProdi = $kelasByProdi ?? [];
                                     <label class="form-label fw-semibold small" for="field-email">
                                         Email <span class="text-danger js-edit-only">*</span>
                                     </label>
-                                    <input type="email" id="field-email" name="email" class="form-control"
+                                    <input type="email" id="field-email" name="email" class="form-control bg-detail form-control-custom"
                                            placeholder="Masukkan email..." required>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold small" for="field-no_hp">
                                         No HP <span class="text-danger js-edit-only">*</span>
                                     </label>
-                                    <input type="text" id="field-no_hp" name="no_hp" class="form-control"
+                                    <input type="text" id="field-no_hp" name="no_hp" class="form-control bg-detail form-control-custom"
                                            placeholder="Masukkan no hp..." required>
                                 </div>
                             </div>
@@ -87,7 +87,7 @@ $kelasByProdi = $kelasByProdi ?? [];
                                     </label>
                                     <div class="dropdown">
                                         <input type="hidden" name="prodi" id="prodiInput">
-                                        <button type="button" class="prodi-toggle" id="prodiToggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <button type="button" class="prodi-toggle form-control-custom bg-detail" id="prodiToggle" data-bs-toggle="dropdown" aria-expanded="false">
                                             <span id="prodiLabel"><span class="placeholder-text">Pilih program studi...</span></span>
                                             <i class="bi bi-chevron-down"></i>
                                         </button>
@@ -105,10 +105,9 @@ $kelasByProdi = $kelasByProdi ?? [];
                                     <label class="form-label fw-semibold small" for="kelasSelect">
                                         Kelas <span class="text-danger js-edit-only">*</span>
                                     </label>
-                                    <select name="kelas" id="kelasSelect" class="form-select" required disabled>
+                                    <select name="kelas" id="kelasSelect" class="form-select form-control-custom bg-detail" required disabled>
                                         <option value="">Pilih kelas...</option>
-                                    </select>
-                                    <small class="d-block mt-2 js-edit-only" style="color: #94A3B8;">Pilih kelas yang sesuai berdasarkan program studi yang aktif.</small>
+                                    </select>                                    
                                 </div>
                             </div>
 
@@ -144,14 +143,14 @@ $kelasByProdi = $kelasByProdi ?? [];
                                     <label class="form-label fw-semibold small" for="field-ortu_nama">
                                         Nama <span class="text-danger js-edit-only">*</span>
                                     </label>
-                                    <input type="text" id="field-ortu_nama" name="ortu_nama" class="form-control"
+                                    <input type="text" id="field-ortu_nama" name="ortu_nama" class="form-control bg-detail form-control-custom"
                                            placeholder="Masukkan nama orang tua..." required>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold small" for="field-ortu_no_hp">
                                         No Ortu <span class="text-danger js-edit-only">*</span>
                                     </label>
-                                    <input type="text" id="field-ortu_no_hp" name="ortu_no_hp" class="form-control"
+                                    <input type="text" id="field-ortu_no_hp" name="ortu_no_hp" class="form-control bg-detail form-control-custom"
                                            placeholder="Masukkan no hp orang tua..." required>
                                 </div>
                             </div>
@@ -169,9 +168,13 @@ $kelasByProdi = $kelasByProdi ?? [];
                     </div>
 
                     <div class="d-flex gap-2 ms-auto">
+                        <button type="button" class="btn btn-outline-danger px-3 js-edit-only d-none" id="btnHapusModal">
+                            <i class="bi bi-trash me-1"></i> Hapus
+                        </button>
+
                         <button type="submit" class="btn text-white px-4 js-edit-only" style="background-color: var(--primary);"
-                                data-text-add="Simpan Data Mahasiswa" data-text-edit="Simpan Perubahan">
-                            <i class="bi bi-check-lg me-1"></i> <span class="js-submit-text">Simpan Data Mahasiswa</span>
+                                data-text-add="Simpan Data" data-text-edit="Simpan">
+                            <i class="bi bi-check-lg me-1"></i> <span class="js-submit-text">Simpan Data</span>
                         </button>
                         <button type="button" class="btn px-4 js-detail-only d-none" data-bs-dismiss="modal" style="background-color: var(--danger); color: white;">
                             Tutup

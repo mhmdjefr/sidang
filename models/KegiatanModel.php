@@ -19,7 +19,20 @@ class KegiatanModel
     public function getAll($search = '', $sort = '', $limit = 10, $offset = 0)
     {
         $like = '%' . $search . '%';
-        $stmt = $this->db->prepare("SELECT * FROM {$this->table} WHERE nama LIKE :q ORDER BY id DESC LIMIT :limit OFFSET :offset");
+        $stmt = $this->db->prepare("SELECT id,
+                                           nama,
+                                           nama AS nama_kegiatan,
+                                           deskripsi,
+                                           jenis_kegiatan,
+                                           DATE_FORMAT(tanggal_mulai, '%Y-%m-%d') AS mulai,
+                                           DATE_FORMAT(tanggal_selesai, '%Y-%m-%d') AS selesai,
+                                           tanggal_mulai,
+                                           tanggal_selesai,
+                                           status
+                                    FROM {$this->table}
+                                    WHERE nama LIKE :q
+                                    ORDER BY tanggal_mulai ASC, id DESC
+                                    LIMIT :limit OFFSET :offset");
         $stmt->bindValue(':q', $like);
         $stmt->bindValue(':limit', (int) $limit, PDO::PARAM_INT);
         $stmt->bindValue(':offset', (int) $offset, PDO::PARAM_INT);
@@ -30,7 +43,18 @@ class KegiatanModel
 
     public function getAllForCalendar()
     {
-        $query = "SELECT id, nama AS title, tanggal_mulai AS start, tanggal_selesai AS end, status FROM {$this->table} ORDER BY tanggal_mulai ASC";
+        $query = "SELECT id,
+                         nama,
+                         nama AS nama_kegiatan,
+                         nama AS title,
+                         DATE_FORMAT(tanggal_mulai, '%Y-%m-%d') AS mulai,
+                         DATE_FORMAT(tanggal_selesai, '%Y-%m-%d') AS selesai,
+                         tanggal_mulai AS start,
+                         tanggal_selesai AS end,
+                         deskripsi,
+                         status
+                  FROM {$this->table}
+                  ORDER BY tanggal_mulai ASC";
         $stmt = $this->db->prepare($query);
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);

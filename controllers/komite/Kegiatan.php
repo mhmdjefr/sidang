@@ -154,14 +154,19 @@ class Kegiatan
     }
 
     private function withStatus(array $rows)
-    {
-        foreach ($rows as &$row) {
-            $row['status'] = $this->hitungStatus($row['mulai'], $row['selesai']);
-        }
-        unset($row);
+        {
+            foreach ($rows as &$row) {
+                // Pastikan kuncinya ada agar tidak muncul warning/error
+                $mulai = $row['mulai'] ?? null;
+                $selesai = $row['selesai'] ?? null;
 
-        return $rows;
-    }
+                // Jalankan hitungStatus hanya jika data tanggalnya ada
+                $row['status'] = ($mulai && $selesai) ? $this->hitungStatus($mulai, $selesai) : '-';
+            }
+            unset($row);
+
+            return $rows;
+        }
 
     private function errorMessage(PDOException $e)
     {

@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             KelompokSeeder::class,
             AnggotaKelompokSeeder::class,
             DosenPembimbingKelompokSeeder::class,
+            JadwalKegiatanSeeder::class,
             // [makeSeeder] <- do not remove, `composer makeSeeder` adds new seeders above this line
         ]);
     }
