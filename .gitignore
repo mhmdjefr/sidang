@@ -34,10 +34,6 @@ Desktop.ini
 secrets.php
 credentials.php
 
-# ── Config database (tiap developer punya sendiri) ────
-/config/
-!/config/database.example.php
-
 # ── Logs & Cache ──────────────────────────────────────
 /storage/logs/
 /storage/cache/
