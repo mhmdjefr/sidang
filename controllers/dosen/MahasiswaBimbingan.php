@@ -101,7 +101,8 @@ class MahasiswaBimbingan
             $mahasiswaList = $semuaMahasiswa;
         }
 
-        $this->load->view('views/dosen/mahasiswa-bimbingan/index.php', [
+        $this->load->view('views/dosen/mahasiswaBimbingan/index.php', [
+            'slug'           => 'dosen/mahasiswa-bimbingan',
             'mahasiswaList'  => $mahasiswaList,
             'search'         => $search,
             'sort'           => $sort,

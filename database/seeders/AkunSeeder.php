@@ -6,7 +6,7 @@ class AkunSeeder extends Seeder
     {
         $this->truncate('akun');
 
-        $password = password_hash('Demo123!', PASSWORD_DEFAULT);
+        $password = password_hash('demo123?', PASSWORD_DEFAULT);
 
         $this->insert('akun', [
             [

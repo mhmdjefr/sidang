@@ -1,6 +1,6 @@
 <?php
 
-class Jadwal
+class JadwalPembimbing
 {
     private $load;
     private $db;
@@ -105,7 +105,8 @@ class Jadwal
             ],
         ];
 
-        $this->load->view('views/dosen/jadwal/index.php', [
+        $this->load->view('views/dosen/jadwalPembimbing/index.php', [
+            'slug'           => 'dosen/jadwal-pembimbing',
             'stats'          => $stats,
             'jadwalTerdekat' => $jadwalTerdekat,
             'detailSeminar'  => $detailSeminar,

@@ -1,10 +1,36 @@
 <?php
-$e = function ($value) {
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-};
+// ====================================================================
+// PENGATURAN HALAMAN INI -- ubah 3 baris pertama sesuai halamanmu
+// ====================================================================
+$routeSlug   = $routeSlug ?? ($pageConfig['route'] ?? 'bimbingan-proposal');
+$slug        = $slug ?? 'dosen/' . $routeSlug;
+$modalName   = 'Bimbingan';
+$up          = '../..';              // views/dosen/bimbinganProposal/ -> views/
 
-require_once __DIR__ . '/../../layout/header.php';
+// Pengaturan layout opsional
+$menuKey     = $menuKey ?? 'dosen';    // memastikan menu dosen aktif pada sidebar
+$breadcrumb  = $breadcrumb ?? 'Detail Logbook'; // level tambahan
+
+// ====================================================================
+// DATA DARI CONTROLLER (semua punya nilai bawaan yang aman)
+// ====================================================================
+$flash       = $flash ?? null;
+if (!empty($message) && empty($flash)) {
+    $flash = ['type' => 'success', 'message' => $message];
+}
+
+$student       = $student ?? [];
+$student['logbook'] = $student['logbook'] ?? [];
 $totalSessions = count($student['logbook']);
+
+$e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+
+require_once __DIR__ . '/' . $up . '/layout/header.php';
+
+$formFile = __DIR__ . '/form.php';
+if (is_file($formFile)) {
+    require $formFile;
+}
 ?>
 
 <style>
@@ -80,7 +106,17 @@ $totalSessions = count($student['logbook']);
 }
 </style>
 
-<main class="bp-detail-page">
+    <div class="d-flex flex-column gap-4">
+
+        <?php if (!empty($flash['message'])): ?>
+            <div class="alert alert-<?= htmlspecialchars($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+                <?= htmlspecialchars($flash['message']) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <?php endif; ?>
+
+        <div id="content" class="main-content">
+            <main class="bp-detail-page">
     <h1 class="bp-detail-title">Logbook Bimbingan Mahasiswa</h1>
     <p class="bp-detail-subtitle">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
 
@@ -216,6 +252,8 @@ $totalSessions = count($student['logbook']);
             </div>
         </div>
     <?php endforeach; ?>
-</main>
+            </main>
+        </div>
+    </div>
 
-<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+<?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>

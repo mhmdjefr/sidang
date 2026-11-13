@@ -1,6 +1,6 @@
 <?php
 
-class Dashboard
+class Dasbor
 {
     private $load;
 
@@ -11,7 +11,7 @@ class Dashboard
 
     public function index()
     {
-        $this->load->view('views/komite/dashboard/index.php', [
+        $this->load->view('views/komite/dasbor/index.php', [
             'judul' => 'Dashboard Komite',
             'rows'  => [],
         ]);

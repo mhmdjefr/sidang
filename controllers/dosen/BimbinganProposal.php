@@ -62,6 +62,8 @@ class BimbinganProposal
         ];
 
         $this->load->view($pageConfig['list_view'], [
+            'slug' => 'dosen/' . $pageConfig['route'],
+            'pageConfig' => $pageConfig,
             'dataList' => $students,
             'search' => $search,
             'sort' => $sort,
@@ -94,6 +96,8 @@ class BimbinganProposal
         unset($entry);
 
         $this->load->view($pageConfig['detail_view'], [
+            'slug' => 'dosen/' . $pageConfig['route'],
+            'pageConfig' => $pageConfig,
             'student' => $student,
             'message' => $_SESSION[$pageConfig['message_key']] ?? null,
             'bimbinganLabel' => $pageConfig['label'],
@@ -281,8 +285,8 @@ class BimbinganProposal
             'route' => 'bimbingan-proposal',
             'review_key' => 'bimbingan_proposal_reviews',
             'message_key' => 'bimbingan_proposal_message',
-            'list_view' => 'views/dosen/bimbingan-proposal/index.php',
-            'detail_view' => 'views/dosen/bimbingan-proposal/detail.php',
+            'list_view' => 'views/dosen/bimbinganProposal/index.php',
+            'detail_view' => 'views/dosen/bimbinganProposal/detail.php',
         ];
     }
 }

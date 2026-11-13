@@ -1,12 +1,67 @@
 <?php
-$e = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); };
+// ====================================================================
+// PENGATURAN HALAMAN INI -- ubah 3 baris pertama sesuai halamanmu
+// ====================================================================
+$slug        = $slug ?? 'dosen/jadwal-pembimbing';
+$modalName   = 'Jadwal';
+$up          = '../..';              // views/dosen/jadwalPembimbing/ -> views/
 
-require_once __DIR__ . '/../../layout/header.php';
+// Pengaturan layout opsional
+$menuKey     = $menuKey ?? 'dosen';    // memastikan menu dosen aktif pada sidebar
+$breadcrumb  = $breadcrumb ?? null;    // level tambahan jika ada
+
+// ====================================================================
+// KONFIGURASI HALAMAN -- ubah untuk tiap halaman
+// ====================================================================
+$itemLabel = 'Jadwal';
+
+// ====================================================================
+// DATA DARI CONTROLLER (semua punya nilai bawaan yang aman)
+// ====================================================================
+$flash = $flash ?? null;
+
+$stats = array_merge([
+    'agenda_minggu_ini' => [
+        'count'  => 0,
+        'detail' => '-',
+    ],
+    'bimbingan_terjadwal' => [
+        'count'  => 0,
+        'detail' => '-',
+    ],
+    'slot_terbuka' => [
+        'count'  => 0,
+        'detail' => '-',
+    ],
+], $stats ?? []);
+
+$jadwalTerdekat = $jadwalTerdekat ?? [];
+$detailSeminar  = $detailSeminar  ?? [];
+$hariIni        = $hariIni        ?? 'Selasa, 24 Februari';
+$bulanTahun     = $bulanTahun     ?? 'Februari 2026';
+
+$e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+
+require_once __DIR__ . '/' . $up . '/layout/header.php';
+
+$formFile = __DIR__ . '/form.php';
+if (is_file($formFile)) {
+    require $formFile;
+}
 ?>
 
-<div class="py-2">
+    <div class="d-flex flex-column gap-4">
 
-    <!-- Top Heading & Action Bar -->
+        <?php if (!empty($flash['message'])): ?>
+            <div class="alert alert-<?= htmlspecialchars($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+                <?= htmlspecialchars($flash['message']) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <?php endif; ?>
+
+        <div id="content" class="main-content">
+
+            <!-- Top Heading & Action Bar -->
     <div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-3">
         <div>
             <h3 class="fw-bold mb-1 text-dark" style="font-size: 1.5rem; letter-spacing: -0.01em;">
@@ -495,6 +550,7 @@ require_once __DIR__ . '/../../layout/header.php';
         </div>
     </div>
 </div>
+</div>
 
 <!-- ============================================================== -->
 <!-- MODAL 2: Buat Slot Bimbingan Baru (Image 3) -->
@@ -735,5 +791,5 @@ function filterKategori(kat, e) {
 }
 </script>
 
-<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+<?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>
 

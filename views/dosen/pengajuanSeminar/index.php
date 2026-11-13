@@ -1,9 +1,51 @@
 <?php
-$e = function ($value) {
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-};
+// ====================================================================
+// PENGATURAN HALAMAN INI -- ubah 3 baris pertama sesuai halamanmu
+// ====================================================================
+$slug        = $slug ?? 'dosen/pengajuan-seminar-proposal';
+$modalName   = 'PengajuanSeminar';
+$up          = '../..';              // views/dosen/pengajuanSeminar/ -> views/
 
-require_once __DIR__ . '/../../layout/header.php';
+// Pengaturan layout opsional
+$menuKey     = $menuKey ?? 'dosen';    // memastikan menu dosen aktif pada sidebar
+$breadcrumb  = $breadcrumb ?? null;    // level tambahan jika ada
+
+// ====================================================================
+// KONFIGURASI HALAMAN -- ubah untuk tiap halaman
+// ====================================================================
+$itemLabel   = 'Mahasiswa';
+
+// ====================================================================
+// DATA DARI CONTROLLER (semua punya nilai bawaan yang aman)
+// ====================================================================
+$flash       = $flash ?? null;
+if (!empty($message) && empty($flash)) {
+    $flash = ['type' => 'success', 'message' => $message];
+}
+
+$dataList       = $dataList       ?? [];
+$search         = $search         ?? '';
+$sort           = $sort           ?? '';
+$totalMahasiswa = (int) ($totalMahasiswa ?? count($dataList));
+$total          = (int) ($total ?? $totalMahasiswa);
+$perPage        = (int) ($perPage ?? 10);
+$currentPage    = (int) ($currentPage ?? 1);
+$totalPages     = (int) ($totalPages ?? max(1, (int) ceil($total / $perPage)));
+$from           = $from ?? ($total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0);
+$to             = $to   ?? ($total > 0 ? min($total, $from + count($dataList) - 1) : 0);
+
+$pageUrl = fn($p) => htmlspecialchars(
+    BASE_URL . '/' . $slug . '?' . http_build_query(array_filter(['page' => $p, 'q' => $search, 'sort' => $sort]))
+);
+
+$e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+
+require_once __DIR__ . '/' . $up . '/layout/header.php';
+
+$formFile = __DIR__ . '/form.php';
+if (is_file($formFile)) {
+    require $formFile;
+}
 ?>
 
 <style>
@@ -67,7 +109,17 @@ require_once __DIR__ . '/../../layout/header.php';
 }
 </style>
 
-<main class="ps-page">
+    <div class="d-flex flex-column gap-4">
+
+        <?php if (!empty($flash['message'])): ?>
+            <div class="alert alert-<?= htmlspecialchars($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+                <?= htmlspecialchars($flash['message']) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <?php endif; ?>
+
+        <div id="content" class="main-content">
+            <main class="ps-page">
     <h1 class="ps-title">Pengajuan Seminar Proposal</h1>
     <p class="ps-subtitle">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
 
@@ -145,7 +197,9 @@ require_once __DIR__ . '/../../layout/header.php';
             </nav>
         </div>
     </section>
-</main>
+            </main>
+        </div>
+    </div>
 
 <?php foreach ($dataList as $student): ?>
 <div class="modal fade ps-modal" id="modalPengajuan<?= $e($student['id']) ?>" tabindex="-1" aria-labelledby="modalPengajuanLabel<?= $e($student['id']) ?>" aria-hidden="true">
@@ -205,4 +259,4 @@ require_once __DIR__ . '/../../layout/header.php';
 </div>
 <?php endforeach; ?>
 
-<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+<?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>

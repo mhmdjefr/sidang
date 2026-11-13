@@ -1,11 +1,52 @@
 <?php
-$e = function ($v) { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); };
+// ====================================================================
+// PENGATURAN HALAMAN INI -- ubah 3 baris pertama sesuai halamanmu
+// ====================================================================
+$slug        = $slug ?? 'dosen/mahasiswa-bimbingan';
+$modalName   = 'Mahasiswa';
+$up          = '../..';              // views/dosen/mahasiswaBimbingan/ -> views/
 
-require_once __DIR__ . '/../../layout/header.php';
+// Pengaturan layout opsional
+$menuKey     = $menuKey ?? 'dosen';    // memastikan menu dosen aktif pada sidebar
+$breadcrumb  = $breadcrumb ?? null;    // level tambahan jika ada
+
+// ====================================================================
+// KONFIGURASI HALAMAN -- ubah untuk tiap halaman
+// ====================================================================
+$itemLabel = 'Mahasiswa';
+
+// ====================================================================
+// DATA DARI CONTROLLER (semua punya nilai bawaan yang aman)
+// ====================================================================
+$flash = $flash ?? null;
+
+$mahasiswaList  = $mahasiswaList  ?? [];
+$search         = $search         ?? '';
+$sort           = $sort           ?? '';
+$totalMahasiswa = (int) ($totalMahasiswa ?? count($mahasiswaList));
+$total          = (int) ($total ?? $totalMahasiswa);
+$perPage        = (int) ($perPage ?? 10);
+$currentPage    = (int) ($currentPage ?? 1);
+$totalPages     = (int) ($totalPages ?? max(1, (int) ceil($total / $perPage)));
+$from           = $from ?? ($total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0);
+$to             = $to   ?? ($total > 0 ? min($total, $from + count($mahasiswaList) - 1) : 0);
+
+$pageUrl = fn($p) => htmlspecialchars(
+    BASE_URL . '/' . $slug . '?' . http_build_query(array_filter(['page' => $p, 'q' => $search, 'sort' => $sort]))
+);
+
+$e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+
+require_once __DIR__ . '/' . $up . '/layout/header.php';
+
+$formFile = __DIR__ . '/form.php';
+if (is_file($formFile)) {
+    require $formFile;
+}
 ?>
 
 <style>
-/* ── Page Header ───────────────────────────────────── */
+/* -- Page Header ------------------------------------- */
 .page-header h2 {
     font-size: 1.6rem;
     font-weight: 700;
@@ -17,7 +58,7 @@ require_once __DIR__ . '/../../layout/header.php';
     color: #6c757d;
 }
 
-/* ── Card ──────────────────────────────────────────── */
+/* -- Card -------------------------------------------- */
 .mb-card {
     background: #fff;
     border-radius: 10px;
@@ -26,7 +67,7 @@ require_once __DIR__ . '/../../layout/header.php';
     overflow: hidden;
 }
 
-/* ── Toolbar (search + sort) ───────────────────────── */
+/* -- Toolbar (search + sort) ------------------------- */
 .mb-toolbar {
     display: flex;
     align-items: center;
@@ -92,7 +133,7 @@ require_once __DIR__ . '/../../layout/header.php';
     color: #004684;
 }
 
-/* ── Table ─────────────────────────────────────────── */
+/* -- Table ------------------------------------------- */
 .mb-table {
     width: 100%;
     border-collapse: collapse;
@@ -168,7 +209,7 @@ require_once __DIR__ . '/../../layout/header.php';
     background: #f0f6ff;
 }
 
-/* ── Pagination ────────────────────────────────────── */
+/* -- Pagination -------------------------------------- */
 .mb-footer {
     display: flex;
     align-items: center;
@@ -215,7 +256,7 @@ require_once __DIR__ . '/../../layout/header.php';
     pointer-events: none;
 }
 
-/* ── Modal ─────────────────────────────────────────── */
+/* -- Modal ------------------------------------------- */
 #modalDetailMahasiswa .modal-dialog {
     max-width: 760px;
 }
@@ -381,9 +422,18 @@ require_once __DIR__ . '/../../layout/header.php';
 }
 </style>
 
-<div class="container-fluid px-4 py-4">
+    <div class="d-flex flex-column gap-4">
 
-    <!-- Page Header -->
+        <?php if (!empty($flash['message'])): ?>
+            <div class="alert alert-<?= htmlspecialchars($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+                <?= htmlspecialchars($flash['message']) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <?php endif; ?>
+
+        <div id="content" class="main-content">
+
+            <!-- Page Header -->
     <div class="page-header mb-3">
         <h2>Daftar Mahasiswa Bimbingan</h2>
         <p class="sub-text">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
@@ -510,11 +560,13 @@ require_once __DIR__ . '/../../layout/header.php';
             </div>
         </div>
     </div><!-- /mb-card -->
-</div>
 
-<!-- ═══════════════════════════════════════════════════════
+        </div>
+    </div>
+
+<!-- -------------------------------------------------------
      Modal: Data Mahasiswa Bimbingan
-═══════════════════════════════════════════════════════ -->
+------------------------------------------------------- -->
 <div class="modal fade" id="modalDetailMahasiswa" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
@@ -646,4 +698,4 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
-<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+<?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>

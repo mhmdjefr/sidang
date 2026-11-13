@@ -22,6 +22,13 @@ $columns = [
         'judul'     => 'Topik/Judul',        
 ];
 
+$widths = [
+    'check'     => 4,
+    'mahasiswa' => 24,
+    'tanggal'   => 14,
+    'judul'     => 36,            
+];
+
 $mahasiswaCell = function ($row) {
     if (($row['tipe'] ?? 'individu') === 'kelompok') {
         return [$row['nama_kelompok'] ?? '', 'Ketua: ' . ($row['mahasiswa'] ?? '')];
@@ -186,18 +193,21 @@ if (is_file($formFile)) {
                     <?php else: ?>
 
                         <!-- ===================== TABEL ===================== -->
-                                               <div class="border rounded overflow-hidden">
+                        <div class="border rounded overflow-hidden">
                             <div class="table-responsive">
-                                <table class="table tbl-sidang table-hover align-middle mb-0">
+                                <table class="table tbl-sidang table-hover align-middle mb-0">                                   
                                     <thead>
                                     <tr>
-                                        <th class="py-2" style="width: 40px;"></th>
-                                        <?php foreach ($columns as $label): ?>
-                                            <th class="py-2"><?= htmlspecialchars($label) ?></th>
+                                        <th class="py-2" style="width: <?= $widths['check'] ?>%;"></th>
+                                        <?php foreach ($columns as $key => $label): ?>
+                                            <th class="py-2" style="width: <?= $widths[$key] ?? 0 ?>%;">
+                                                <?= htmlspecialchars($label) ?>
+                                            </th>
                                         <?php endforeach; ?>
-                                        <th class="py-2 text-center">Detail</th>
+                                        <th class="py-2 text-center" style="width: 10%;">Aksi</th>
                                     </tr>
                                     </thead>
+
                                     <tbody>
                                     <?php foreach ($rows as $row): ?>
                                         <tr>

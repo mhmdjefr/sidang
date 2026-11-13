@@ -38,7 +38,8 @@ class PengajuanSeminar
             usort($students, fn($a, $b) => $b['total_bimbingan'] <=> $a['total_bimbingan']);
         }
 
-        $this->load->view('views/dosen/pengajuan-seminar/index.php', [
+        $this->load->view('views/dosen/pengajuanSeminar/index.php', [
+            'slug' => 'dosen/pengajuan-seminar-proposal',
             'dataList' => $students,
             'search' => $search,
             'sort' => $sort,
@@ -72,7 +73,12 @@ class PengajuanSeminar
         $_SESSION['pengajuan_seminar_reviews'][$application['id']] = $status;
         $_SESSION['pengajuan_seminar_message'] = 'Pengajuan seminar proposal ' . strtolower($status) . '.';
 
-        header('Location: ' . BASE_URL . '/dosen/pengajuan-seminar');
+        $referer = $_SERVER['HTTP_REFERER'] ?? '';
+        if ($referer !== '' && strpos($referer, BASE_URL) !== false) {
+            header('Location: ' . $referer);
+        } else {
+            header('Location: ' . BASE_URL . '/dosen/pengajuan-seminar-proposal');
+        }
         exit;
     }
 

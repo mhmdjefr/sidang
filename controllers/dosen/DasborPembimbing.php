@@ -1,6 +1,6 @@
 <?php
 
-class Dashboard
+class DasborPembimbing
 {
     private $load;
     private $db;
@@ -79,7 +79,7 @@ class Dashboard
             ],
         ];
 
-        $this->load->view('views/dosen/dashboard/index.php', [
+        $this->load->view('views/dosen/dasborPembimbing/index.php', [
             'stats'          => $stats,
             'progres'        => $progres,
             'mahasiswaList'  => $mahasiswaList,

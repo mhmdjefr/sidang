@@ -101,20 +101,19 @@ body {
     border-radius: 8px;
 }
 
-/* menu INDUK: saat focus, induk beserta anak-anaknya berwarna #E8F1FA opacity 20% */
-.list-group.sb-list .sb-group:focus-within {
-    background-color: rgba(232, 241, 250, .2);
-}
-/* dipisah dari aturan di atas karena :has() belum dikenal browser lama */
-.list-group.sb-list .sb-group:has(.active) {
-    background-color: rgba(232, 241, 250, .2);
-}
 
-/* baris induk transparan agar tidak tertumpuk dua lapis warna dengan pembungkusnya */
+
+/* induk: tidak berubah warna saat anak dipilih; hanya hover biasa */
 .list-group.sb-list .sb-toggle:focus,
-.list-group.sb-list .sb-toggle:active,
-.list-group.sb-list .sb-group:focus-within .sb-toggle:hover {
+.list-group.sb-list .sb-toggle:active {
     background-color: transparent;
+}
+.list-group.sb-list .sb-toggle:hover {
+    background-color: rgba(232, 241, 250, .2);
+}
+.list-group.sb-list .sb-toggle:focus-visible {
+    outline: 2px solid rgba(255, 255, 255, .5);
+    outline-offset: -2px;
 }
 
 /* panah grup menu: naik saat terbuka, turun saat tertutup */
@@ -258,17 +257,20 @@ body {
     border-bottom: 0;
     white-space: nowrap;
 }
-.tbl-sidang td {
-    padding: 1rem .75rem;
-    width:fit-content;
-    max-width: 160px; /* Batas maksimal lebar kolom */    
+
+.tbl-sidang {
+    table-layout: fixed;
+    width: 100%;
+}
+.tbl-sidang td {    
+    padding: 1rem .75rem;    
 }
 
 .cell-ellipsis {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;   
+    white-space: nowrap; 
 }
 
 .pagination .page-link {

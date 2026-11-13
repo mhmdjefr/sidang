@@ -1,9 +1,51 @@
 <?php
-$e = function ($value) {
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-};
+// ====================================================================
+// PENGATURAN HALAMAN INI -- ubah 3 baris pertama sesuai halamanmu
+// ====================================================================
+$routeSlug   = $routeSlug ?? ($pageConfig['route'] ?? 'bimbingan-proposal');
+$slug        = $slug ?? 'dosen/' . $routeSlug;
+$modalName   = 'Bimbingan';
+$up          = '../..';              // views/dosen/bimbinganProposal/ -> views/
 
-require_once __DIR__ . '/../../layout/header.php';
+// Pengaturan layout opsional
+$menuKey     = $menuKey ?? 'dosen';    // memastikan menu dosen aktif pada sidebar
+$breadcrumb  = $breadcrumb ?? null;    // level tambahan jika ada
+
+// ====================================================================
+// KONFIGURASI HALAMAN -- ubah untuk tiap halaman
+// ====================================================================
+$pageTitle   = $pageTitle ?? ($pageConfig['title'] ?? 'Bimbingan Proposal');
+$pageLabel   = $pageLabel ?? ($pageConfig['label'] ?? 'Proposal');
+$itemLabel   = 'Mahasiswa';
+
+// ====================================================================
+// DATA DARI CONTROLLER (semua punya nilai bawaan yang aman)
+// ====================================================================
+$flash       = $flash ?? null;
+if (!empty($message) && empty($flash)) {
+    $flash = ['type' => 'success', 'message' => $message];
+}
+
+$students    = $students ?? [];
+$dataList    = $dataList ?? $students;
+$search      = $search   ?? '';
+$sort        = $sort     ?? '';
+$jadwalTerdekat = $jadwalTerdekat ?? [
+    'tanggal'     => 'Selasa, 17 Februari 2026',
+    'tanggal_iso' => '2026-02-17',
+    'jam_mulai'   => '10:00',
+    'jam_selesai' => '15:00',
+    'mahasiswa'   => [],
+];
+
+$e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+
+require_once __DIR__ . '/' . $up . '/layout/header.php';
+
+$formFile = __DIR__ . '/form.php';
+if (is_file($formFile)) {
+    require $formFile;
+}
 
 $monthStart = new DateTimeImmutable('2026-02-01');
 $calendarStart = $monthStart->modify('-' . ((int) $monthStart->format('N') - 1) . ' days');
@@ -111,7 +153,17 @@ $monthNames = [
 }
 </style>
 
-<div class="bp-page">
+    <div class="d-flex flex-column gap-4">
+
+        <?php if (!empty($flash['message'])): ?>
+            <div class="alert alert-<?= htmlspecialchars($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+                <?= htmlspecialchars($flash['message']) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <?php endif; ?>
+
+        <div id="content" class="main-content">
+            <div class="bp-page">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
         <div>
             <h1 class="bp-title"><?= $e($pageTitle) ?></h1>
@@ -333,6 +385,8 @@ $monthNames = [
         </div>
     </div>
 </div>
+        </div>
+    </div>
 
 <script>
 (function () {
@@ -424,4 +478,4 @@ $monthNames = [
 })();
 </script>
 
-<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+<?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>

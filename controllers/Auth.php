@@ -27,13 +27,20 @@ class Auth
             $user = $this->model->login($email, $password);
 
             if ($user) {
-                session_start();
+                if (session_status() === PHP_SESSION_NONE) {
+                    session_start();
+                }
+                session_regenerate_id(true);
+
                 $_SESSION['user_id'] = $user['id'];
                 $_SESSION['user_email'] = $user['email'];
                 $_SESSION['user_tipe'] = $user['tipe_profil'];
+                // nama dari tabel profil (mahasiswa / dosen / komite), dipakai header.php
+                $_SESSION['user_nama'] = $user['nama'] ?? '';
 
                 $role = !empty($user['tipe_profil']) ? strtolower($user['tipe_profil']) : 'komite';
-                header('Location: ' . BASE_URL . '/' . $role . '/dashboard');
+                // URL yang berhenti di folder membuka controller Dasbor
+                header('Location: ' . BASE_URL . '/' . $role);
                 exit();
             } else {
                 $error_message = 'Email atau password salah.';
@@ -47,7 +54,9 @@ class Auth
 
     public function logout()
     {
-        session_start();
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
         session_unset();
         session_destroy();
 

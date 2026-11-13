@@ -12,8 +12,8 @@ class BimbinganSkripsi extends BimbinganProposal
             'route' => 'bimbingan-skripsi',
             'review_key' => 'bimbingan_skripsi_reviews',
             'message_key' => 'bimbingan_skripsi_message',
-            'list_view' => 'views/dosen/bimbingan-proposal/index.php',
-            'detail_view' => 'views/dosen/bimbingan-proposal/detail.php',
+            'list_view' => 'views/dosen/bimbinganProposal/index.php',
+            'detail_view' => 'views/dosen/bimbinganProposal/detail.php',
         ];
     }
 
