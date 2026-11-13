@@ -31,15 +31,29 @@ $path = trim($uri, '/');
 $segments = explode('/', $path);
 
 $roleDir = '';
-if (isset($segments[1]) && preg_match('/^[a-z]+$/', $segments[0])) {
+while (isset($segments[1]) && preg_match('/^[a-z]+$/', $segments[0])) {
+    $dir    = __DIR__ . '/controllers/' . $roleDir . $segments[0];
     $wanted = strtolower(str_replace('-', '', $segments[1]));
-    foreach (glob(__DIR__ . '/controllers/' . $segments[0] . '/*.php') ?: [] as $roleController) {
-        if (strtolower(basename($roleController, '.php')) === $wanted) {
-            $roleDir = $segments[0] . '/';
-            array_shift($segments);
-            break;
-        }
+    $found  = false;
+
+    foreach (glob($dir . '/*.php') ?: [] as $file) {
+        if (strtolower(basename($file, '.php')) === $wanted) { $found = true; break; }
     }
+    // bukan controller? mungkin sub-folder (hanya huruf kecil, mencegah ../)
+    if (!$found && preg_match('/^[a-z]+$/', $segments[1]) && is_dir($dir . '/' . $segments[1])) {
+        $found = true;
+    }
+    if (!$found) break;
+
+    $roleDir .= $segments[0] . '/';
+    array_shift($segments);
+}
+
+// URL berhenti di folder -> pakai controller Dasbor di folder itu
+if (count($segments) === 1 && preg_match('/^[a-z]+$/', $segments[0])
+    && is_dir(__DIR__ . '/controllers/' . $roleDir . $segments[0])) {
+    $roleDir .= $segments[0] . '/';
+    $segments = ['dasbor'];
 }
 
 // Default controller
@@ -89,7 +103,7 @@ $canonicalPage = strtolower(preg_replace('/(?<!^)([A-Z])/', '-$1', $controllerNa
 
 if ($page !== $canonicalPage) {
     $rest = implode('/', array_slice($segments, 1));
-    $location = BASE_URL . '/' . $canonicalPage . ($rest !== '' ? '/' . $rest : '');
+    $location = BASE_URL . '/' . $roleDir . $canonicalPage . ($rest !== '' ? '/' . $rest : '');
 
     if (!empty($_SERVER['QUERY_STRING'])) {
         $location .= '?' . $_SERVER['QUERY_STRING'];
