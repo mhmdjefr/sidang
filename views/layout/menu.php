@@ -24,7 +24,7 @@ return [
 
     // ------------------------------------------------------------ KOMITE
     'komite' => [
-        ['label' => 'Dashboard', 'icon' => 'bi-grid', 'url' => 'komite', 'exact' => true],
+        ['label' => 'Dasbor', 'icon' => 'bi-grid', 'url' => 'komite', 'exact' => true],
 
         ['label' => 'Manajemen Akun', 'icon' => 'bi-person-gear', 'children' => [
             ['label' => 'Manajemen Mahasiswa', 'url' => 'komite/mahasiswa'],
