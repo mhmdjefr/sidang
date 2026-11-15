@@ -1,0 +1,260 @@
+<?php
+
+$label = 'Jadwal Sidang';
+
+$modalId = $modalFormId ?? ($modalId ?? 'modalForm');
+$slug    = $slug ?? '';
+
+// data dari controller
+// $mahasiswaList : [['nim'=>'2107411032','nama'=>'Ahmad Rizky Pratama','kelas'=>'TI/8A','pembimbing'=>'Dr. Indra Hermawan, M.T.'], ...]
+// $ruangList     : ['Lab Multimedia 2 - Gd. AA Lt. 3', 'Ruang AA-304 - Gedung AA', ...]
+// $dosenList     : [['nama'=>'Prof. Bambang Sutrisno, M.Sc.','nip'=>'196804101994031001'], ...]
+$mahasiswaList = $mahasiswaList ?? [];
+$ruangList     = $ruangList     ?? [];
+$dosenList     = $dosenList     ?? [];
+$durasiStandar = $durasiStandar ?? 90;   // menit, hanya untuk teks bantuan
+
+// <option> dosen dipakai berulang untuk Penguji 1, 2, dan 3
+$dosenOptions = function () use ($dosenList) {
+    $html = '<option value="">Pilih dosen...</option>';
+    foreach ($dosenList as $d) {
+        $nama = htmlspecialchars($d['nama']);
+        $nip  = htmlspecialchars($d['nip'] ?? '');
+        $html .= '<option value="' . $nama . '">' . $nama . ($nip !== '' ? ' (NIP: ' . $nip . ')' : '') . '</option>';
+    }
+    return $html;
+};
+
+$badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; font-weight: 600; padding: 4px 10px; border-radius: 6px;';
+?>
+
+<!-- Modal Bootstrap: satu modal untuk Tambah dan Detail -->
+<div class="modal fade" id="<?= $modalId ?>" tabindex="-1" aria-labelledby="<?= $modalId ?>Label" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-scroll-body">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+
+            <!-- HEADER MODAL -->
+            <div class="modal-header px-4 py-3 border-bottom align-items-center">
+                <div class="d-flex align-items-center gap-3">
+                    <div style="width: 8px; height: 32px; background-color: var(--primary); border-radius: 4px;"></div>
+                    <div>
+                        <h5 class="fw-bold mb-0 js-form-title" id="<?= $modalId ?>Label" style="color: var(--primary);"
+                            data-title-add="Formulir Tambah / Edit <?= htmlspecialchars($label) ?>"
+                            data-title-edit="Formulir Tambah / Edit <?= htmlspecialchars($label) ?>"
+                            data-title-detail="Detail <?= htmlspecialchars($label) ?>">
+                            Formulir Tambah / Edit <?= htmlspecialchars($label) ?>
+                        </h5>
+                        <small style="font-size: 0.7rem; color: var(--color-text-desc);">Sistem SIDANG TIK PNJ &bull; Kelola Data &amp; Penjadwalan Sidang Tugas Akhir</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- FORM & BODY MODAL -->
+            <form class="js-form d-flex flex-column overflow-hidden"
+                  action="<?= BASE_URL ?>/<?= $slug ?>/store" method="POST">
+
+                <div class="modal-body px-4 py-2 bg-light scroll-thin">
+
+                    <!-- fieldset disabled (diatur script) = semua input terkunci di mode Detail -->
+                    <fieldset class="js-fieldset">
+
+                        <!-- ============ INPUT: tambah / ubah / hapus di antara penanda ini ============ -->
+                        <!-- name pada input harus sama dengan kunci di $formFields (index.php) dan kolom di model -->
+
+                        <!-- judul tidak diisi di form ini, hanya dibawa supaya tidak terhapus saat edit -->
+                        <input type="hidden" name="judul" id="field-judul">
+
+                        <!-- ---------- Tahap 1: Informasi Pelaksanaan Sidang ---------- -->
+                        <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
+                            <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
+                                <h6 class="fw-bold mb-0" style="color: var(--primary);">Informasi Pelaksanaan Sidang</h6>
+                                <span style="<?= $badgeStyle ?>">Tahap 1 dari 2</span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" for="field-nim">
+                                    Nama Mahasiswa <span class="text-danger js-edit-only">*</span>
+                                </label>
+                                <select id="field-nim" name="nim" class="form-select form-control-custom bg-detail" required>
+                                    <option value="">Pilih mahasiswa...</option>
+                                    <?php foreach ($mahasiswaList as $m): ?>
+                                        <?php $labelMhs = $m['nama'] . ' (' . $m['nim'] . (!empty($m['kelas']) ? ' - ' . $m['kelas'] : '') . ')'; ?>
+                                        <option value="<?= htmlspecialchars($m['nim']) ?>"
+                                                data-pembimbing="<?= htmlspecialchars($m['pembimbing'] ?? '') ?>">
+                                            <?= htmlspecialchars($labelMhs) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <div class="form-text js-edit-only" style="font-size: .72rem;">Pilih mahasiswa yang telah menyelesaikan berkas pra-sidang.</div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-tempat">
+                                        Tempat (Lokasi Ruangan) <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <select id="field-tempat" name="tempat" class="form-select form-control-custom bg-detail" required>
+                                        <option value="">Pilih ruangan...</option>
+                                        <?php foreach ($ruangList as $r): ?>
+                                            <option value="<?= htmlspecialchars($r) ?>"><?= htmlspecialchars($r) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <div class="form-text js-edit-only" style="font-size: .72rem;">Pastikan ruangan tidak berbenturan jadwal lain.</div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-tanggal">
+                                        Tanggal &amp; Waktu Sidang <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <div class="d-flex gap-2">
+                                        <input type="date" id="field-tanggal" name="tanggal_value" class="form-control bg-detail form-control-custom" required>
+                                        <input type="time" id="field-waktu" name="waktu" class="form-control bg-detail form-control-custom" required>
+                                    </div>
+                                    <div class="form-text js-edit-only" style="font-size: .72rem;">Durasi standar sidang: <?= (int) $durasiStandar ?> menit.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ---------- Tahap 2: Tim Pembimbing & Dewan Penguji ---------- -->
+                        <div class="card border bg-white shadow-sm rounded-3 p-4">
+                            <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
+                                <h6 class="fw-bold mb-0" style="color: var(--primary);">Tim Pembimbing &amp; Dewan Penguji</h6>
+                                <span style="<?= $badgeStyle ?>">Tahap 2 dari 2</span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" for="field-pembimbing-show">
+                                    Dosen Pembimbing <span class="text-danger js-edit-only">*</span>
+                                </label>
+                                <!-- terisi otomatis dari mahasiswa yang dipilih; nilai yang dikirim ada di input hidden -->
+                                <input type="hidden" name="pembimbing" id="field-pembimbing">
+                                <input type="text" id="field-pembimbing-show" class="form-control bg-detail form-control-custom"
+                                       placeholder="Terisi otomatis setelah memilih mahasiswa..." readonly>
+                                <div class="form-text js-edit-only" style="font-size: .72rem;">Dosen pembimbing utama tugas akhir mahasiswa.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" for="field-penguji1">
+                                    Dosen Penguji 1 (Ketua Penguji) <span class="text-danger js-edit-only">*</span>
+                                </label>
+                                <select id="field-penguji1" name="penguji1" class="form-select form-control-custom bg-detail js-penguji" required>
+                                    <?= $dosenOptions() ?>
+                                </select>
+                                <div class="form-text js-edit-only" style="font-size: .72rem;">Bertanggung jawab memimpin jalannya sesi sidang.</div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-penguji2">
+                                        Dosen Penguji 2 <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <select id="field-penguji2" name="penguji2" class="form-select form-control-custom bg-detail js-penguji" required>
+                                        <?= $dosenOptions() ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-penguji3">
+                                        Dosen Penguji 3 <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <select id="field-penguji3" name="penguji3" class="form-select form-control-custom bg-detail js-penguji" required>
+                                        <?= $dosenOptions() ?>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ============ AKHIR INPUT ============ -->
+
+                    </fieldset>
+                </div>
+
+                <!-- FOOTER MODAL -->
+                <div class="modal-footer px-4 py-2 bg-white border-top d-flex justify-content-between align-items-center">
+                    <div class="text-muted small js-edit-only">
+                        <i class="bi bi-info-circle me-1"></i> ( <span class="text-danger">*</span> ) Bidang bertanda bintang wajib diisi lengkap.
+                    </div>
+
+                    <div class="d-flex gap-2 ms-auto">
+                        <button type="button" class="btn px-4 js-edit-only" data-bs-dismiss="modal"
+                                style="background-color: var(--danger); color: white;">
+                            Batal
+                        </button>
+
+                        <button type="submit" class="btn text-white px-4 js-edit-only" style="background-color: var(--primary);"
+                                data-text-add="Simpan Jadwal Sidang" data-text-edit="Simpan Jadwal Sidang">
+                            <i class="bi bi-check-lg me-1"></i> <span class="js-submit-text">Simpan Jadwal Sidang</span>
+                        </button>
+
+                        <button type="button" class="btn px-4 js-detail-only d-none" data-bs-dismiss="modal" style="background-color: var(--danger); color: white;">
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- Script khusus form Sidang: pembimbing otomatis & dosen penguji tidak boleh dobel -->
+<script>
+    (function () {
+        var modalEl = document.getElementById('<?= $modalId ?>');
+        if (!modalEl) return;
+
+        var dosenList = <?= json_encode($dosenList, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+        var dosenNip  = {};
+        dosenList.forEach(function (d) { dosenNip[d.nama] = d.nip || ''; });
+
+        var mhsSelect  = modalEl.querySelector('#field-nim');
+        var pembHidden = modalEl.querySelector('#field-pembimbing');
+        var pembShow   = modalEl.querySelector('#field-pembimbing-show');
+        var judulInput = modalEl.querySelector('#field-judul');
+        var penguji    = Array.prototype.slice.call(modalEl.querySelectorAll('.js-penguji'));
+
+        function dosenLabel(nama) {
+            if (!nama) return '';
+            return dosenNip[nama] ? nama + ' (NIP: ' + dosenNip[nama] + ')' : nama;
+        }
+
+        function setPembimbing(nama) {
+            pembHidden.value = nama || '';
+            pembShow.value   = dosenLabel(nama);
+        }
+
+        // dosen yang sudah dipilih di kolom lain (atau jadi pembimbing) dinonaktifkan di pilihan lain
+        function refreshPenguji() {
+            penguji.forEach(function (sel) {
+                Array.prototype.forEach.call(sel.options, function (opt) {
+                    if (opt.value === '') return;
+                    var dipakaiLain = opt.value === pembHidden.value || penguji.some(function (o) {
+                        return o !== sel && o.value === opt.value;
+                    });
+                    opt.disabled = dipakaiLain;
+                });
+            });
+        }
+
+        // pilih mahasiswa -> pembimbing terisi otomatis
+        mhsSelect.addEventListener('change', function () {
+            var opt = mhsSelect.options[mhsSelect.selectedIndex];
+            setPembimbing(opt ? opt.dataset.pembimbing : '');
+            refreshPenguji();
+        });
+
+        penguji.forEach(function (sel) { sel.addEventListener('change', refreshPenguji); });
+
+        // dipanggil index.php setelah input terisi (mode add / detail)
+        modalEl.addEventListener('form:filled', function (e) {
+            if (e.detail.row) {
+                setPembimbing(pembHidden.value);   // nilai sudah diisi index.php dari data baris
+            } else {
+                // input hidden tidak ikut di-reset oleh form.reset(), jadi dikosongkan manual
+                setPembimbing('');
+                judulInput.value = '';
+            }
+            refreshPenguji();
+        });
+    })();
+</script>

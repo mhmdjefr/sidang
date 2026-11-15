@@ -51,8 +51,8 @@ return [
         ]],
 
         ['label' => 'Manajemen Sidang', 'icon' => 'bi-people', 'children' => [
-            ['label' => 'Pengajuan Sidang',   'url' => '#'],
-            ['label' => 'Penjadwalan Sidang', 'url' => '#'],
+            ['label' => 'Pengajuan Sidang',   'url' => 'komite/pengajuan-sidang'],
+            ['label' => 'Penjadwalan Sidang', 'url' => 'komite/sidang'],
         ]],
 
         ['label' => 'Manajemen Nilai', 'icon' => 'bi-bar-chart', 'children' => [

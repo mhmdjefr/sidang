@@ -632,77 +632,78 @@ body {
     flex-shrink: 0; }
 
 /* ---------- kalender akademik ---------- */
-.cal-wrap  { 
-    border: 1px solid #E2E8F0; 
-    border-radius: 10px; 
-    padding: 1rem; 
-    background: #fff; 
+.cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    overflow: hidden;
 }
-.cal-grid  { 
-    display: grid; 
-    grid-template-columns: repeat(7, 1fr); 
-    border: 1px solid #E2E8F0; 
-    border-radius: 6px; 
-    overflow: hidden; 
+.cal-head {
+    background: #f1f4f8;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    padding: 6px 0;
+    border-bottom: 1px solid #dee2e6;
 }
-.cal-head  { 
-    background: #F1F5F9; 
-    font-size: .72rem; 
-    font-weight: 600; 
-    text-align: center; 
-    padding: .4rem 0; 
-    border-bottom: 1px solid #E2E8F0; 
-    border-right: 1px solid #E2E8F0; 
+.cal-head.is-sun { color: var(--danger); }
+
+.cal-cell {
+    min-height: 78px;
+    padding: 4px;
+    font-size: 11px;
+    border-right: 1px solid #eef0f3;
+    border-bottom: 1px solid #eef0f3;
 }
-.cal-cell  { 
-    min-height: 78px; 
-    padding: 4px; 
-    font-size: .72rem; 
-    border-right: 1px solid #E2E8F0; 
-    border-bottom: 1px solid #E2E8F0; 
-    background: #fff; 
-    position: relative; 
-    overflow: hidden; }
-.cal-cell.is-out   { 
-    background: #F8FAFC; 
-    color: #94A3B8; 
+.cal-cell:nth-child(7n) { border-right: 0; }
+.cal-cell.is-other { color: #adb5bd; background: #fafbfc; }
+.cal-cell.is-sun .cal-num { color: var(--danger); }
+.cal-cell.is-today {
+    background: #eaf2fb;
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
 }
-.cal-cell.in-range { 
-    background: #EAF2FB; 
+
+.cal-num {
+    font-weight: 500;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
-.cal-cell.is-today { 
-    outline: 2px solid var(--primary); 
-    outline-offset: -2px; 
+.cal-today-badge {
+    background: var(--primary);
+    color: #fff;
+    font-size: 8px;
+    font-weight: 700;
+    padding: 1px 4px;
+    border-radius: 3px;
 }
-.cal-cell.is-sun .cal-num { 
-    color: #DC2626; 
+
+.cal-ev {
+    display: block;
+    margin-top: 2px;
+    padding: 1px 4px;
+    font-size: 10px;
+    border-left: 3px solid;
+    border-radius: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
-.cal-today-badge { 
-    background: var(--primary); 
-    color: #fff; 
-    font-size: .55rem; 
-    font-weight: 700; 
-    border-radius: 4px; 
-    padding: 1px 4px; 
-    margin-left: 4px; 
-}
-.cal-event { 
-    display: block; 
-    font-size: .62rem; 
-    line-height: 1.2; 
-    padding: 2px 4px; 
-    margin-top: 3px; 
-    border-left: 3px solid; 
-    border-radius: 3px; 
-    overflow: hidden; 
-    text-overflow: ellipsis; 
-    white-space: nowrap; 
-}
-.cal-nav   { 
-    border: 0; 
-    background: transparent; 
-    color: var(--primary); 
-    font-size: 1.1rem; }
+.cal-ev.proposal { background: #e6f7f4; border-color: #14b8a6; color: #0f766e; }
+.cal-ev.skripsi  { background: #e8f0fa; border-color: var(--primary); color: var(--primary); }
+
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+.dot.proposal { background: #14b8a6; }
+.dot.skripsi  { background: var(--primary); }
+
+.tag-jenis { font-size: 10px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+.tag-jenis.proposal { background: #e6f7f4; color: #0f766e; border: 1px solid #99e0d6; }
+.tag-jenis.skripsi  { background: #e8f0fa; color: var(--primary); border: 1px solid #a9c5e6; }
+
+.agenda-card { border: 1px solid #dee2e6; border-radius: 8px; padding: 12px; }
 
 /* ---------- panel jadwal kegiatan ---------- */
 .jadwal-card  { 
