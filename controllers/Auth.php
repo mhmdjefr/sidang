@@ -13,51 +13,78 @@ class Auth
         $this->load = new Loader();
     }
 
+    /**
+     * GET /auth — tampilkan halaman login.
+     * Jika sudah login, langsung redirect ke dashboard role-nya.
+     */
     public function index()
     {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        // Sudah login? redirect ke dashboard
+        if (!empty($_SESSION['user_id']) && !empty($_SESSION['user_tipe'])) {
+            $role = strtolower($_SESSION['user_tipe']);
+            header('Location: ' . BASE_URL . '/' . $role);
+            exit();
+        }
+
         $this->load->view('views/auth/index.php');
     }
 
+    /**
+     * POST /auth/login — proses login.
+     */
     public function login()
     {
-        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-            $email = $_POST['email'] ?? '';
-            $password = $_POST['password'] ?? '';
-
-            $user = $this->model->login($email, $password);
-
-            if ($user) {
-                if (session_status() === PHP_SESSION_NONE) {
-                    session_start();
-                }
-                session_regenerate_id(true);
-
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['user_email'] = $user['email'];
-                $_SESSION['user_tipe'] = $user['tipe_profil'];
-                // nama dari tabel profil (mahasiswa / dosen / komite), dipakai header.php
-                $_SESSION['user_nama'] = $user['nama'] ?? '';
-
-                $role = !empty($user['tipe_profil']) ? strtolower($user['tipe_profil']) : 'komite';
-                // URL yang berhenti di folder membuka controller Dasbor
-                header('Location: ' . BASE_URL . '/' . $role);
-                exit();
-            } else {
-                $error_message = 'Email atau password salah.';
-                $this->load->view('views/auth/index.php', ['error_message' => $error_message]);
-            }
-        } else {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header('Location: ' . BASE_URL . '/auth');
             exit();
         }
+
+        $email    = trim($_POST['email'] ?? '');
+        $password = $_POST['password'] ?? '';
+
+        $user = $this->model->login($email, $password);
+
+        if ($user) {
+            if (session_status() === PHP_SESSION_NONE) {
+                session_start();
+            }
+            session_regenerate_id(true);
+
+            $_SESSION['user_id']    = $user['id'];
+            $_SESSION['user_email'] = $user['email'];
+            $_SESSION['user_tipe']  = $user['tipe_profil'];
+            $_SESSION['user_nama']  = $user['nama'] ?? '';
+
+            // Redirect ke folder role → akan membuka controller Dasbor
+            $role = strtolower($user['tipe_profil']);
+            header('Location: ' . BASE_URL . '/' . $role);
+            exit();
+        }
+
+        $error_message = 'Email atau password salah.';
+        $this->load->view('views/auth/index.php', ['error_message' => $error_message]);
     }
 
+    /**
+     * GET|POST /auth/logout — destroy session, kembali ke login.
+     */
     public function logout()
     {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
-        session_unset();
+        $_SESSION = [];
+
+        if (ini_get('session.use_cookies')) {
+            $p = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000,
+                $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+        }
+
         session_destroy();
 
         header('Location: ' . BASE_URL . '/auth');

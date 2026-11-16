@@ -9,16 +9,12 @@
  *   ['label' => '...', 'icon' => 'bi-xxx', 'url' => 'path']                  -> menu tunggal
  *   ['label' => '...', 'icon' => 'bi-xxx', 'children' => [ ['label','url'] ]]  -> grup
  *
- *   - 'url' tanpa BASE_URL; pakai '#' untuk halaman yang belum ada.
+ *   - 'url' tanpa BASE_URL; diarahkan ke path semantik yang jelas.
  *   - 'exact' => true : aktif hanya jika URL persis (untuk Dasbor yang urlnya awalan URL
  *                       lain, mis. 'komite').
  *   - Tujuan ikon home di breadcrumb diatur di config.php ('home' => [key menu => url]).
  *   - Menu yang dipakai halaman ditentukan dari URL-nya (header.php mencari menu yang
  *     memuat url tsb). Halaman yang tidak ada di menu: isi $menuKey di view.
- *
- * Dosen: semua controller ada di satu folder (controllers/dosen/), jadi nama halaman
- * diberi akhiran -pembimbing / -penguji agar unik. Label yang kembar antar peran diberi
- * keterangan (Pembimbing) / (Penguji).
  */
 return [
 
@@ -36,18 +32,18 @@ return [
 
         ['label' => 'Manajemen Skripsi', 'icon' => 'bi-mortarboard', 'children' => [
             ['label' => 'Pengajuan Proposal', 'url' => 'komite/pendaftaran-pembahasan'],
-            ['label' => 'Skripsi',            'url' => '#'],
+            ['label' => 'Skripsi',            'url' => 'komite/skripsi'],
         ]],
 
         ['label' => 'Manajemen Bimbingan', 'icon' => 'bi-book', 'children' => [
-            ['label' => 'Pembagian Bimbingan', 'url' => '#'],
-            ['label' => 'Bimbingan Proposal',  'url' => '#'],
-            ['label' => 'Bimbingan Skripsi',   'url' => '#'],
+            ['label' => 'Pembagian Bimbingan', 'url' => 'komite/pembagian-bimbingan'],
+            ['label' => 'Bimbingan Proposal',  'url' => 'komite/bimbingan-proposal'],
+            ['label' => 'Bimbingan Skripsi',   'url' => 'komite/bimbingan-skripsi'],
         ]],
 
         ['label' => 'Manajemen Seminar', 'icon' => 'bi-person-workspace', 'children' => [
-            ['label' => 'Pengajuan Seminar',   'url' => '#'],
-            ['label' => 'Penjadwalan Seminar', 'url' => '#'],
+            ['label' => 'Pengajuan Seminar',   'url' => 'komite/pengajuan-seminar'],
+            ['label' => 'Penjadwalan Seminar', 'url' => 'komite/penjadwalan-seminar'],
         ]],
 
         ['label' => 'Manajemen Sidang', 'icon' => 'bi-people', 'children' => [
@@ -56,36 +52,34 @@ return [
         ]],
 
         ['label' => 'Manajemen Nilai', 'icon' => 'bi-bar-chart', 'children' => [
-            ['label' => 'Nilai Proposal', 'url' => '#'],
-            ['label' => 'Nilai Skripsi',  'url' => '#'],
+            ['label' => 'Nilai Proposal', 'url' => 'komite/nilai-proposal'],
+            ['label' => 'Nilai Skripsi',  'url' => 'komite/nilai-skripsi'],
         ]],
     ],
 
     // --------------------------------------------------------- MAHASISWA
     'mahasiswa' => [
         ['label' => 'Dasbor',           'icon' => 'bi-grid',              'url' => 'mahasiswa', 'exact' => true],
-        ['label' => 'Jadwal',           'icon' => 'bi-calendar3',         '#' => 'mahasiswa/jadwal'],
-        ['label' => 'Pengajuan Materi', 'icon' => 'bi-file-earmark-text', '#' => 'mahasiswa/pengajuan-materi'],
+        ['label' => 'Jadwal',           'icon' => 'bi-calendar3',         'url' => 'mahasiswa/jadwal'],
+        ['label' => 'Pengajuan Materi', 'icon' => 'bi-file-earmark-text', 'url' => 'mahasiswa/pengajuan-materi'],
 
         ['label' => 'Bimbingan', 'icon' => 'bi-book', 'children' => [
-            ['label' => 'Bimbingan Proposal', '#' => 'mahasiswa/bimbingan/bimbingan-proposal'],
-            ['label' => 'Bimbingan Skripsi',  '#' => 'mahasiswa/bimbingan/bimbingan-skripsi'],
+            ['label' => 'Bimbingan Proposal', 'url' => 'mahasiswa/bimbingan-proposal'],
+            ['label' => 'Bimbingan Skripsi',  'url' => 'mahasiswa/bimbingan-skripsi'],
         ]],
 
         ['label' => 'Seminar Proposal', 'icon' => 'bi-card-checklist', 'children' => [
-            ['label' => 'Rekap Hasil Proposal', '#' => 'mahasiswa/seminar/rekap-hasil-proposal'],
-            ['label' => 'Revisi Proposal',      '#' => 'mahasiswa/seminar/revisi-proposal'],
+            ['label' => 'Rekap Hasil Proposal', 'url' => 'mahasiswa/rekap-hasil-proposal'],
+            ['label' => 'Revisi Proposal',      'url' => 'mahasiswa/revisi-proposal'],
         ]],
 
         ['label' => 'Sidang Skripsi', 'icon' => 'bi-mortarboard', 'children' => [
-            ['label' => 'Rekap Hasil Skripsi', '#' => 'mahasiswa/sidang/rekap-hasil-skripsi'],
-            ['label' => 'Revisi Skripsi',      '#' => 'mahasiswa/sidang/revisi-skripsi'],
+            ['label' => 'Rekap Hasil Skripsi', 'url' => 'mahasiswa/rekap-hasil-skripsi'],
+            ['label' => 'Revisi Skripsi',      'url' => 'mahasiswa/revisi-skripsi'],
         ]],
     ],
 
     // ------------------------------------------------------------- DOSEN
-    // Satu sidebar untuk pembimbing + penguji. Halaman /dosen (Dasbor.php) tidak ada di
-    // sidebar; hanya meneruskan ke dasbor pembimbing.
     'dosen' => [
         ['label' => 'Dasbor Pembimbing', 'icon' => 'bi-grid',      'url' => 'dosen/dasbor-pembimbing', 'exact' => true],
         ['label' => 'Dasbor Penguji',    'icon' => 'bi-grid',      'url' => 'dosen/dasbor-penguji',    'exact' => true],
@@ -100,23 +94,23 @@ return [
         ]],
 
         ['label' => 'Seminar Proposal', 'icon' => 'bi-card-checklist', 'children' => [
-            ['label' => 'Pengajuan Seminar Proposal',  'url' => 'dosen/pengajuan-seminar-proposal'],
-            ['label' => 'Penilaian Proposal',          'url' => '#'],
-            ['label' => 'Revisi Proposal (Pembimbing)', 'url' => '#'],
-            ['label' => 'Revisi Proposal (Penguji)',    'url' => '#'],
+            ['label' => 'Pengajuan Seminar Proposal',   'url' => 'dosen/pengajuan-seminar-proposal'],
+            ['label' => 'Penilaian Proposal',           'url' => 'dosen/penilaian-proposal'],
+            ['label' => 'Revisi Proposal (Pembimbing)', 'url' => 'dosen/revisi-proposal-pembimbing'],
+            ['label' => 'Revisi Proposal (Penguji)',    'url' => 'dosen/revisi-proposal-penguji'],
         ]],
 
         ['label' => 'Sidang Skripsi', 'icon' => 'bi-mortarboard', 'children' => [
-            ['label' => 'Pengajuan Sidang Skripsi',     'url' => '#'],
-            ['label' => 'Penilaian Skripsi (Pembimbing)', 'url' => '#'],
-            ['label' => 'Penilaian Skripsi (Penguji)',    'url' => '#'],
-            ['label' => 'Revisi Skripsi (Pembimbing)',    'url' => '#'],
-            ['label' => 'Revisi Skripsi (Penguji)',       'url' => '#'],
+            ['label' => 'Pengajuan Sidang Skripsi',       'url' => 'dosen/pengajuan-sidang-skripsi'],
+            ['label' => 'Penilaian Skripsi (Pembimbing)', 'url' => 'dosen/penilaian-skripsi-pembimbing'],
+            ['label' => 'Penilaian Skripsi (Penguji)',    'url' => 'dosen/penilaian-skripsi-penguji'],
+            ['label' => 'Revisi Skripsi (Pembimbing)',    'url' => 'dosen/revisi-skripsi-pembimbing'],
+            ['label' => 'Revisi Skripsi (Penguji)',       'url' => 'dosen/revisi-skripsi-penguji'],
         ]],
 
         ['label' => 'Rekap Hasil', 'icon' => 'bi-bar-chart', 'children' => [
-            ['label' => 'Seminar Proposal', 'url' => '#'],
-            ['label' => 'Sidang Skripsi',   'url' => '#'],
+            ['label' => 'Seminar Proposal', 'url' => 'dosen/rekap-seminar-proposal'],
+            ['label' => 'Sidang Skripsi',   'url' => 'dosen/rekap-sidang-skripsi'],
         ]],
     ],
 ];
