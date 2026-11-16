@@ -1,0 +1,450 @@
+DOKUMENTASI PENGELOMPOKAN TABEL - DATABASE pbl_sidang
+============================================================
+Sumber: pbl_sidang.dbml (TableGroup) dan dump SQL pbl_sidang.
+Total: 38 tabel, 9 grup, 50 foreign key (6 view tidak dihitung).
+
+
+1. ISI DARI 9 GRUP
+============================================================
+
+GRUP 1 - AKUN & AKSES  (5 tabel)
+------------------------------------------------------------
+  - akun                        akun login (username, email, password hash, tipe_profil, status)
+  - akun_role                   penghubung akun dengan role
+  - role                        daftar role
+  - role_akses                  penghubung role dengan hak akses
+  - akses                       daftar hak akses (module + permission)
+
+GRUP 2 - PROFIL PENGGUNA  (6 tabel)
+------------------------------------------------------------
+  - mahasiswa                   profil mahasiswa (NIM, prodi, kelas, angkatan)
+  - data_pribadi_mahasiswa      alamat, telepon, tanggal lahir mahasiswa (1:1)
+  - orang_tua                   data orang tua/wali
+  - orang_tua_mahasiswa         penghubung mahasiswa dengan orang tua
+  - dosen                       profil dosen (NIP)
+  - komite                      profil komite
+
+GRUP 3 - MASTER AKADEMIK  (7 tabel)
+------------------------------------------------------------
+  - periode_akademik            tahun ajaran dan semester
+  - jurusan                     master jurusan
+  - program_studi               master program studi (per jurusan)
+  - kelas                       master kelas (per program studi)
+  - aturan_tahap                syarat per tahap (proposal/skripsi): minimal bimbingan, jeda bulan
+  - aturan_kompen               aturan kompensasi keterlambatan per periode
+  - jadwal_kegiatan             jadwal kegiatan akademik (opsional per periode)
+
+GRUP 4 - KELOMPOK  (3 tabel)
+------------------------------------------------------------
+  - kelompok                    kelompok penelitian per periode
+  - anggota_kelompok            anggota kelompok (peran, status konfirmasi)
+  - dosen_pembimbing_kelompok   penugasan dosen pembimbing ke kelompok
+
+GRUP 5 - PEMBAHASAN  (3 tabel)
+------------------------------------------------------------
+  - topik                       master topik penelitian
+  - pembahasan                  judul, abstrak, studi kasus milik mahasiswa
+  - referensi_pembahasan        daftar referensi sebuah pembahasan
+
+GRUP 6 - PENDAFTARAN  (3 tabel)
+------------------------------------------------------------
+  - pendaftaran                 pendaftaran kelompok (1 per kelompok), pilihan dosen
+  - pendaftaran_pembahasan      pembahasan yang diikutkan tiap mahasiswa dalam pendaftaran
+  - pendaftaran_sidang          pengajuan sidang (proposal/skripsi) beserta percobaan ke-n
+
+GRUP 7 - BIMBINGAN  (4 tabel)
+------------------------------------------------------------
+  - jadwal_bimbingan            slot jadwal bimbingan milik dosen
+  - bimbingan                   bimbingan mahasiswa pada sebuah jadwal (per tahap)
+  - logbook_mahasiswa           catatan isi bimbingan dan verifikasi dosen
+  - persetujuan_pembimbing      persetujuan pembimbing agar mahasiswa boleh sidang
+
+GRUP 8 - RUBRIK  (2 tabel)
+------------------------------------------------------------
+  - versi_kriteria              versi rubrik penilaian per periode dan jenis sidang
+  - kriteria_nilai              kriteria dan bobot dalam satu versi rubrik
+
+GRUP 9 - SIDANG & PENILAIAN  (5 tabel)
+------------------------------------------------------------
+  - sidang                      jadwal sidang dan status finalisasi nilai
+  - penguji_sidang              dosen penguji pada sebuah sidang
+  - peserta_sidang              mahasiswa peserta sidang, nilai akhir, hasil
+  - penilaian_sidang            nilai per penguji, per peserta, per kriteria
+  - riwayat_penilaian           log perubahan nilai (append-only, tanpa FK)
+
+
+2. LETAK 9 GRUP DI DBDIAGRAM (SARAN)
+============================================================
+Susun mengikuti alur proses (daftar -> bimbingan -> sidang).
+Grup 2 (Profil Pengguna) ditaruh di tengah karena tabel mahasiswa
+dan dosen dirujuk hampir semua grup.
+
+  Baris 1:  [1 Akun&Akses]  ->  [2 Profil Pengguna]  <-  [3 Master Akademik]
+                                       |
+  Baris 2:  [5 Pembahasan]  <-  [4 Kelompok]  ->  [7 Bimbingan]
+                                       |
+  Baris 3:  [8 Rubrik]  ->  [9 Sidang & Penilaian]  <-  [6 Pendaftaran]
+
+Catatan penempatan:
+  - periode_akademik (grup 3) jadi hub kedua: dirujuk grup 4, 8, dan 3 sendiri.
+    Taruh di sisi kanan atas grup 3, jangan di tengah.
+  - Grup 9 di pojok bawah karena paling banyak FK komposit. Beri ruang kosong.
+  - Di dalam grup 9: sidang di kiri, penguji_sidang dan peserta_sidang di
+    tengah, penilaian_sidang di kanan, riwayat_penilaian di bawahnya.
+  - Grup 6 bergantung pada grup 5 (kiri atas) dan grup 4 (tengah), jadi
+    garis dari grup 5 ke grup 6 akan menyilang. Itu normal.
+  - Posisi tabel tidak bisa diatur lewat DBML; seret manual di dbdiagram.
+
+
+3. HUBUNGAN ANTAR GRUP
+============================================================
+
+3a. Ringkasan: grup -> bergantung pada grup (arah panah FK)
+------------------------------------------------------------
+  Grup 1 Akun & Akses       -> (tidak bergantung grup lain)
+  Grup 2 Profil Pengguna    -> Grup 1, Grup 3
+  Grup 3 Master Akademik    -> (tidak bergantung grup lain)
+  Grup 4 Kelompok           -> Grup 2, Grup 3
+  Grup 5 Pembahasan         -> Grup 2
+  Grup 6 Pendaftaran        -> Grup 2, Grup 4, Grup 5
+  Grup 7 Bimbingan          -> Grup 2, Grup 4
+  Grup 8 Rubrik             -> Grup 3
+  Grup 9 Sidang & Penilaian -> Grup 1, Grup 2, Grup 4, Grup 6, Grup 8
+
+3b. Detail: tabel anak -> tabel induk (hanya yang lintas grup)
+------------------------------------------------------------
+
+GRUP 2 - PROFIL PENGGUNA
+  mahasiswa.(akun_id,tipe_profil) -> akun.(id,tipe_profil)   [grup 1]
+  mahasiswa.(program_studi_id) -> program_studi.(id)   [grup 3]
+  mahasiswa.(kelas_id,program_studi_id) -> kelas.(id,program_studi_id)   [grup 3]
+  dosen.(akun_id,tipe_profil) -> akun.(id,tipe_profil)   [grup 1]
+  komite.(akun_id,tipe_profil) -> akun.(id,tipe_profil)   [grup 1]
+
+GRUP 4 - KELOMPOK
+  kelompok.(periode_akademik_id) -> periode_akademik.(id)   [grup 3]
+  anggota_kelompok.(mahasiswa_id) -> mahasiswa.(id)   [grup 2]
+  dosen_pembimbing_kelompok.(dosen_id) -> dosen.(id)   [grup 2]
+
+GRUP 5 - PEMBAHASAN
+  pembahasan.(mahasiswa_id) -> mahasiswa.(id)   [grup 2]
+
+GRUP 6 - PENDAFTARAN
+  pendaftaran.(kelompok_id) -> kelompok.(id)   [grup 4]
+  pendaftaran.(pilihan_dosen_id) -> dosen.(id)   [grup 2]
+  pendaftaran_pembahasan.(kelompok_id,mahasiswa_id) -> anggota_kelompok.(kelompok_id,mahasiswa_id)   [grup 4]
+  pendaftaran_pembahasan.(pembahasan_id,mahasiswa_id) -> pembahasan.(id,mahasiswa_id)   [grup 5]
+
+GRUP 7 - BIMBINGAN
+  jadwal_bimbingan.(dosen_id) -> dosen.(id)   [grup 2]
+  bimbingan.(mahasiswa_id) -> mahasiswa.(id)   [grup 2]
+  persetujuan_pembimbing.(kelompok_id,mahasiswa_id) -> anggota_kelompok.(kelompok_id,mahasiswa_id)   [grup 4]
+  persetujuan_pembimbing.(dosen_id) -> dosen.(id)   [grup 2]
+
+GRUP 8 - RUBRIK
+  versi_kriteria.(periode_akademik_id) -> periode_akademik.(id)   [grup 3]
+
+GRUP 9 - SIDANG & PENILAIAN
+  sidang.(pendaftaran_sidang_id,kelompok_id,jenis_sidang) -> pendaftaran_sidang.(id,kelompok_id,jenis_sidang)   [grup 6]
+  sidang.(versi_kriteria_id,jenis_sidang,periode_akademik_id) -> versi_kriteria.(id,jenis_sidang,periode_akademik_id)   [grup 8]
+  sidang.(difinalisasi_oleh_akun_id) -> akun.(id)   [grup 1]
+  sidang.(dijadwalkan_oleh_akun_id) -> akun.(id)   [grup 1]
+  penguji_sidang.(dosen_id) -> dosen.(id)   [grup 2]
+  peserta_sidang.(kelompok_id,mahasiswa_id) -> anggota_kelompok.(kelompok_id,mahasiswa_id)   [grup 4]
+  penilaian_sidang.(kriteria_nilai_id,versi_kriteria_id) -> kriteria_nilai.(id,versi_kriteria_id)   [grup 8]
+
+3c. Relasi di dalam grup (internal)
+------------------------------------------------------------
+
+GRUP 1 - AKUN & AKSES
+  akun_role.(akun_id) -> akun.(id)
+  akun_role.(role_id) -> role.(id)
+  role_akses.(role_id) -> role.(id)
+  role_akses.(akses_id) -> akses.(id)
+
+GRUP 2 - PROFIL PENGGUNA
+  data_pribadi_mahasiswa.(mahasiswa_id) -> mahasiswa.(id)
+  orang_tua_mahasiswa.(mahasiswa_id) -> mahasiswa.(id)
+  orang_tua_mahasiswa.(orang_tua_id) -> orang_tua.(id)
+
+GRUP 3 - MASTER AKADEMIK
+  program_studi.(jurusan_id) -> jurusan.(id)
+  kelas.(program_studi_id) -> program_studi.(id)
+  aturan_kompen.(periode_akademik_id) -> periode_akademik.(id)
+  jadwal_kegiatan.(periode_akademik_id) -> periode_akademik.(id)
+
+GRUP 4 - KELOMPOK
+  anggota_kelompok.(kelompok_id,periode_akademik_id) -> kelompok.(id,periode_akademik_id)
+  dosen_pembimbing_kelompok.(kelompok_id) -> kelompok.(id)
+
+GRUP 5 - PEMBAHASAN
+  pembahasan.(topik_id) -> topik.(id)
+  referensi_pembahasan.(pembahasan_id) -> pembahasan.(id)
+
+GRUP 6 - PENDAFTARAN
+  pendaftaran_pembahasan.(pendaftaran_id,kelompok_id) -> pendaftaran.(id,kelompok_id)
+  pendaftaran_sidang.(pendaftaran_id,kelompok_id) -> pendaftaran.(id,kelompok_id)
+
+GRUP 7 - BIMBINGAN
+  bimbingan.(jadwal_bimbingan_id) -> jadwal_bimbingan.(id)
+  logbook_mahasiswa.(bimbingan_id) -> bimbingan.(id)
+
+GRUP 8 - RUBRIK
+  kriteria_nilai.(versi_kriteria_id) -> versi_kriteria.(id)
+
+GRUP 9 - SIDANG & PENILAIAN
+  penguji_sidang.(sidang_id) -> sidang.(id)
+  peserta_sidang.(sidang_id,kelompok_id) -> sidang.(id,kelompok_id)
+  penilaian_sidang.(peserta_sidang_id,sidang_id) -> peserta_sidang.(id,sidang_id)
+  penilaian_sidang.(penguji_sidang_id,sidang_id) -> penguji_sidang.(id,sidang_id)
+  penilaian_sidang.(sidang_id,versi_kriteria_id) -> sidang.(id,versi_kriteria_id)
+
+3d. Urutan migrasi Phinx (mengikuti dependensi FK)
+------------------------------------------------------------
+  1. GRUP 1 - AKUN & AKSES
+  2. GRUP 3 - MASTER AKADEMIK
+  3. GRUP 2 - PROFIL PENGGUNA
+  4. GRUP 4 - KELOMPOK
+  5. GRUP 5 - PEMBAHASAN
+  6. GRUP 6 - PENDAFTARAN
+  7. GRUP 7 - BIMBINGAN
+  8. GRUP 8 - RUBRIK
+  9. GRUP 9 - SIDANG & PENILAIAN
+  Tidak ada FK melingkar; tiap grup hanya merujuk grup yang dibuat lebih dulu.
+  Catatan: penomoran grup (2 = Profil, 3 = Master) berbeda dari urutan migrasi,
+  karena Profil Pengguna bergantung pada Master Akademik.
+
+Catatan: riwayat_penilaian sengaja tanpa FK (log append-only), jadi tidak
+muncul di daftar relasi.
+
+4. VIEW (6)  - migrasi 20261114070013_create_views
+============================================================
+Semua view hanya dibaca (SELECT). Urutan pembuatan: v_nilai_peserta
+harus ada sebelum v_validasi_nilai_akhir.
+ 
+v_fakta_penilaian
+  Satu baris per nilai (penilaian_sidang), sudah digabung dengan periode,
+  sidang, kelompok, mahasiswa, prodi, jurusan, dosen penguji, peran penguji,
+  kriteria, bobot, dan nilai. Cocok sebagai sumber laporan/analisis.
+  Dibaca dari: penilaian_sidang, peserta_sidang, sidang, kelompok,
+  periode_akademik, mahasiswa, program_studi, jurusan, penguji_sidang,
+  dosen, kriteria_nilai.
+ 
+v_kesiapan_sidang
+  Satu baris per anggota kelompok yang sudah disetujui, per tahap
+  (proposal/skripsi dari aturan_tahap). Kolom: bimbingan_selesai,
+  minimal_bimbingan, disetujui_pembimbing, tanggal_layak_skripsi, dan
+  memenuhi_syarat. memenuhi_syarat = 1 bila bimbingan selesai >= minimal
+  DAN pembimbing sudah setuju DAN (tahap proposal ATAU tanggal layak
+  skripsi sudah tercapai).
+  Memakai: fn_bimbingan_selesai, fn_disetujui_pembimbing,
+  fn_tanggal_layak_skripsi.
+ 
+v_ketua_kelompok
+  Satu baris per kelompok dengan ketua aktifnya (peran 'ketua', status
+  menunggu/disetujui). Kolom wajib_ketua_belum_ada = 1 untuk kelompok
+  berjenis 'kelompok' yang belum punya ketua.
+ 
+v_kompen_skripsi
+  Perhitungan kompensasi keterlambatan skripsi per anggota (hanya yang
+  sudah punya tanggal layak skripsi). batas_waktu diambil dari
+  aturan_kompen periode kelompok. Tanggal acuan = tanggal syarat terpenuhi,
+  atau hari ini bila belum terpenuhi.
+  hari_terlambat = selisih hari (minimal 0)
+  satuan_terlambat = ceil(hari_terlambat / satuan_hari)
+  jumlah_kompen = satuan_terlambat x kompen_per_satuan
+  Memakai: fn_tanggal_syarat_terpenuhi, fn_tanggal_layak_skripsi.
+ 
+v_nilai_peserta
+  Nilai hasil hitung per peserta sidang: nilai tiap kriteria dirata-ratakan
+  antar penguji, lalu dibobot dengan kriteria_nilai.bobot:
+  nilai_hitung = ROUND(SUM(rata_nilai x bobot) / SUM(bobot), 2).
+  jumlah_penguji_min = jumlah penguji paling sedikit pada satu kriteria.
+ 
+v_validasi_nilai_akhir
+  Hanya menampilkan peserta yang peserta_sidang.nilai_akhir (tersimpan)
+  BERBEDA dari nilai_hitung di v_nilai_peserta, beserta selisihnya.
+  View kosong = semua nilai tersimpan konsisten.
+ 
+ 
+5. FUNCTION (5)  - migrasi 20261114070011_create_functions
+============================================================
+fn_bimbingan_selesai(mahasiswa_id, tahap) -> INT
+  Jumlah bimbingan mahasiswa pada tahap itu yang berstatus 'selesai'.
+ 
+fn_disetujui_pembimbing(kelompok_id, mahasiswa_id, tahap) -> 1/0
+  1 bila ada persetujuan_pembimbing berstatus 'disetujui' untuk tahap itu.
+ 
+fn_sidang_final(sidang_id) -> 1/0
+  1 bila sidang.waktu_finalisasi sudah terisi (nilai terkunci).
+ 
+fn_tanggal_layak_skripsi(kelompok_id, mahasiswa_id atau NULL) -> DATE
+  Tanggal sidang proposal paling awal yang sudah final dengan hasil 'lulus'
+  atau 'lulus_revisi', ditambah jeda bulan dari aturan_tahap('skripsi').
+  NULL bila belum ada yang lulus proposal. mahasiswa_id NULL = siapa pun
+  di kelompok itu.
+ 
+fn_tanggal_syarat_terpenuhi(kelompok_id, mahasiswa_id, tahap) -> DATE
+  Tanggal syarat sidang terpenuhi = yang lebih akhir antara (a) tanggal
+  bimbingan selesai ke-N (N = minimal_bimbingan) dan (b) tanggal
+  persetujuan pembimbing. NULL bila salah satunya belum terpenuhi.
+ 
+ 
+6. PROCEDURE (6)  - migrasi 20261114070012_create_procedures
+============================================================
+sp_buka_pendaftaran_skripsi()
+  Membuat pendaftaran_sidang jenis 'skripsi' (percobaan_ke 1, status
+  'diajukan') untuk semua pendaftaran berstatus 'diterima' yang belum punya
+  pendaftaran skripsi dan sudah layak (fn_tanggal_layak_skripsi <= hari
+  ini). Mengembalikan jumlah pendaftaran yang dibuka.
+ 
+sp_finalisasi_sidang(sidang_id, akun_id, nilai_lulus)
+  Dalam satu transaksi: mengisi nilai_akhir dan hasil ('lulus' bila
+  nilai_hitung >= nilai_lulus, selain itu 'tidak_lulus') untuk peserta yang
+  hadir (dari v_nilai_peserta), lalu mengisi waktu_finalisasi,
+  difinalisasi_oleh_akun_id, dan status 'selesai' pada sidang. Bila ada
+  error (termasuk validasi trigger trg_sidang_bu), seluruhnya di-ROLLBACK.
+ 
+sp_validasi_jadwal_bimbingan(id, dosen_id, tanggal, mulai, selesai, status)
+  Error bila jam bimbingan dosen yang sama bentrok pada tanggal yang sama
+  (jadwal berstatus 'dibatalkan' diabaikan).
+ 
+sp_validasi_jadwal_sidang(id, tanggal, mulai, selesai, lokasi, status)
+  Error bila lokasi sudah dipakai sidang lain pada jam yang bertumpuk, atau
+  bila salah satu dosen penguji bentrok dengan sidang lain.
+ 
+sp_validasi_penilaian(sidang_id, peserta_id, kriteria_id, nilai)
+  Error bila sidang sudah final, kehadiran peserta belum 'hadir', atau nilai
+  di luar batas_bawah/batas_atas kriteria.
+ 
+sp_validasi_periode_sidang(periode_id, tanggal)
+  Error bila tanggal sidang di luar tanggal_mulai/tanggal_selesai periode.
+ 
+ 
+7. TRIGGER (35)  - migrasi 20261114070014_create_triggers
+============================================================
+Kode nama: bi = BEFORE INSERT, bu = BEFORE UPDATE, bd = BEFORE DELETE,
+ai = AFTER INSERT, au = AFTER UPDATE, ad = AFTER DELETE.
+Semua pelanggaran aturan memunculkan error SQLSTATE 45000 dengan pesan.
+ 
+anggota_kelompok  (trg_anggota_kelompok_bi, _bu)
+  - Kelompok berjenis 'perorangan' hanya boleh punya satu anggota aktif
+    (status menunggu/disetujui).
+ 
+bimbingan  (trg_bimbingan_bi)
+  - Jadwal harus berstatus 'tersedia'.
+  - Kuota jadwal tidak boleh penuh (bimbingan berstatus ditolak/dibatalkan
+    tidak dihitung).
+  - Mahasiswa hanya boleh bimbingan dengan dosen pembimbing aktif
+    kelompoknya (anggota berstatus 'disetujui').
+  - CATATAN: trigger mengunci baris jadwal (FOR UPDATE). INSERT bimbingan
+    harus memakai id jadwal sebagai nilai/parameter, BUKAN INSERT..SELECT
+    dari jadwal_bimbingan (MySQL error 1442).
+ 
+dosen_pembimbing_kelompok  (trg_dpk_bi, _bu)
+  - Dosen yang sudah menjadi penguji pada kelompok itu tidak boleh jadi
+    pembimbingnya.
+ 
+jadwal_bimbingan  (trg_jadwal_bimbingan_bi, _bu)
+  - Memanggil sp_validasi_jadwal_bimbingan (cegah jadwal dosen bentrok).
+  - Saat UPDATE: kuota tidak boleh lebih kecil dari jumlah bimbingan yang
+    sudah terdaftar.
+ 
+kelompok  (trg_kelompok_bi, _bu)
+  - INSERT: status awal harus 'menunggu_anggota' (atau 'dibubarkan').
+  - UPDATE: 'perorangan' maksimal satu anggota aktif; 'kelompok' dengan
+    status lengkap/aktif/selesai wajib punya ketua yang sudah disetujui.
+ 
+kriteria_nilai  (trg_kriteria_nilai_bi, _bu, _bd)
+  - Bila versi_kriteria sudah dikunci: kriteria tidak bisa ditambah,
+    diubah, atau dihapus.
+ 
+pendaftaran  (trg_pendaftaran_bi, _bu)
+  - INSERT: status awal harus 'draft' (atau 'menunggu_konfirmasi').
+  - UPDATE ke 'diajukan': tidak boleh ada anggota berstatus 'menunggu';
+    minimal satu anggota 'disetujui'; kelompok berjenis 'kelompok' wajib
+    punya ketua disetujui; setiap anggota disetujui harus punya
+    pembahasan di pendaftaran_pembahasan. tanggal_pengajuan diisi NOW()
+    otomatis bila kosong.
+ 
+pendaftaran_sidang  (trg_pendaftaran_sidang_bi)
+  - Pendaftaran kelompok harus berstatus 'diterima'.
+  - Jenis 'skripsi': harus sudah ada anggota yang lulus proposal dan hari
+    ini harus >= fn_tanggal_layak_skripsi (jeda setelah proposal).
+ 
+penguji_sidang  (trg_penguji_sidang_bi, _bu, _bd)
+  - Sidang yang sudah final: penguji tidak bisa ditambah, diubah, dihapus.
+  - Pembimbing kelompok tidak boleh jadi penguji kelompok yang sama.
+  - Dosen penguji tidak boleh bentrok dengan sidang lain (saat INSERT).
+ 
+penilaian_sidang  (trg_penilaian_bi, _bu, _bd, _ai, _au, _ad)
+  - bi/bu: memanggil sp_validasi_penilaian.
+  - bd: nilai tidak bisa dihapus bila sidang sudah final.
+  - ai/au/ad: setiap insert/update/delete dicatat ke riwayat_penilaian
+    (aksi, nilai lama/baru, catatan lama/baru). Pelaku diambil dari variabel
+    sesi @app_akun_id, jadi aplikasi harus menjalankan
+    SET @app_akun_id = <id akun> sebelum menulis nilai.
+ 
+persetujuan_pembimbing  (trg_persetujuan_bi, _bu)
+  - Hanya dosen pembimbing aktif kelompok yang boleh memberi persetujuan.
+  - waktu_keputusan diisi NOW() otomatis saat status 'disetujui'/'ditolak'.
+ 
+peserta_sidang  (trg_peserta_sidang_bi, _bu, _bd)
+  - Sidang final: peserta tidak bisa ditambah, diubah, dihapus.
+  - INSERT: aturan_tahap untuk jenis sidang harus ada; untuk 'skripsi'
+    mahasiswa harus lulus proposal dan tanggal sidang sudah lewat jeda;
+    bimbingan selesai >= minimal; persetujuan pembimbing sudah ada.
+  - UPDATE: peserta yang sudah dinilai tidak boleh diubah dari 'hadir'.
+ 
+riwayat_penilaian  (trg_riwayat_penilaian_bu, _bd)
+  - UPDATE dan DELETE selalu ditolak (tabel append-only).
+ 
+sidang  (trg_sidang_bi, _bu, _ai)
+  - INSERT: versi_kriteria harus 'aktif'; tidak boleh langsung final;
+    memanggil sp_validasi_periode_sidang dan sp_validasi_jadwal_sidang.
+  - AFTER INSERT: otomatis mengunci versi_kriteria yang dipakai
+    (dikunci = 1).
+  - UPDATE: sidang final tidak bisa diubah; ganti versi kriteria harus ke
+    versi 'aktif' (lalu dikunci); selama belum final, jadwal/periode
+    divalidasi ulang.
+  - Saat waktu_finalisasi diisi, syaratnya: tepat 3 penguji; ada peserta
+    hadir; kehadiran semua peserta sudah dikonfirmasi; tiap peserta hadir
+    punya 3 x jumlah kriteria nilai dan nilai_akhir + hasil terisi.
+    Status otomatis menjadi 'selesai'.
+ 
+versi_kriteria  (trg_versi_kriteria_bu)
+  - Versi yang sudah dikunci: tidak boleh dibuka kuncinya, dan jenis_sidang
+    atau periode tidak boleh diubah (buat versi baru).
+  - Saat dikunci: total bobot kriteria harus tepat 100; dikunci_pada diisi
+    NOW() otomatis.
+ 
+ 
+8. PETA PEMANGGILAN (siapa memakai siapa)
+============================================================
+Procedure -> function/view
+  sp_buka_pendaftaran_skripsi   -> fn_tanggal_layak_skripsi
+  sp_finalisasi_sidang          -> v_nilai_peserta
+  sp_validasi_penilaian         -> fn_sidang_final
+ 
+Trigger -> procedure
+  trg_jadwal_bimbingan_bi/bu    -> sp_validasi_jadwal_bimbingan
+  trg_penilaian_bi/bu           -> sp_validasi_penilaian
+  trg_sidang_bi/bu              -> sp_validasi_periode_sidang,
+                                   sp_validasi_jadwal_sidang
+ 
+Trigger -> function
+  fn_sidang_final               <- penguji_sidang (bi/bu/bd),
+                                   penilaian_sidang (bd),
+                                   peserta_sidang (bi/bu/bd)
+  fn_tanggal_layak_skripsi      <- pendaftaran_sidang (bi), peserta_sidang (bi)
+  fn_bimbingan_selesai          <- peserta_sidang (bi)
+  fn_disetujui_pembimbing       <- peserta_sidang (bi)
+ 
+View -> function
+  v_kesiapan_sidang  -> fn_bimbingan_selesai, fn_disetujui_pembimbing,
+                        fn_tanggal_layak_skripsi
+  v_kompen_skripsi   -> fn_tanggal_syarat_terpenuhi, fn_tanggal_layak_skripsi
+  v_validasi_nilai_akhir -> v_nilai_peserta
+ 
+Urutan migrasi: 10 kolom generated, 11 function, 12 procedure, 13 view,
+14 trigger. Rollback berjalan terbalik (14 -> 10).

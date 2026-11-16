@@ -8,7 +8,7 @@ class PeriodeAkademikSeeder extends Seeder
 
         $this->insert('periode_akademik', [
             [
-                'tahun_ajaran'    => '2026/2027',
+                'tahun_ajaran'    => '2026/2027',//id=1
                 'semester'        => 'ganjil',
                 'tanggal_mulai'   => '2026-08-01',
                 'tanggal_selesai' => '2027-01-31',
