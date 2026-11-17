@@ -353,7 +353,7 @@ Untuk rekan-rekan yang baru melakukan *clone* repositori atau belum memiliki fol
 
 ```bash
 
-composer install
+composer require robmorgan/phinx
 
 ```
 

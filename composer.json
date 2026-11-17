@@ -1,7 +1,4 @@
-{
-    "require": {        
-        "robmorgan/phinx": "^0.16.12"
-    },
+{    
     "scripts": {
         "serve": "php -S localhost:5000 index.php",
         "makeMVC": "php tools/make-mvc.php",
