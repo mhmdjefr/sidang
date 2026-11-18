@@ -414,13 +414,31 @@ body {
     background: #FEF3C7; 
     color: #B45309; 
 }
-.badge-berlangsung { 
-    background: #E0ECF8; 
-    color: #0B4F8A; 
+.badge-berlangsung, .badge-berjalan { 
+    background: #E0ECF8 !important; 
+    color: #0B4F8A !important; 
+    border: 1px solid #B9D5F2;
+    font-size: 0.75rem !important;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    gap: 0.35rem;
+    padding: 0.35em 0.85em !important;
+    border-radius: 20px;
 }
 .badge-selesai     { 
-    background: #D1FAE5; 
-    color: #047857;     
+    background: #D1FAE5 !important; 
+    color: #047857 !important;     
+    border: 1px solid #86EFAC;
+    font-size: 0.75rem !important;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    gap: 0.35rem;
+    padding: 0.35em 0.85em !important;
+    border-radius: 20px;
 }
 
 /* Pagination */

@@ -32,7 +32,7 @@ return [
 
         ['label' => 'Manajemen Skripsi', 'icon' => 'bi-mortarboard', 'children' => [
             ['label' => 'Pengajuan Proposal', 'url' => 'komite/pendaftaran-pembahasan'],
-            ['label' => 'Skripsi',            'url' => 'komite/skripsi'],
+            ['label' => 'Data Skripsi Mahasiswa',            'url' => 'komite/pembahasan-skripsi'],
         ]],
 
         ['label' => 'Manajemen Bimbingan', 'icon' => 'bi-book', 'children' => [
