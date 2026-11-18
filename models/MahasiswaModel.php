@@ -171,6 +171,17 @@ class MahasiswaModel
             // 4. orang tua
             $this->simpanOrangTua($id, $data);
 
+            // 5. otomatis pasang role mahasiswa ke akun_role
+            $rStmt = $this->db->prepare("SELECT id FROM role WHERE nama = 'mahasiswa'");
+            $rStmt->execute();
+            $roleId = $rStmt->fetchColumn();
+            if (!$roleId) {
+                $this->db->exec("INSERT INTO role (nama, deskripsi) VALUES ('mahasiswa', 'Mahasiswa')");
+                $roleId = $this->db->lastInsertId();
+            }
+            $link = $this->db->prepare("INSERT IGNORE INTO akun_role (akun_id, role_id) VALUES (?, ?)");
+            $link->execute([$akunId, $roleId]);
+
             $this->db->commit();
             return $id;
         } catch (Throwable $e) {
@@ -239,5 +250,173 @@ class MahasiswaModel
 
         $stmt = $this->db->prepare("INSERT INTO orang_tua_mahasiswa (mahasiswa_id, orang_tua_id, hubungan, is_wali_utama) VALUES (?, ?, 'wali', 1)");
         $stmt->execute([$mahasiswaId, $orangTuaId]);
+    }
+
+    public function getAllForExport($search = '', $sort = '')
+    {
+        [$where, $params] = $this->searchWhere($search);
+        $order = $this->sorts[$sort] ?? 'm.nama ASC';
+
+        $stmt = $this->db->prepare($this->baseSelect() . $where . " ORDER BY $order");
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function generateAkunOtomatis()
+    {
+        $stmt = $this->db->query("SELECT m.id, m.nim, m.nama, a.email, a.id as akun_id 
+                                  FROM mahasiswa m 
+                                  LEFT JOIN akun a ON a.id = m.akun_id");
+        $allMhs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $createdCount = 0;
+        $updatedCount = 0;
+
+        $this->db->beginTransaction();
+        try {
+            $rStmt = $this->db->prepare("SELECT id FROM role WHERE nama = 'mahasiswa'");
+            $rStmt->execute();
+            $roleId = $rStmt->fetchColumn();
+            if (!$roleId) {
+                $this->db->exec("INSERT INTO role (nama, deskripsi) VALUES ('mahasiswa', 'Mahasiswa')");
+                $roleId = $this->db->lastInsertId();
+            }
+
+            foreach ($allMhs as $m) {
+                $nim = trim((string)$m['nim']);
+                $email = !empty($m['email']) ? trim($m['email']) : strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $nim)) . '@stu.pnj.ac.id';
+                $defaultPass = password_hash($nim, PASSWORD_DEFAULT);
+
+                $cek = $this->db->prepare("SELECT id FROM akun WHERE username = ? OR id = ?");
+                $cek->execute([$nim, $m['akun_id'] ?? 0]);
+                $existingAkunId = $cek->fetchColumn();
+
+                if (!$existingAkunId) {
+                    $ins = $this->db->prepare("INSERT INTO akun (username, email, password, tipe_profil, status) VALUES (?, ?, ?, 'mahasiswa', 'aktif')");
+                    $ins->execute([$nim, $email, $defaultPass]);
+                    $newAkunId = $this->db->lastInsertId();
+
+                    $upd = $this->db->prepare("UPDATE mahasiswa SET akun_id = ? WHERE id = ?");
+                    $upd->execute([$newAkunId, $m['id']]);
+
+                    $link = $this->db->prepare("INSERT IGNORE INTO akun_role (akun_id, role_id) VALUES (?, ?)");
+                    $link->execute([$newAkunId, $roleId]);
+
+                    $createdCount++;
+                } else {
+                    $upd = $this->db->prepare("UPDATE akun SET tipe_profil = 'mahasiswa', status = 'aktif' WHERE id = ?");
+                    $upd->execute([$existingAkunId]);
+
+                    $updMhs = $this->db->prepare("UPDATE mahasiswa SET akun_id = ? WHERE id = ?");
+                    $updMhs->execute([$existingAkunId, $m['id']]);
+
+                    $link = $this->db->prepare("INSERT IGNORE INTO akun_role (akun_id, role_id) VALUES (?, ?)");
+                    $link->execute([$existingAkunId, $roleId]);
+
+                    $updatedCount++;
+                }
+            }
+
+            $this->db->commit();
+            return ['created' => $createdCount, 'updated' => $updatedCount, 'total' => count($allMhs)];
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function importFromRows(array $rows)
+    {
+        $success = 0;
+        $skipped = 0;
+        $errors  = [];
+
+        $prodiList = array_keys($this->getProdiList());
+        $defaultProdi = $prodiList[0] ?? 'TI';
+
+        foreach ($rows as $index => $row) {
+            $barisKe = $index + 2;
+
+            $nim      = '';
+            $nama     = '';
+            $email    = '';
+            $noHp     = '';
+            $prodi    = '';
+            $kelas    = '';
+            $status   = 'aktif';
+            $ortuNama = '';
+            $ortuNoHp = '';
+
+            foreach ($row as $k => $v) {
+                $lk = strtolower(trim((string)$k));
+                if (strpos($lk, 'nim') !== false) $nim = trim((string)$v);
+                elseif (strpos($lk, 'nama wali') !== false || strpos($lk, 'ortu_nama') !== false || strpos($lk, 'nama orang tua') !== false) $ortuNama = trim((string)$v);
+                elseif (strpos($lk, 'nama') !== false) $nama = trim((string)$v);
+                elseif (strpos($lk, 'email') !== false) $email = trim((string)$v);
+                elseif (strpos($lk, 'hp wali') !== false || strpos($lk, 'ortu_no_hp') !== false || strpos($lk, 'no wali') !== false) $ortuNoHp = trim((string)$v);
+                elseif (strpos($lk, 'no') !== false || strpos($lk, 'telepon') !== false || strpos($lk, 'hp') !== false) $noHp = trim((string)$v);
+                elseif (strpos($lk, 'prodi') !== false || strpos($lk, 'program studi') !== false) $prodi = strtoupper(trim((string)$v));
+                elseif (strpos($lk, 'kelas') !== false) $kelas = strtoupper(trim((string)$v));
+                elseif (strpos($lk, 'status') !== false) $status = strtolower(trim((string)$v));
+            }
+
+            if ($nim === '' || $nama === '') {
+                $skipped++;
+                continue;
+            }
+
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $email = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $nim)) . '@stu.pnj.ac.id';
+            }
+
+            if ($noHp === '') $noHp = '-';
+            if ($ortuNama === '') $ortuNama = 'Wali ' . $nama;
+            if ($ortuNoHp === '') $ortuNoHp = '-';
+            if (!in_array($status, ['aktif', 'nonaktif'], true)) $status = 'aktif';
+
+            if (!in_array($prodi, $prodiList, true)) {
+                $matched = false;
+                foreach ($prodiList as $p) {
+                    if (stripos($prodi, $p) !== false) {
+                        $prodi = $p;
+                        $matched = true;
+                        break;
+                    }
+                }
+                if (!$matched) $prodi = $defaultProdi;
+            }
+
+            if ($kelas === '') $kelas = 'REGULER A';
+
+            try {
+                $cek = $this->db->prepare("SELECT id FROM mahasiswa WHERE nim = ?");
+                $cek->execute([$nim]);
+                $existingId = $cek->fetchColumn();
+
+                $payload = [
+                    'nim'        => $nim,
+                    'nama'       => $nama,
+                    'email'      => $email,
+                    'no_hp'      => $noHp,
+                    'prodi'      => $prodi,
+                    'kelas'      => $kelas,
+                    'status'     => $status,
+                    'ortu_nama'  => $ortuNama,
+                    'ortu_no_hp' => $ortuNoHp,
+                ];
+
+                if ($existingId) {
+                    $this->update($existingId, $payload);
+                    $skipped++;
+                } else {
+                    $this->create($payload);
+                    $success++;
+                }
+            } catch (Throwable $e) {
+                $errors[] = "Baris {$barisKe} (NIM {$nim}): " . $e->getMessage();
+            }
+        }
+
+        return ['success' => $success, 'skipped' => $skipped, 'errors' => $errors];
     }
 }

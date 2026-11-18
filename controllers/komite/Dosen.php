@@ -97,6 +97,82 @@ class Dosen
         $this->redirect('success', 'Data dosen berhasil diperbarui.');
     }
 
+    public function export()
+    {
+        require_once __DIR__ . '/../../core/ExcelHelper.php';
+
+        $search = trim($_GET['q'] ?? '');
+        $sort   = $_GET['sort'] ?? '';
+        $data   = $this->model->getAllForExport($search, $sort);
+
+        $headers = ['No', 'NIP', 'Nama Lengkap', 'Email', 'Role', 'Status Akun'];
+        $rows    = [];
+
+        foreach ($data as $i => $row) {
+            $rows[] = [
+                $i + 1,
+                $row['nip'],
+                $row['nama'],
+                $row['email'],
+                $row['role'],
+                ucfirst($row['status'] ?? 'aktif'),
+            ];
+        }
+
+        $filename = 'Data_Dosen_' . date('Ymd_His') . '.xls';
+        ExcelHelper::exportXml($filename, 'Data Dosen', $headers, $rows);
+    }
+
+    public function template()
+    {
+        require_once __DIR__ . '/../../core/ExcelHelper.php';
+
+        $headers = ['NIP', 'Nama Lengkap', 'Email', 'Role', 'Status'];
+
+        ExcelHelper::exportTemplate('Template_Import_Dosen.xls', 'Template Dosen', $headers);
+    }
+
+    public function import()
+    {
+        require_once __DIR__ . '/../../core/ExcelHelper.php';
+
+        if (empty($_FILES['file_excel']['tmp_name'])) {
+            $this->redirect('danger', 'Silakan pilih file Excel (.xls) atau CSV untuk diimpor.');
+        }
+
+        try {
+            $rows = ExcelHelper::parseUploadedFile($_FILES['file_excel']['tmp_name']);
+            if (empty($rows)) {
+                $this->redirect('warning', 'File yang diunggah tidak memiliki data atau format tidak sesuai template.');
+            }
+
+            $res = $this->model->importFromRows($rows);
+
+            $msg = "Impor selesai: {$res['success']} data baru berhasil disimpan dan akun otomatis dibuat.";
+            if ($res['skipped'] > 0) {
+                $msg .= " ({$res['skipped']} data telah diperbarui/dilewati).";
+            }
+            if (!empty($res['errors'])) {
+                $msg .= " Catatan kendala: " . implode(', ', array_slice($res['errors'], 0, 3));
+            }
+
+            $this->redirect('success', $msg);
+        } catch (Throwable $e) {
+            $this->redirect('danger', 'Gagal memproses file: ' . $e->getMessage());
+        }
+    }
+
+    public function generateAkun()
+    {
+        try {
+            $res = $this->model->generateAkunOtomatis();
+            $msg = "Pembuatan akun otomatis berhasil: {$res['created']} akun baru dibuat, {$res['updated']} akun disinkronkan dari total {$res['total']} dosen. Password default adalah NIP masing-masing.";
+            $this->redirect('success', $msg);
+        } catch (Throwable $e) {
+            $this->redirect('danger', 'Gagal membuat akun otomatis: ' . $e->getMessage());
+        }
+    }
+
     private function getFormData()
     {
         return [

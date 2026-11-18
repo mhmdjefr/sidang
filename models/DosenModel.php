@@ -182,4 +182,139 @@ class DosenModel
             throw $e;
         }
     }
+
+    public function getAllForExport($search = '', $sort = '')
+    {
+        [$where, $params] = $this->searchWhere($search);
+        $order = $this->sorts[$sort] ?? 'd.nama ASC';
+
+        $stmt = $this->db->prepare($this->baseSelect() . $where . " ORDER BY $order");
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function generateAkunOtomatis()
+    {
+        $stmt = $this->db->query("SELECT d.id, d.nip, d.nama, a.email, a.id as akun_id 
+                                  FROM dosen d 
+                                  LEFT JOIN akun a ON a.id = d.akun_id");
+        $allDosen = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $createdCount = 0;
+        $updatedCount = 0;
+
+        $this->db->beginTransaction();
+        try {
+            foreach ($allDosen as $d) {
+                $nip = trim($d['nip']);
+                $email = !empty($d['email']) ? trim($d['email']) : strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $nip)) . '@sidang.ac.id';
+                $defaultPass = password_hash($nip, PASSWORD_DEFAULT);
+
+                $cek = $this->db->prepare("SELECT id FROM akun WHERE username = ? OR id = ?");
+                $cek->execute([$nip, $d['akun_id'] ?? 0]);
+                $existingAkunId = $cek->fetchColumn();
+
+                if (!$existingAkunId) {
+                    $ins = $this->db->prepare("INSERT INTO akun (username, email, password, tipe_profil, status) VALUES (?, ?, ?, 'dosen', 'aktif')");
+                    $ins->execute([$nip, $email, $defaultPass]);
+                    $newAkunId = $this->db->lastInsertId();
+
+                    $upd = $this->db->prepare("UPDATE dosen SET akun_id = ? WHERE id = ?");
+                    $upd->execute([$newAkunId, $d['id']]);
+
+                    $this->syncRoles($newAkunId, ['pembimbing', 'penguji']);
+                    $createdCount++;
+                } else {
+                    $upd = $this->db->prepare("UPDATE akun SET tipe_profil = 'dosen', status = 'aktif' WHERE id = ?");
+                    $upd->execute([$existingAkunId]);
+
+                    $updDosen = $this->db->prepare("UPDATE dosen SET akun_id = ? WHERE id = ?");
+                    $updDosen->execute([$existingAkunId, $d['id']]);
+
+                    $this->syncRoles($existingAkunId, ['pembimbing', 'penguji']);
+                    $updatedCount++;
+                }
+            }
+
+            $this->db->commit();
+            return ['created' => $createdCount, 'updated' => $updatedCount, 'total' => count($allDosen)];
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function importFromRows(array $rows)
+    {
+        $success = 0;
+        $skipped = 0;
+        $errors  = [];
+
+        foreach ($rows as $index => $row) {
+            $barisKe = $index + 2;
+
+            $nip     = '';
+            $nama    = '';
+            $email   = '';
+            $roleStr = '';
+            $status  = 'aktif';
+
+            foreach ($row as $k => $v) {
+                $lk = strtolower(trim((string)$k));
+                if (strpos($lk, 'nip') !== false) $nip = trim((string)$v);
+                elseif (strpos($lk, 'nama') !== false) $nama = trim((string)$v);
+                elseif (strpos($lk, 'email') !== false) $email = trim((string)$v);
+                elseif (strpos($lk, 'role') !== false) $roleStr = trim((string)$v);
+                elseif (strpos($lk, 'status') !== false) $status = strtolower(trim((string)$v));
+            }
+
+            if ($nip === '' || $nama === '') {
+                $skipped++;
+                continue;
+            }
+
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $email = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $nip)) . '@sidang.ac.id';
+            }
+
+            if (!in_array($status, ['aktif', 'nonaktif'], true)) {
+                $status = 'aktif';
+            }
+
+            $roles = [];
+            if (stripos($roleStr, 'pembimbing') !== false) $roles[] = 'pembimbing';
+            if (stripos($roleStr, 'penguji') !== false) $roles[] = 'penguji';
+            if (empty($roles)) {
+                $roles = ['pembimbing', 'penguji'];
+            }
+
+            try {
+                $cek = $this->db->prepare("SELECT id FROM dosen WHERE nip = ?");
+                $cek->execute([$nip]);
+                $existingId = $cek->fetchColumn();
+
+                if ($existingId) {
+                    $this->update($existingId, [
+                        'nip'   => $nip,
+                        'nama'  => $nama,
+                        'email' => $email,
+                        'roles' => $roles,
+                    ]);
+                    $skipped++;
+                } else {
+                    $this->create([
+                        'nip'   => $nip,
+                        'nama'  => $nama,
+                        'email' => $email,
+                        'roles' => $roles,
+                    ]);
+                    $success++;
+                }
+            } catch (Throwable $e) {
+                $errors[] = "Baris {$barisKe} (NIP {$nip}): " . $e->getMessage();
+            }
+        }
+
+        return ['success' => $success, 'skipped' => $skipped, 'errors' => $errors];
+    }
 }

@@ -12,7 +12,7 @@ class Dasbor
     public function index()
     {
         $this->load->view('views/mahasiswa/dasbor/index.php', [
-            'judul' => 'Dashboard Komite',
+            'judul' => 'Dashboard Mahasiswa',
             'rows'  => [],
         ]);
     }

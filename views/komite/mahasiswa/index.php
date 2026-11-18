@@ -158,20 +158,45 @@ if (is_file($formFile)) {
                         <?php endif; ?>
                     </form>
 
-                    <!-- ===================== PILIH SEMUA, UBAH STATUS & TOMBOL TAMBAH ===================== -->
+                    <!-- ===================== PILIH SEMUA, UBAH STATUS, EXPORT & TOMBOL TAMBAH ===================== -->
                     <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap pt-4 pb-3">
                         <div class="form-check mb-0">
                             <input class="form-check-input" type="checkbox" id="checkAll">
                             <label class="form-check-label" for="checkAll">Pilih Semua</label>
                         </div>
 
-                        <div class="d-flex gap-2">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <!-- Export Excel -->
+                            <a href="<?= BASE_URL ?>/<?= $slug ?>/export" class="btn btn-outline-success d-inline-flex align-items-center gap-2" style="font-size: 14px;" title="Export data diri mahasiswa ke Excel">
+                                <i class="fa-solid fa-file-excel text-success"></i> Export Excel
+                            </a>
+
+                            <!-- Template & Import -->
+                            <div class="dropdown">
+                                <button class="btn btn-sidang-outline dropdown-toggle d-inline-flex align-items-center gap-2" style="font-size: 14px;" type="button"
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fa-solid fa-file-excel"></i> Template & Import
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li>
+                                        <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="<?= BASE_URL ?>/<?= $slug ?>/template">
+                                            <i class="fa-solid fa-download text-primary"></i> Download Template Excel
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="#" data-bs-toggle="modal" data-bs-target="#modalImportExcelMahasiswa">
+                                            <i class="fa-solid fa-file-arrow-up text-success"></i> Import Excel
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+
                             <div class="dropdown">
                                 <button class="btn btn-sidang-outline dropdown-toggle" style="font-size: 14px;" type="button"
                                         data-bs-toggle="dropdown" aria-expanded="false">
                                     Ubah Status
                                 </button>
-                                <ul class="dropdown-menu dropdown-menu-end">
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                                     <li><a class="dropdown-item" href="#">Jadikan Aktif</a></li>
                                     <li><a class="dropdown-item" href="#">Jadikan Nonaktif</a></li>
                                 </ul>
@@ -327,6 +352,50 @@ if (is_file($formFile)) {
                     <?php endif; ?>
 
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Import Excel Mahasiswa -->
+    <div class="modal fade" id="modalImportExcelMahasiswa" tabindex="-1" aria-labelledby="modalImportExcelMahasiswaLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="modalImportExcelMahasiswaLabel">
+                        <i class="fa-solid fa-file-excel text-success me-2"></i> Import Excel Data Mahasiswa
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <form action="<?= BASE_URL ?>/<?= $slug ?>/import" method="POST" enctype="multipart/form-data">
+                    <div class="modal-body p-4">
+                        <p class="text-secondary small mb-3">
+                            Unggah file Excel (<strong>.xls</strong>) atau <strong>.csv</strong> sesuai template. Sistem akan otomatis menyimpan data diri dan <strong>membuatkan akun login mahasiswa</strong> secara otomatis.
+                        </p>
+
+                        <div class="p-3 mb-3 rounded-3" style="background-color: var(--color-secondary); border: 1px dashed var(--primary);">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <span class="small fw-medium" style="color: var(--primary);">Format belum sesuai?</span>
+                                <a href="<?= BASE_URL ?>/<?= $slug ?>/template" class="btn btn-sm btn-sidang">
+                                    <i class="fa-solid fa-download me-1"></i> Unduh Template
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="file_excel_mhs" class="form-label fw-semibold small">Pilih File (.xls / .csv)</label>
+                            <input type="file" class="form-control" id="file_excel_mhs" name="file_excel" accept=".xls,.csv" required>
+                            <div class="form-text small text-muted">
+                                <i class="fa-solid fa-circle-info me-1"></i> Username & Password akun awal dibuat otomatis berdasarkan NIM masing-masing.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top bg-light">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-sidang btn-sm">
+                            <i class="fa-solid fa-upload me-1"></i> Mulai Impor & Buat Akun
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
