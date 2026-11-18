@@ -103,37 +103,6 @@ if (is_file($formFile)) {
         </div>
 
         <?php if ($flash): ?>
-            <style>
-                .flash-notification {
-                    position: fixed;
-                    top: 1rem;
-                    left: 50%;
-                    z-index: 2000;
-                    width: calc(100% - 2rem);
-                    max-width: 560px;
-                    opacity: 0;
-                    transform: translate(-50%, -12px);
-                    animation: flash-notification-in 300ms ease-out forwards;
-                }
-
-                .flash-notification.is-hiding {
-                    animation: flash-notification-out 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-                }
-
-                @keyframes flash-notification-in {
-                    to {
-                        opacity: 1;
-                        transform: translate(-50%, 0);
-                    }
-                }
-
-                @keyframes flash-notification-out {
-                    to {
-                        opacity: 0;
-                        transform: translate(-50%, -8px);
-                    }
-                }
-            </style>
             <div class="alert alert-<?= htmlspecialchars($flash['type']) ?> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
                 <?= htmlspecialchars($flash['message']) ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
@@ -355,18 +324,4 @@ if (is_file($formFile)) {
             });
         })();
     </script>
-    <script>
-        (function () {
-            var notification = document.querySelector('.js-flash-notification');
-            if (!notification) return;
-
-            window.setTimeout(function () {
-                notification.classList.add('is-hiding');
-                window.setTimeout(function () {
-                    if (notification.parentNode) notification.parentNode.removeChild(notification);
-                }, 500);
-            }, 2000);
-        })();
-    </script>
-
 <?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>

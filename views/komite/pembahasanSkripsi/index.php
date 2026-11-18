@@ -80,7 +80,7 @@ if (is_file($formFile)) {
         </div>
 
         <?php if ($flash): ?>
-            <div class="alert alert-<?= htmlspecialchars($flash['type']) ?> alert-dismissible fade show mb-0" role="alert">
+            <div class="alert alert-<?= htmlspecialchars($flash['type']) ?> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
                 <?= htmlspecialchars($flash['message']) ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>

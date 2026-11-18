@@ -45,6 +45,15 @@ document.querySelectorAll('.sort-dropdown').forEach(function (dropdown) {
         });
     });
 });
+
+document.querySelectorAll('.js-flash-notification').forEach(function (notification) {
+    window.setTimeout(function () {
+        notification.classList.add('is-hiding');
+        window.setTimeout(function () {
+            if (notification.parentNode) notification.parentNode.removeChild(notification);
+        }, 500);
+    }, 2000);
+});
 </script>
 
 </body>
