@@ -81,7 +81,6 @@ if (is_file($formFile)) {
 .bp-btn-detail:hover { background: #003d73; }
 .bp-btn-accept:hover { background: #0b8540; }
 .bp-btn-reject:hover { background: #c91e24; }
-.bp-alert { border-radius: 7px; font-size: .75rem; }
 .bp-session-modal .modal-content { border: 0; border-radius: 11px; }
 .bp-session-modal .modal-header { border: 0; padding: 17px 20px 10px; }
 .bp-session-modal .modal-body { padding: 7px 20px 15px; }
@@ -109,7 +108,7 @@ if (is_file($formFile)) {
     <div class="d-flex flex-column gap-4">
 
         <?php if (!empty($flash['message'])): ?>
-            <div class="alert alert-<?= htmlspecialchars($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+            <div class="alert alert-<?= htmlspecialchars($flash['type'] ?? 'success') ?> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
                 <?= htmlspecialchars($flash['message']) ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
@@ -119,10 +118,6 @@ if (is_file($formFile)) {
             <main class="bp-detail-page">
     <h1 class="bp-detail-title">Logbook Bimbingan Mahasiswa</h1>
     <p class="bp-detail-subtitle">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
-
-    <?php if ($message): ?>
-        <div class="alert alert-success bp-alert py-2 px-3" role="status"><?= $e($message) ?></div>
-    <?php endif; ?>
 
     <section class="bp-profile-card" aria-label="Informasi mahasiswa">
         <div class="bp-overline">MAHASISWA</div>

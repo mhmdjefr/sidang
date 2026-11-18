@@ -5,6 +5,7 @@
 // Style memakai class Bootstrap; warna tema lewat variabel CSS (--primary, --color-secondary).
 
 $modalId       = $modalFormId ?? ($modalId ?? 'modalForm');      // awalan id modal
+$slug          = $slug ?? 'komite/pendaftaran-pembahasan';
 $rows          = $rows ?? [];
 $formatTanggal = $formatTanggal ?? fn($d) => $d ?: '-';
 
@@ -13,13 +14,66 @@ $show = fn($v) => ($v === null || $v === '') ? '-' : htmlspecialchars((string) $
 
 // jenis referensi: kunci 'tipe' di data => judul kelompok
 $jenisReferensi = ['nasional' => 'Jurnal Nasional', 'internasional' => 'Jurnal Internasional'];
+
+// Pemetaan singkatan program studi
+$singkatanProdi = [
+    'Teknik Informatika'               => 'TI',
+    'Teknik Multimedia Jaringan'       => 'TMJ',
+    'Teknik Multimedia dan Jaringan'   => 'TMJ',
+    'Teknik Multimedia Digital'        => 'TMD',
+    'Geomatika'                        => 'GEO',
+    'Teknik Komputer dan Jaringan'     => 'TKJ',
+];
+
+// Helper format "(TI-Reguler A)" atau "(TI-CCIT A)"
+$formatProdiKelas = function ($row) use ($singkatanProdi) {
+    if (!empty($row['prodi_kelas'])) {
+        $pk = trim((string) $row['prodi_kelas']);
+        return (str_starts_with($pk, '(') && str_ends_with($pk, ')')) ? $pk : '(' . $pk . ')';
+    }
+
+    $rawProdi = trim((string) ($row['program_studi'] ?? $row['prodi'] ?? ''));
+    $kelas    = trim((string) ($row['kelas'] ?? ''));
+
+    if ($rawProdi === '' && $kelas === '') {
+        return '';
+    }
+
+    $prodi = $singkatanProdi[$rawProdi] ?? null;
+    if (!$prodi) {
+        if (preg_match('/\(([^)]+)\)/', $rawProdi, $matches)) {
+            $prodi = trim($matches[1]);
+        } elseif (preg_match('/^[A-Za-z]{2,5}$/', $rawProdi)) {
+            $prodi = strtoupper($rawProdi);
+        } else {
+            if (stripos($rawProdi, 'multimedia') !== false && (stripos($rawProdi, 'jaringan') !== false || stripos($rawProdi, 'tmj') !== false)) {
+                $prodi = 'TMJ';
+            } elseif (stripos($rawProdi, 'multimedia') !== false && (stripos($rawProdi, 'digital') !== false || stripos($rawProdi, 'tmd') !== false)) {
+                $prodi = 'TMD';
+            } elseif (stripos($rawProdi, 'informatika') !== false) {
+                $prodi = 'TI';
+            } else {
+                $prodi = $rawProdi;
+            }
+        }
+    }
+
+    if ($prodi !== '' && $kelas !== '') {
+        return '(' . $prodi . '-' . $kelas . ')';
+    } elseif ($prodi !== '') {
+        return '(' . $prodi . ')';
+    } else {
+        return '(' . $kelas . ')';
+    }
+};
 ?>
 
 <?php foreach ($rows as $item): ?>
     <?php
-    $mid  = $modalId . '-' . $item['id'];            // id unik modal untuk baris ini
-    $refs = $item['referensi'] ?? [];
-    $isKelompok = ($item['tipe'] ?? 'individu') === 'kelompok';
+    $mid             = $modalId . '-' . $item['id'];            // id unik modal untuk baris ini
+    $refs            = $item['referensi'] ?? [];
+    $isKelompok      = ($item['tipe'] ?? 'individu') === 'kelompok';
+    $prodiKelasKetua = $formatProdiKelas($item);
     ?>
 
     <!-- Modal Bootstrap: Detail untuk satu baris -->
@@ -43,21 +97,51 @@ $jenisReferensi = ['nasional' => 'Jurnal Nasional', 'internasional' => 'Jurnal I
                 <!-- BODY MODAL -->
                 <div class="modal-body bg-light scroll-thin">
 
-                    <!-- ---------- Informasi Mahasiswa ---------- -->
+                    <!-- ---------- Informasi Mahasiswa / Kelompok ---------- -->
                     <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
-                        <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Informasi Mahasiswa</h6>
+                        <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);"><?= $isKelompok ? 'Informasi Kelompok' : 'Informasi Mahasiswa' ?></h6>
 
-                        <div class="row g-3">
-                            <div class="col-md-6">
+                        <div class="d-flex flex-column gap-3">
+                            <?php if ($isKelompok): ?>
+                                <div>
+                                    <div class="form-label fw-semibold small">Nama Kelompok</div>
+                                    <div class="rounded-2 border bg-light px-3 py-2">
+                                        <?= $show($item['nama_kelompok'] ?? '') ?>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+
+                            <div>
                                 <div class="form-label fw-semibold small"><?= $isKelompok ? 'Ketua Kelompok' : 'Nama Mahasiswa &amp; NIM' ?></div>
-                                <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['mahasiswa'] ?? '') ?><?= !empty($item['nim']) ? ' (' . htmlspecialchars($item['nim']) . ')' : '' ?></div>
+                                <div class="rounded-2 border bg-light px-3 py-2 d-flex justify-content-between align-items-center">
+                                    <span><?= $show($item['mahasiswa'] ?? '') ?></span>
+                                    <span>NIM: <?= !empty($item['nim']) ? htmlspecialchars($item['nim']) : '-' ?><?= ($isKelompok && $prodiKelasKetua !== '') ? ' ' . htmlspecialchars($prodiKelasKetua) : '' ?></span>
+                                </div>
                             </div>
-                            <div class="col-md-6">
+
+                            <?php if (!$isKelompok): ?>
+                                <div class="row g-3">
+                                    <div class="col-6">
+                                        <div class="form-label fw-semibold small">Program Studi</div>
+                                        <div class="rounded-2 border bg-light px-3 py-2">
+                                            <?= $show($item['program_studi'] ?? $item['prodi'] ?? '') ?>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="form-label fw-semibold small">Kelas</div>
+                                        <div class="rounded-2 border bg-light px-3 py-2">
+                                            <?= $show($item['kelas'] ?? '') ?>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+
+                            <div>                                
                                 <div class="form-label fw-semibold small">Tanggal Pengajuan</div>
                                 <div class="d-flex justify-content-between align-items-center rounded-2 border bg-light px-3 py-2">
                                     <span><?= htmlspecialchars($formatTanggal($item['tanggal'] ?? null)) ?></span>
                                     <i class="bi bi-calendar3 text-muted"></i>
-                                </div>
+                                </div>                                
                             </div>
                         </div>
                     </div>
@@ -69,13 +153,20 @@ $jenisReferensi = ['nasional' => 'Jurnal Nasional', 'internasional' => 'Jurnal I
 
                         <div class="d-flex flex-column gap-2">
                             <?php foreach (($item['anggota'] ?? []) as $i => $a): ?>
+                                <?php
+                                $prodiKelasAnggota = $formatProdiKelas($a);
+                                if ($prodiKelasAnggota === '') {
+                                    $prodiKelasAnggota = $prodiKelasKetua;
+                                }
+                                ?>
                                 <div class="d-flex align-items-center gap-3 rounded-2 border bg-light px-3 py-2">
                                     <span class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold small flex-shrink-0"
                                           style="width: 28px; height: 28px; background: var(--color-secondary); color: var(--primary);"><?= $i + 1 ?></span>
                                     <span class="flex-grow-1"><?= $show($a['nama'] ?? '') ?></span>
-                                    <small class="text-nowrap">NIM: <?= $show($a['nim'] ?? '') ?></small>
+                                    <small class="text-nowrap">NIM: <?= $show($a['nim'] ?? '') ?><?= $prodiKelasAnggota !== '' ? ' ' . htmlspecialchars($prodiKelasAnggota) : '' ?></small>
                                 </div>
                             <?php endforeach; ?>
+
                             <?php if (empty($item['anggota'])): ?>
                                 <div class="text-muted small">-</div>
                             <?php endif; ?>
@@ -96,6 +187,7 @@ $jenisReferensi = ['nasional' => 'Jurnal Nasional', 'internasional' => 'Jurnal I
                                     <small class="text-nowrap">NIP: <?= $show($d['nip'] ?? '') ?></small>
                                 </div>
                             <?php endforeach; ?>
+
                             <?php if (empty($item['dosen'])): ?>
                                 <div class="text-muted small">-</div>
                             <?php endif; ?>
@@ -109,11 +201,11 @@ $jenisReferensi = ['nasional' => 'Jurnal Nasional', 'internasional' => 'Jurnal I
                         <div class="d-flex flex-column gap-3">
                             <div>
                                 <div class="form-label fw-semibold small">Topik dari Dosen</div>
-                                <div class="rounded-2 border bg-light px-3 py-2"><?= $show(!empty($item['topik_sendiri']) ? '' : ($item['topik_dosen'] ?? '')) ?></div>
+                                <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['topik_dosen'] ?? '') ?></div>
                             </div>
                             <div>
                                 <div class="form-label fw-semibold small">Topik / Judul Usulan</div>
-                                <div class="rounded-2 border bg-light px-3 py-2 fw-semibold"><?= $show($item['judul'] ?? '') ?></div>
+                                <div class="rounded-2 border bg-light px-3 py-2 fw-semibold"><?= $show($item['topik_usulan'] ?? '') ?></div>
                             </div>
                             <div>
                                 <div class="form-label fw-semibold small">Sub Judul</div>
@@ -151,7 +243,7 @@ $jenisReferensi = ['nasional' => 'Jurnal Nasional', 'internasional' => 'Jurnal I
                                                 <div class="rounded-2 border bg-light px-3 py-2 small">
                                                     <div>
                                                         <strong><?= $n + 1 ?>.</strong>
-                                                        <?= htmlspecialchars($r['penulis'] ?? '') ?>, "<em><?= htmlspecialchars($r['judul'] ?? '') ?></em>", <?= htmlspecialchars($r['sumber'] ?? '') ?>
+                                                        <span><?= htmlspecialchars($r['referensi'] ?? '') ?></span>
                                                     </div>
                                                     <?php if (!empty($r['url']) && preg_match('#^https?://#i', $r['url'])): ?>
                                                         <a href="<?= htmlspecialchars($r['url']) ?>" target="_blank" rel="noopener noreferrer"
@@ -172,19 +264,51 @@ $jenisReferensi = ['nasional' => 'Jurnal Nasional', 'internasional' => 'Jurnal I
                         </div>
                     </div>
                 </div>
-                <!-- FOOTER MODAL -->
-                <div class="modal-footer px-4 py-2 bg-white border-top d-flex align-items-center">                
-                    <div class="d-flex gap-4 justify-content-end w-25">
-                        <button type="button" class="btn w-50" 
-                        style="font-size: 14px;color: #fff !important; background-color: var(--danger) !important; border-color: var(--danger) !important;" data-bs-target="#">
+                <div class="modal-footer px-4 py-2 bg-white border-top">                    
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endforeach; ?>
+
+<?php foreach ($rows as $row): ?>
+    <div class="modal fade" id="modalTolak-<?= htmlspecialchars($row['id']) ?>" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-scroll-body" style="max-width: 726px;">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden" style="height: 480px;">
+                <form method="POST" action="<?= BASE_URL ?>/<?= $slug ?>/<?= htmlspecialchars($row['id']) ?>/reject">
+                    <div class="modal-header px-4 py-3 border-bottom align-items-center">
+                        <div class="d-flex align-items-center gap-3">
+                            <div style="width: 8px; height: 32px; background-color: var(--danger); border-radius: 4px;"></div>
+                            <div>
+                                <h5 class="fw-bold mb-0" style="color: var(--danger);">Alasan Penolakan</h5>
+                                <small style="font-size: 0.7rem; color: var(--color-text-desc);">
+                                    <?php if (($row['tipe'] ?? 'individu') === 'kelompok'): ?>
+                                        <?= htmlspecialchars($row['nama_kelompok'] ?? '') ?>
+                                    <?php else: ?>
+                                        <?= htmlspecialchars($row['mahasiswa'] ?? '') ?>
+                                    <?php endif; ?>
+                                </small>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body bg-light scroll-thin px-4 py-3">
+                        <div class="mb-3">
+                            <label for="alasan-<?= htmlspecialchars($row['id']) ?>" class="form-label fw-semibold small">
+                                Tuliskan alasan penolakan <span class="text-danger">*</span>
+                            </label>
+                            <textarea class="form-control" id="alasan-<?= htmlspecialchars($row['id']) ?>"
+                                      name="alasan_penolakan" rows="9" required style="resize: none;"
+                                      placeholder="Contoh: Topik terlalu umum, referensi belum memenuhi syarat, dst."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer px-4 py-3 border-top bg-white d-flex justify-content-end">
+                        <button type="submit" class="btn px-4"
+                                style="color: #fff; background-color: var(--danger); border-color: var(--danger);">
                             Tolak
-                        </button>                            
-                        <button type="button" class="btn w-50" 
-                        style="font-size: 14px;color: #fff !important; background-color: var(--success) !important; border-color: var(--success) !important;" data-bs-target="#">
-                            Terima
                         </button>
                     </div>
-                </div>
+                </form>
             </div>
         </div>
     </div>

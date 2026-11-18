@@ -1,7 +1,7 @@
 <?php
 // controllers/komite/PendaftaranPembahasan.php
-// Nama class HARUS sama dengan nama file (aturan router).
-// Halaman ini hanya menampilkan daftar + modal Detail, jadi hanya ada index().
+// Halaman pendaftaran pembahasan untuk komite.
+// Actions: index (GET), accept (POST), reject (POST)
 
 class PendaftaranPembahasan
 {
@@ -12,13 +12,13 @@ class PendaftaranPembahasan
     // KONFIGURASI
     // ================================================================
     private $viewPath  = 'views/komite/pendaftaranPembahasan/index.php';
-    private $modelName = 'PendaftaranPembahasan';   // -> models/PendaftaranPembahasanModel.php
+    private $modelName = 'ManajemenSkripsi';
     private $perPage   = 10;
+    private $slug      = 'komite/pendaftaran-pembahasan';
     // ================================================================
 
     public function __construct()
     {
-        // urutan penting: $this->load harus dibuat dulu sebelum dipakai
         $this->load  = new Loader();
         $this->model = $this->load->model($this->modelName);
 
@@ -37,6 +37,9 @@ class PendaftaranPembahasan
         // }
     }
 
+    // ================================================================
+    // INDEX (GET) — tampilkan daftar pendaftaran berstatus 'diajukan'
+    // ================================================================
     public function index()
     {
         $search  = trim($_GET['q'] ?? '');
@@ -49,6 +52,10 @@ class PendaftaranPembahasan
 
         $rows = $this->model->getAll($search, $sort, $perPage, ($page - 1) * $perPage);
 
+        // Flash message dari accept/reject
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
+
         $this->load->view($this->viewPath, [
             'rows'        => $rows,
             'search'      => $search,
@@ -57,6 +64,57 @@ class PendaftaranPembahasan
             'currentPage' => $page,
             'totalPages'  => $totalPages,
             'perPage'     => $perPage,
+            'flash'       => $flash,
         ]);
+    }
+
+    // ================================================================
+    // ACCEPT (POST) — terima pendaftaran
+    // URL: /komite/pendaftaran-pembahasan/{id}/accept
+    // ================================================================
+    public function accept($id)
+    {
+        try {
+            $result = $this->model->terima($id);
+            if ($result) {
+                $_SESSION['flash'] = ['type' => 'success', 'message' => 'Pendaftaran berhasil diterima.'];
+            } else {
+                $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Pendaftaran tidak ditemukan atau sudah diproses.'];
+            }
+        } catch (\Throwable $e) {
+            $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Gagal menerima pendaftaran: ' . $e->getMessage()];
+        }
+
+        header('Location: ' . BASE_URL . '/' . $this->slug);
+        exit;
+    }
+
+    // ================================================================
+    // REJECT (POST) — tolak pendaftaran
+    // URL: /komite/pendaftaran-pembahasan/{id}/reject
+    // ================================================================
+    public function reject($id)
+    {
+        $alasan = trim($_POST['alasan_penolakan'] ?? '');
+
+        if ($alasan === '') {
+            $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Alasan penolakan harus diisi.'];
+            header('Location: ' . BASE_URL . '/' . $this->slug);
+            exit;
+        }
+
+        try {
+            $result = $this->model->tolak($id, $alasan);
+            if ($result) {
+                $_SESSION['flash'] = ['type' => 'success', 'message' => 'Pendaftaran telah ditolak.'];
+            } else {
+                $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Pendaftaran tidak ditemukan atau sudah diproses.'];
+            }
+        } catch (\Throwable $e) {
+            $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Gagal menolak pendaftaran: ' . $e->getMessage()];
+        }
+
+        header('Location: ' . BASE_URL . '/' . $this->slug);
+        exit;
     }
 }

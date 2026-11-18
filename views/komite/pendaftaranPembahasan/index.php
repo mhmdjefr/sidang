@@ -15,7 +15,6 @@ $rows = $rows ?? [];
 // ====================================================================
 
 // Kolom tabel:  'kunci_data' => 'Judul Kolom'
-// (kolom "Detail" ditambahkan otomatis di akhir)
 $columns = [
         'mahasiswa' => 'Mahasiswa',
         'tanggal'   => 'Tanggal',
@@ -23,10 +22,9 @@ $columns = [
 ];
 
 $widths = [
-    'check'     => 4,
     'mahasiswa' => 24,
     'tanggal'   => 14,
-    'judul'     => 36,            
+    'judul'     => 24,
 ];
 
 $mahasiswaCell = function ($row) {
@@ -42,19 +40,16 @@ $subText = [
 ];
 
 // Kunci data yang dikirim ke modal Detail saat klik "Lihat".
-// Harus sama dengan kunci yang dibaca form.php (data-field / daftar anggota, dosen, referensi).
 $detailFields = [
-        'mahasiswa', 'nim', 'tanggal', 'judul',
-        'topik_dosen', 'sub_judul', 'abstrak', 'studi_kasus',
+        'mahasiswa', 'nim', 'program_studi', 'kelas', 'nama_kelompok', 'tanggal', 'judul',
+        'topik_dosen', 'topik_usulan', 'sub_judul', 'abstrak', 'studi_kasus',
         'anggota', 'dosen', 'referensi',
 ];
 
 // Pilihan urutan:  'kunci' => 'Label'  (kunci harus sama dengan $sorts di model)
 $sortOptions = [
-        'tanggal_desc'   => 'Tanggal (Terbaru)',
-        'tanggal_asc'    => 'Tanggal (Terlama)',
-        'mahasiswa_asc'  => 'Mahasiswa (A-Z)',
-        'mahasiswa_desc' => 'Mahasiswa (Z-A)',
+        'tanggal_desc'  => 'Tanggal (Terbaru)',
+        'tanggal_asc'   => 'Tanggal (Terlama)',
 ];
 
 $searchPlaceholder = 'Cari mahasiswa, NIM, topik, atau judul...';
@@ -71,6 +66,7 @@ $total       = (int) ($total       ?? count($rows));
 $perPage     = (int) ($perPage     ?? 10);
 $currentPage = (int) ($currentPage ?? 1);
 $totalPages  = (int) ($totalPages  ?? 1);
+$flash       = $flash ?? null;
 
 $from = $total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0;
 $to   = $total > 0 ? $from + count($rows) - 1 : 0;
@@ -105,6 +101,13 @@ if (is_file($formFile)) {
             <h3 class="mb-0 fw-bold">Pengajuan Topik Skripsi & Pembimbing</h3>
             <p class="small m-0" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
         </div>
+
+        <?php if ($flash): ?>
+            <div class="alert alert-<?= htmlspecialchars($flash['type']) ?> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
+                <?= htmlspecialchars($flash['message']) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        <?php endif; ?>
 
         <div id="content" class="main-content">
 
@@ -158,25 +161,6 @@ if (is_file($formFile)) {
                         <?php endif; ?>
                     </form>
 
-                    <!-- ===================== PILIH SEMUA ===================== -->
-                    <div class="d-flex justify-content-between align-items-center pt-4 pb-3">
-                        <div class="form-check mb-0">
-                            <input class="form-check-input" type="checkbox" id="checkAll">
-                            <label class="form-check-label" for="checkAll">Pilih Semua</label>
-                        </div>
-
-                        <div class="d-flex gap-4 w-25 justify-content-end">
-                            <button type="button" class="btn w-25" 
-                            style="font-size: 14px;color: #fff !important; background-color: var(--danger) !important; border-color: var(--danger) !important;" data-bs-target="#">
-                                Tolak
-                            </button>                            
-                            <button type="button" class="btn w-25" 
-                            style="font-size: 14px;color: #fff !important; background-color: var(--success) !important; border-color: var(--success) !important;" data-bs-target="#">
-                                Terima
-                            </button>
-                        </div>                        
-                    </div>
-
                     <?php if (empty($rows)): ?>
 
                         <!-- ===================== DATA KOSONG ===================== -->
@@ -198,24 +182,19 @@ if (is_file($formFile)) {
                                 <table class="table tbl-sidang table-hover align-middle mb-0">                                   
                                     <thead>
                                     <tr>
-                                        <th class="py-2" style="width: <?= $widths['check'] ?>%;"></th>
                                         <?php foreach ($columns as $key => $label): ?>
                                             <th class="py-2" style="width: <?= $widths[$key] ?? 0 ?>%;">
                                                 <?= htmlspecialchars($label) ?>
                                             </th>
                                         <?php endforeach; ?>
-                                        <th class="py-2 text-center" style="width: 10%;">Aksi</th>
+                                        <th class="py-2 text-center">Detail</th>
+                                        <th class="py-2 text-center">Aksi</th>
                                     </tr>
                                     </thead>
 
                                     <tbody>
                                     <?php foreach ($rows as $row): ?>
                                         <tr>
- 
-                                            <td class="py-2">
-                                                <input class="form-check-input row-check" type="checkbox" name="ids[]" value="<?= htmlspecialchars($row['id']) ?>">
-                                            </td>
- 
                                             <?php foreach ($columns as $key => $label): ?>
                                                 <?php $cell = (string) ($row[$key] ?? ''); ?>
                                                 <td class="py-2 <?= $key === $firstKey ? 'fw-semibold' : '' ?>">
@@ -230,12 +209,30 @@ if (is_file($formFile)) {
                                                     <?php endif; ?>
                                                 </td>
                                             <?php endforeach; ?>
- 
+
                                             <td class="py-2 text-center">
                                                 <button type="button" class="btn btn-lihat btn-sm px-3"
                                                         data-bs-toggle="modal" data-bs-target="#<?= $modalFormId . '-' . htmlspecialchars($row['id']) ?>">
                                                     <i class="bi bi-eye-fill"></i> Lihat
                                                 </button>
+                                            </td>
+                                            <td class="py-2">
+                                                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                                                    <!-- Tombol Tolak: buka modal tolak -->
+                                                    <button type="button" class="btn btn-sm px-3"
+                                                            style="color: #fff; background-color: var(--danger); border-color: var(--danger);"
+                                                            data-bs-toggle="modal" data-bs-target="#modalTolak-<?= htmlspecialchars($row['id']) ?>">
+                                                        Tolak
+                                                    </button>
+                                                    <!-- Tombol Terima: form POST langsung -->
+                                                    <form method="POST" action="<?= BASE_URL ?>/<?= $slug ?>/<?= htmlspecialchars($row['id']) ?>/accept"
+                                                           style="display:inline;">
+                                                        <button type="submit" class="btn btn-sm px-3"
+                                                                style="color: #fff; background-color: var(--success); border-color: var(--success);">
+                                                            Terima
+                                                        </button>
+                                                    </form>
+                                                </div>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -306,19 +303,6 @@ if (is_file($formFile)) {
 
        <script>
         (function () {
-            // ---------- Pilih Semua ----------
-            var checkAll = document.getElementById('checkAll');
-            if (checkAll) {
-                checkAll.addEventListener('change', function () {
-                    document.querySelectorAll('.row-check').forEach(function (c) { c.checked = checkAll.checked; });
-                });
-                document.addEventListener('change', function (e) {
-                    if (!e.target.classList.contains('row-check')) return;
-                    var all = Array.prototype.slice.call(document.querySelectorAll('.row-check'));
-                    checkAll.checked = all.length > 0 && all.every(function (c) { return c.checked; });
-                });
-            }
- 
             // ---------- dropdown urutan: ganti label lalu kirim form ----------
             document.querySelectorAll('.sort-dropdown').forEach(function (dropdown) {
                 var input = dropdown.querySelector('input[name="sort"]');
@@ -340,5 +324,4 @@ if (is_file($formFile)) {
             });
         })();
     </script>
-
 <?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>

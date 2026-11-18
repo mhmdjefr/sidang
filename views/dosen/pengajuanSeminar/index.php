@@ -82,7 +82,6 @@ if (is_file($formFile)) {
 .ps-pagination { display: flex; gap: 4px; }
 .ps-pagination span, .ps-pagination a { background: #fff; border: 1px solid #e2e8f0; border-radius: 5px; color: #334155; padding: 4px 8px; text-decoration: none; }
 .ps-pagination .current { background: #07508f; border-color: #07508f; color: #fff; }
-.ps-alert { border-radius: 7px; font-size: .75rem; }
 .ps-modal .modal-content { border: 0; border-radius: 11px; }
 .ps-modal .modal-header { border: 0; padding: 17px 20px 10px; }
 .ps-modal .modal-body { background: #f8fafc; max-height: 78vh; overflow-y: auto; padding: 7px 20px 18px; }
@@ -112,7 +111,7 @@ if (is_file($formFile)) {
     <div class="d-flex flex-column gap-4">
 
         <?php if (!empty($flash['message'])): ?>
-            <div class="alert alert-<?= htmlspecialchars($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+            <div class="alert alert-<?= htmlspecialchars($flash['type'] ?? 'success') ?> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
                 <?= htmlspecialchars($flash['message']) ?>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
@@ -122,10 +121,6 @@ if (is_file($formFile)) {
             <main class="ps-page">
     <h1 class="ps-title">Pengajuan Seminar Proposal</h1>
     <p class="ps-subtitle">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
-
-    <?php if ($message): ?>
-        <div class="alert alert-success ps-alert py-2 px-3" role="status"><?= $e($message) ?></div>
-    <?php endif; ?>
 
     <section class="ps-card" aria-label="Daftar pengajuan seminar proposal">
         <form class="ps-toolbar" method="get" action="<?= $e(BASE_URL) ?>/dosen/pengajuan-seminar">

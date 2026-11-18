@@ -343,13 +343,13 @@ The full walkthrough of the MVC concepts, routing, and a complete request trace 
 | `Call to undefined method Loader::model()` | `core/Loader.php` is missing the `model()` method. Copy it from [Using models in a controller](#using-models-in-a-controller). |
 | `Model not found yet: ...` (after makeController) | The page uses a model that does not exist. Run the `composer makeModel ...` line it prints. |
 
+
+
 # Panduan Setup & Penggunaan Phinx
 
 ## 1. Instalasi Dependensi (Unduh Phinx)
 
 Untuk rekan-rekan yang baru melakukan *clone* repositori atau belum memiliki folder `vendor/` di perangkat masing-masing, silakan jalankan perintah berikut pada terminal di direktori utama (*root*) proyek:
-
-
 
 ```bash
 
@@ -360,11 +360,16 @@ composer require robmorgan/phinx
 Perintah ini akan otomatis mengunduh **Phinx** (`robmorgan/phinx` versi `^0.16.12`) beserta seluruh dependensi lain yang dibutuhkan proyek ke dalam folder `vendor/`.
 > **Catatan:** File konfigurasi utama `phinx.php` sudah tersedia di *root* proyek. Kalian **tidak perlu** menjalankan perintah `vendor/bin/phinx init` secara manual.
 
+## 2. Nonaktifkan composer.json dan composer.lock
+
+Jalankan:
+git update-index --assume-unchanged composer.json
+
+git update-index --assume-unchanged composer.lock
 
 
-## 2. Daftar Perintah Pintasan (*Scripts*)
+## 3. Daftar Perintah Pintasan (*Scripts*)
 Agar alur kerja pengelolaan tabel database lebih praktis tanpa perlu mengetik jalur `vendor/bin/phinx` secara berulang, silakan gunakan perintah pintasan Composer berikut:
-
 
 ### A. Menjalankan Migrasi Database
 ```bash
@@ -376,8 +381,6 @@ composer migrate
 
 * **Kegunaan:** Mengeksekusi seluruh file migrasi baru yang berada di dalam folder `db/migrations` ke database lokal masing-masing. Jalankan perintah ini setiap kali kalian melakukan `git pull` dan terdapat pembaruan struktur tabel dari rekan tim lain.
 
-
-
 ### B. Membatalkan Migrasi Terakhir
 ```bash
 
@@ -387,8 +390,6 @@ composer rollback
 * **Perintah asli:** `vendor/bin/phinx rollback`
 
 * **Kegunaan:** Membatalkan (*undo*) satu langkah eksekusi migrasi terakhir yang baru saja dijalankan.
-
-
 
 ### C. Mereset Seluruh Migrasi Database
 
