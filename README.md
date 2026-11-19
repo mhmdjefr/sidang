@@ -345,10 +345,11 @@ The full walkthrough of the MVC concepts, routing, and a complete request trace 
 
 
 
-# Panduan Setup & Penggunaan Phinx
+# Panduan Setup & Penggunaan Phinx (migrate/migrasi database)
 
 ## 1. Instalasi Dependensi (Unduh Phinx)
 
+## PASTIKAN DATABASE DALAM KEADAAN KOSONG
 Untuk rekan-rekan yang baru melakukan *clone* repositori atau belum memiliki folder `vendor/` di perangkat masing-masing, silakan jalankan perintah berikut pada terminal di direktori utama (*root*) proyek:
 
 ```bash

@@ -51,7 +51,7 @@ class PengajuanSidangModel
 
         if ($search !== null && $search !== '') {
             $like = '%' . $search . '%';
-            $sql .= " AND (m.nama LIKE :q1 OR m.nim LIKE :q2 OR pb.judul LIKE :q3 OR d.nama LIKE :q4)";
+            $sql .= " AND (m.nama LIKE :q1 OR m.nim LIKE :q2 OR pb.sub_judul LIKE :q3 OR d.nama LIKE :q4)";
             $params += [':q1' => $like, ':q2' => $like, ':q3' => $like, ':q4' => $like];
         }
 
@@ -89,7 +89,7 @@ class PengajuanSidangModel
                     d.nama AS dosen_nama,
                     d.nip  AS dosen_nip,
                     pb.id  AS pembahasan_id,
-                    pb.judul,
+                    pb.sub_judul,
                     pb.sub_judul,
                     pb.abstrak,
                     pb.studi_kasus,

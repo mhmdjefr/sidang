@@ -42,7 +42,7 @@ class SidangModel
                     s.lokasi AS tempat,
                     s.tanggal,
                     s.jam_mulai AS waktu,
-                    pb.judul,
+                    pb.sub_judul,
                     d1.nama AS penguji1,
                     d2.nama AS penguji2,
                     d3.nama AS penguji3
@@ -110,7 +110,7 @@ class SidangModel
                     s.jam_mulai AS waktu,
                     m.nama AS mahasiswa,
                     m.nim,
-                    pb.judul,
+                    pb.sub_judul,
                     d1.nama AS penguji1,
                     d2.nama AS penguji2,
                     d3.nama AS penguji3
@@ -349,7 +349,7 @@ class SidangModel
                     m.nama,
                     m.nim,
                     pr.nama AS prodi,
-                    pb.judul,
+                    pb.sub_judul,
                     s.lokasi AS ruang
                FROM {$this->table} s
                JOIN peserta_sidang ps ON ps.sidang_id = s.id
