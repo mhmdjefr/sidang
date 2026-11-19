@@ -11,6 +11,16 @@ final class CreateFunctions extends AbstractMigration
 {
     public function up(): void
     {
+        foreach ([
+            'fn_tanggal_syarat_terpenuhi',
+            'fn_tanggal_layak_skripsi',
+            'fn_sidang_final',
+            'fn_disetujui_pembimbing',
+            'fn_bimbingan_selesai',
+        ] as $functionName) {
+            $this->execute("DROP FUNCTION IF EXISTS `{$functionName}`");
+        }
+
         $this->execute(<<<'SQL'
 CREATE FUNCTION `fn_bimbingan_selesai` (`p_mahasiswa_id` BIGINT UNSIGNED, `p_tahap` VARCHAR(10)) RETURNS INT READS SQL DATA BEGIN
     DECLARE v_jumlah INT;

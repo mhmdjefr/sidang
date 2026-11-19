@@ -16,6 +16,20 @@ final class AddGeneratedColumns extends AbstractMigration
 {
     public function up(): void
     {
+        foreach ([
+            ['anggota_kelompok', 'ketua_aktif_key', 'uq_satu_ketua_aktif'],
+            ['dosen_pembimbing_kelompok', 'aktif_key', 'uq_dpk_satu_aktif'],
+            ['versi_kriteria', 'aktif_key', 'uq_versi_satu_aktif'],
+        ] as [$tableName, $columnName, $indexName]) {
+            $table = $this->table($tableName);
+            if ($table->hasIndexByName($indexName)) {
+                $this->execute("ALTER TABLE `{$tableName}` DROP INDEX `{$indexName}`");
+            }
+            if ($table->hasColumn($columnName)) {
+                $this->execute("ALTER TABLE `{$tableName}` DROP COLUMN `{$columnName}`");
+            }
+        }
+
         $this->execute(<<<'SQL'
 ALTER TABLE `anggota_kelompok` ADD COLUMN `ketua_aktif_key` bigint UNSIGNED GENERATED ALWAYS AS ((case when ((`peran` = _utf8mb4'ketua') and (`status_konfirmasi` in (_utf8mb4'menunggu',_utf8mb4'disetujui'))) then `kelompok_id` end)) VIRTUAL AFTER `waktu_konfirmasi`
 SQL);

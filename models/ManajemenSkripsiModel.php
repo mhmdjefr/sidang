@@ -80,7 +80,7 @@ class ManajemenSkripsiModel
 
     private function searchWhere($search)
     {
-        $where  = " WHERE p.status = 'diajukan'";
+        $where  = " WHERE p.status = 'draft'";
         $params = [];
 
         if ($search !== null && $search !== '') {
@@ -225,7 +225,7 @@ class ManajemenSkripsiModel
     {
         $row = $this->getById($pendaftaranId);
         if (!$row) return false;
-        if ($row['status_pendaftaran'] !== 'diajukan') return false;
+        if ($row['status_pendaftaran'] !== 'draft') return false;
 
         $this->conn->beginTransaction();
         try {
@@ -237,7 +237,7 @@ class ManajemenSkripsiModel
         
             $stmt = $this->conn->prepare("
                 UPDATE pendaftaran SET status = 'diterima', updated_at = ?
-                WHERE id = ? AND status = 'diajukan'
+                WHERE id = ? AND status = 'draft'
             ");
             $stmt->execute([$now, $pendaftaranId]);
 
@@ -352,7 +352,7 @@ class ManajemenSkripsiModel
     {
         $row = $this->getById($pendaftaranId);
         if (!$row) return false;
-        if ($row['status_pendaftaran'] !== 'diajukan') return false;
+        if ($row['status_pendaftaran'] !== 'draft') return false;
 
         $now = date('Y-m-d H:i:s');
         $stmt = $this->conn->prepare("UPDATE pendaftaran SET status = 'ditolak', catatan_admin = ?, updated_at = ? WHERE id = ?");

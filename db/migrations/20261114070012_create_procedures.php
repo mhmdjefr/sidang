@@ -11,6 +11,17 @@ final class CreateProcedures extends AbstractMigration
 {
     public function up(): void
     {
+        foreach ([
+            'sp_validasi_periode_sidang',
+            'sp_validasi_penilaian',
+            'sp_validasi_jadwal_sidang',
+            'sp_validasi_jadwal_bimbingan',
+            'sp_finalisasi_sidang',
+            'sp_buka_pendaftaran_skripsi',
+        ] as $procedureName) {
+            $this->execute("DROP PROCEDURE IF EXISTS `{$procedureName}`");
+        }
+
         $this->execute(<<<'SQL'
 CREATE PROCEDURE `sp_buka_pendaftaran_skripsi` ()   BEGIN
     INSERT INTO pendaftaran_sidang

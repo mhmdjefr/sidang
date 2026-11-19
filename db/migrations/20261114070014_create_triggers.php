@@ -11,6 +11,8 @@ final class CreateTriggers extends AbstractMigration
 {
     public function up(): void
     {
+        $this->dropTriggers();
+
         $this->execute(<<<'SQL'
 CREATE TRIGGER `trg_anggota_kelompok_bi` BEFORE INSERT ON `anggota_kelompok` FOR EACH ROW BEGIN
     -- Satu mahasiswa hanya boleh punya satu keanggotaan aktif (menunggu/disetujui) per periode akademik.
@@ -140,9 +142,7 @@ END
 SQL);
 
         $this->execute(<<<'SQL'
-CREATE TRIGGER `trg_kelompok_bu` BEFORE UPDATE ON `kelompok` FOR EACH ROW BEGIN
-    -- kelompok.jenis_penelitian sudah dihapus: kelompok dengan satu anggota aktif tidak wajib punya ketua,
-    -- kelompok dengan lebih dari satu anggota aktif wajib punya ketua yang sudah disetujui.
+CREATE TRIGGER `trg_kelompok_bu` BEFORE UPDATE ON `kelompok` FOR EACH ROW BEGIN    
     IF NEW.status IN ('lengkap', 'aktif', 'selesai')
        AND (SELECT COUNT(*) FROM anggota_kelompok
             WHERE kelompok_id = OLD.id
@@ -603,40 +603,49 @@ SQL);
 
     public function down(): void
     {
-        $this->execute('DROP TRIGGER IF EXISTS `trg_versi_kriteria_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_sidang_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_sidang_bi`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_sidang_ai`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_riwayat_penilaian_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_riwayat_penilaian_bd`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_peserta_sidang_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_peserta_sidang_bi`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_peserta_sidang_bd`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_persetujuan_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_persetujuan_bi`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_bi`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_bd`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_au`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_ai`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_ad`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_penguji_sidang_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_penguji_sidang_bi`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_penguji_sidang_bd`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_pendaftaran_sidang_bi`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_pendaftaran_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_pendaftaran_bi`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_kriteria_nilai_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_kriteria_nilai_bi`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_kriteria_nilai_bd`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_kelompok_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_kelompok_bi`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_jadwal_bimbingan_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_jadwal_bimbingan_bi`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_dpk_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_dpk_bi`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_bimbingan_bi`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_anggota_kelompok_bu`');
-        $this->execute('DROP TRIGGER IF EXISTS `trg_anggota_kelompok_bi`');
+        $this->dropTriggers();
+    }
+
+    private function dropTriggers(): void
+    {
+        foreach ([
+            'trg_versi_kriteria_bu',
+            'trg_sidang_bu',
+            'trg_sidang_bi',
+            'trg_sidang_ai',
+            'trg_riwayat_penilaian_bu',
+            'trg_riwayat_penilaian_bd',
+            'trg_peserta_sidang_bu',
+            'trg_peserta_sidang_bi',
+            'trg_peserta_sidang_bd',
+            'trg_persetujuan_bu',
+            'trg_persetujuan_bi',
+            'trg_penilaian_bu',
+            'trg_penilaian_bi',
+            'trg_penilaian_bd',
+            'trg_penilaian_au',
+            'trg_penilaian_ai',
+            'trg_penilaian_ad',
+            'trg_penguji_sidang_bu',
+            'trg_penguji_sidang_bi',
+            'trg_penguji_sidang_bd',
+            'trg_pendaftaran_sidang_bi',
+            'trg_pendaftaran_bu',
+            'trg_pendaftaran_bi',
+            'trg_kriteria_nilai_bu',
+            'trg_kriteria_nilai_bi',
+            'trg_kriteria_nilai_bd',
+            'trg_kelompok_bu',
+            'trg_kelompok_bi',
+            'trg_jadwal_bimbingan_bu',
+            'trg_jadwal_bimbingan_bi',
+            'trg_dpk_bu',
+            'trg_dpk_bi',
+            'trg_bimbingan_bi',
+            'trg_anggota_kelompok_bu',
+            'trg_anggota_kelompok_bi',
+        ] as $triggerName) {
+            $this->execute("DROP TRIGGER IF EXISTS `{$triggerName}`");
+        }
     }
 }

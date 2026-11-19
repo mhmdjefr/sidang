@@ -55,7 +55,7 @@ class PendaftaranSeederComponent extends Seeder
             $rows[] = [
                 'kelompok_id'      => null,
                 'pilihan_dosen_id' => $this->pilihanDosenId(...$pilihan),
-                'status'           => 'diajukan',
+                'status'           => 'draft',
                 'catatan_admin'    => null,
             ];
         }
@@ -64,7 +64,7 @@ class PendaftaranSeederComponent extends Seeder
         $rows[] = [
             'kelompok_id'      => $kelompokId,
             'pilihan_dosen_id' => $this->pilihanDosenId($nipSiti, $nipRudi, $nipAndi),
-            'status'           => 'diajukan',
+            'status'           => 'draft',
             'catatan_admin'    => null,
         ];
 
@@ -126,7 +126,7 @@ class PendaftaranPembahasanSeederComponent extends Seeder
             ];
         }
 
-        // Pendaftaran kelompok: diajukan oleh Bima (ketua)
+        // Pendaftaran kelompok: draft oleh Bima (ketua)
         $bima = $this->idOf('mahasiswa', 'nim', '2507411002');
 
         $rows[] = [

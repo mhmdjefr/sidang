@@ -357,6 +357,12 @@ composer require robmorgan/phinx
 
 ```
 
+lalu, jalankan:
+composer migrate (untuk masukkan database)
+
+lalu, jalankan:
+composer seed (untuk masukkan data)
+
 Perintah ini akan otomatis mengunduh **Phinx** (`robmorgan/phinx` versi `^0.16.12`) beserta seluruh dependensi lain yang dibutuhkan proyek ke dalam folder `vendor/`.
 > **Catatan:** File konfigurasi utama `phinx.php` sudah tersedia di *root* proyek. Kalian **tidak perlu** menjalankan perintah `vendor/bin/phinx init` secara manual.
 

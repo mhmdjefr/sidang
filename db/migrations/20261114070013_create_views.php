@@ -5,14 +5,25 @@ declare(strict_types=1);
 use Phinx\Migration\AbstractMigration;
 
 /**
- * TIDAK DIDUKUNG API Phinx: view (6). Alias rusak `y``y` dll dari dump sudah dibetulkan.
+ * TIDAK DIDUKUNG API Phinx: view (6). Alias rusak `y``y` dll dari dump sudah dibetulkan. kelompok.jenis_penelitian sudah dihapus: v_fakta_penilaian memakai jumlah_anggota, v_ketua_kelompok memakai jumlah_anggota_aktif.
  */
 final class CreateViews extends AbstractMigration
 {
     public function up(): void
     {
+        foreach ([
+            'v_validasi_nilai_akhir',
+            'v_nilai_peserta',
+            'v_kompen_skripsi',
+            'v_ketua_kelompok',
+            'v_kesiapan_sidang',
+            'v_fakta_penilaian',
+        ] as $viewName) {
+            $this->execute("DROP VIEW IF EXISTS `{$viewName}`");
+        }
+
         $this->execute(<<<'SQL'
-CREATE SQL SECURITY DEFINER VIEW `v_fakta_penilaian`  AS SELECT `pa`.`id` AS `periode_id`, `pa`.`tahun_ajaran` AS `tahun_ajaran`, `pa`.`semester` AS `semester`, `s`.`id` AS `sidang_id`, `s`.`jenis_sidang` AS `jenis_sidang`, `s`.`tanggal` AS `tanggal_sidang`, `kel`.`id` AS `kelompok_id`, `kel`.`nama_kelompok` AS `nama_kelompok`, `kel`.`jenis_penelitian` AS `jenis_penelitian`, `kel`.`periode_akademik_id` AS `periode_kelompok_id`, `m`.`id` AS `mahasiswa_id`, `m`.`nim` AS `nim`, `m`.`angkatan` AS `angkatan`, `pr`.`nama` AS `program_studi`, `j`.`nama` AS `jurusan`, `d`.`id` AS `dosen_penguji_id`, `pj`.`peran_penguji` AS `peran_penguji`, `kn`.`id` AS `kriteria_id`, `kn`.`nama` AS `kriteria`, `kn`.`bobot` AS `bobot`, `pn`.`nilai` AS `nilai` FROM ((((((((((`penilaian_sidang` `pn` join `peserta_sidang` `p` on((`p`.`id` = `pn`.`peserta_sidang_id`))) join `sidang` `s` on((`s`.`id` = `pn`.`sidang_id`))) join `kelompok` `kel` on((`kel`.`id` = `s`.`kelompok_id`))) join `periode_akademik` `pa` on((`pa`.`id` = `s`.`periode_akademik_id`))) join `mahasiswa` `m` on((`m`.`id` = `p`.`mahasiswa_id`))) join `program_studi` `pr` on((`pr`.`id` = `m`.`program_studi_id`))) join `jurusan` `j` on((`j`.`id` = `pr`.`jurusan_id`))) join `penguji_sidang` `pj` on((`pj`.`id` = `pn`.`penguji_sidang_id`))) join `dosen` `d` on((`d`.`id` = `pj`.`dosen_id`))) join `kriteria_nilai` `kn` on((`kn`.`id` = `pn`.`kriteria_nilai_id`)))
+CREATE SQL SECURITY DEFINER VIEW `v_fakta_penilaian`  AS SELECT `pa`.`id` AS `periode_id`, `pa`.`tahun_ajaran` AS `tahun_ajaran`, `pa`.`semester` AS `semester`, `s`.`id` AS `sidang_id`, `s`.`jenis_sidang` AS `jenis_sidang`, `s`.`tanggal` AS `tanggal_sidang`, `kel`.`id` AS `kelompok_id`, `kel`.`nama_kelompok` AS `nama_kelompok`, (SELECT COUNT(*) FROM `anggota_kelompok` `ag` WHERE `ag`.`kelompok_id` = `kel`.`id` AND `ag`.`status_konfirmasi` = 'disetujui') AS `jumlah_anggota`, `kel`.`periode_akademik_id` AS `periode_kelompok_id`, `m`.`id` AS `mahasiswa_id`, `m`.`nim` AS `nim`, `m`.`angkatan` AS `angkatan`, `pr`.`nama` AS `program_studi`, `j`.`nama` AS `jurusan`, `d`.`id` AS `dosen_penguji_id`, `pj`.`peran_penguji` AS `peran_penguji`, `kn`.`id` AS `kriteria_id`, `kn`.`nama` AS `kriteria`, `kn`.`bobot` AS `bobot`, `pn`.`nilai` AS `nilai` FROM ((((((((((`penilaian_sidang` `pn` join `peserta_sidang` `p` on((`p`.`id` = `pn`.`peserta_sidang_id`))) join `sidang` `s` on((`s`.`id` = `pn`.`sidang_id`))) join `kelompok` `kel` on((`kel`.`id` = `s`.`kelompok_id`))) join `periode_akademik` `pa` on((`pa`.`id` = `s`.`periode_akademik_id`))) join `mahasiswa` `m` on((`m`.`id` = `p`.`mahasiswa_id`))) join `program_studi` `pr` on((`pr`.`id` = `m`.`program_studi_id`))) join `jurusan` `j` on((`j`.`id` = `pr`.`jurusan_id`))) join `penguji_sidang` `pj` on((`pj`.`id` = `pn`.`penguji_sidang_id`))) join `dosen` `d` on((`d`.`id` = `pj`.`dosen_id`))) join `kriteria_nilai` `kn` on((`kn`.`id` = `pn`.`kriteria_nilai_id`)))
 SQL);
 
         $this->execute(<<<'SQL'
@@ -20,7 +31,7 @@ CREATE SQL SECURITY DEFINER VIEW `v_kesiapan_sidang`  AS SELECT `y`.`kelompok_id
 SQL);
 
         $this->execute(<<<'SQL'
-CREATE SQL SECURITY DEFINER VIEW `v_ketua_kelompok`  AS SELECT `k`.`id` AS `kelompok_id`, `k`.`periode_akademik_id` AS `periode_akademik_id`, `k`.`nama_kelompok` AS `nama_kelompok`, `k`.`jenis_penelitian` AS `jenis_penelitian`, `m`.`id` AS `ketua_mahasiswa_id`, `m`.`nim` AS `ketua_nim`, `m`.`nama` AS `ketua_nama`, ((`k`.`jenis_penelitian` = 'kelompok') and (`m`.`id` is null)) AS `wajib_ketua_belum_ada` FROM ((`kelompok` `k` left join `anggota_kelompok` `ak` on(((`ak`.`kelompok_id` = `k`.`id`) and (`ak`.`peran` = 'ketua') and (`ak`.`status_konfirmasi` in ('menunggu','disetujui'))))) left join `mahasiswa` `m` on((`m`.`id` = `ak`.`mahasiswa_id`)))
+CREATE SQL SECURITY DEFINER VIEW `v_ketua_kelompok`  AS SELECT `k`.`id` AS `kelompok_id`, `k`.`periode_akademik_id` AS `periode_akademik_id`, `k`.`nama_kelompok` AS `nama_kelompok`, (SELECT COUNT(*) FROM `anggota_kelompok` `ag` WHERE `ag`.`kelompok_id` = `k`.`id` AND `ag`.`status_konfirmasi` IN ('menunggu','disetujui')) AS `jumlah_anggota_aktif`, `m`.`id` AS `ketua_mahasiswa_id`, `m`.`nim` AS `ketua_nim`, `m`.`nama` AS `ketua_nama`, (((SELECT COUNT(*) FROM `anggota_kelompok` `ag2` WHERE `ag2`.`kelompok_id` = `k`.`id` AND `ag2`.`status_konfirmasi` IN ('menunggu','disetujui')) > 1) AND (`m`.`id` is null)) AS `wajib_ketua_belum_ada` FROM ((`kelompok` `k` left join `anggota_kelompok` `ak` on(((`ak`.`kelompok_id` = `k`.`id`) and (`ak`.`peran` = 'ketua') and (`ak`.`status_konfirmasi` in ('menunggu','disetujui'))))) left join `mahasiswa` `m` on((`m`.`id` = `ak`.`mahasiswa_id`)))
 SQL);
 
         $this->execute(<<<'SQL'
