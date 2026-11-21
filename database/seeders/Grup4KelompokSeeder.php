@@ -27,10 +27,10 @@ class AnggotaKelompokSeederComponent extends Seeder
 
         // Alya (mahasiswa_id 1) sengaja tidak masuk kelompok (pendaftaran individu).
         $this->insert('anggota_kelompok', [
-            ['kelompok_id' => 1, 'mahasiswa_id' => 2, 'peran' => 'ketua',   'status_konfirmasi' => 'disetujui', 'waktu_konfirmasi' => $now],
-            ['kelompok_id' => 1, 'mahasiswa_id' => 3, 'peran' => 'anggota', 'status_konfirmasi' => 'disetujui', 'waktu_konfirmasi' => $now],
-            ['kelompok_id' => 1, 'mahasiswa_id' => 4, 'peran' => 'anggota', 'status_konfirmasi' => 'disetujui', 'waktu_konfirmasi' => $now],
-            ['kelompok_id' => 1, 'mahasiswa_id' => 5, 'peran' => 'anggota', 'status_konfirmasi' => 'disetujui', 'waktu_konfirmasi' => $now],
+            ['kelompok_id' => 1,'periode_akademik_id' => 1, 'mahasiswa_id' => 2, 'peran' => 'ketua',   'status_konfirmasi' => 'disetujui', 'waktu_konfirmasi' => $now],
+            ['kelompok_id' => 1,'periode_akademik_id' => 1, 'mahasiswa_id' => 3, 'peran' => 'anggota', 'status_konfirmasi' => 'disetujui', 'waktu_konfirmasi' => $now],
+            ['kelompok_id' => 1,'periode_akademik_id' => 1, 'mahasiswa_id' => 4, 'peran' => 'anggota', 'status_konfirmasi' => 'disetujui', 'waktu_konfirmasi' => $now],
+            ['kelompok_id' => 1,'periode_akademik_id' => 1, 'mahasiswa_id' => 5, 'peran' => 'anggota', 'status_konfirmasi' => 'disetujui', 'waktu_konfirmasi' => $now],
         ], false);
     }
 }

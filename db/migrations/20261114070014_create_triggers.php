@@ -15,37 +15,26 @@ final class CreateTriggers extends AbstractMigration
 
         $this->execute(<<<'SQL'
 CREATE TRIGGER `trg_anggota_kelompok_bi` BEFORE INSERT ON `anggota_kelompok` FOR EACH ROW BEGIN
-    -- Satu mahasiswa hanya boleh punya satu keanggotaan aktif (menunggu/disetujui) per periode akademik.
-    -- Periode diambil dari kelompok, karena anggota_kelompok tidak lagi menyimpan periode_akademik_id.
     IF NEW.status_konfirmasi IN ('menunggu', 'disetujui')
-       AND EXISTS (SELECT 1
-                   FROM anggota_kelompok ak
-                   JOIN kelompok k ON k.id = ak.kelompok_id
-                   WHERE ak.mahasiswa_id = NEW.mahasiswa_id
-                     AND ak.status_konfirmasi IN ('menunggu', 'disetujui')
-                     AND k.periode_akademik_id = (SELECT periode_akademik_id FROM kelompok
-                                                  WHERE id = NEW.kelompok_id)) THEN
+       AND (SELECT jenis_penelitian FROM kelompok WHERE id = NEW.kelompok_id) = 'perorangan'
+       AND EXISTS (SELECT 1 FROM anggota_kelompok
+                   WHERE kelompok_id = NEW.kelompok_id
+                     AND status_konfirmasi IN ('menunggu', 'disetujui')) THEN
         SIGNAL SQLSTATE '45000'
-          SET MESSAGE_TEXT = 'Mahasiswa sudah menjadi anggota aktif kelompok lain pada periode akademik yang sama';
+          SET MESSAGE_TEXT = 'Penelitian perorangan hanya boleh memiliki satu anggota aktif';
     END IF;
 END
 SQL);
 
         $this->execute(<<<'SQL'
 CREATE TRIGGER `trg_anggota_kelompok_bu` BEFORE UPDATE ON `anggota_kelompok` FOR EACH ROW BEGIN
-    -- Satu mahasiswa hanya boleh punya satu keanggotaan aktif (menunggu/disetujui) per periode akademik.
-    -- Periode diambil dari kelompok, karena anggota_kelompok tidak lagi menyimpan periode_akademik_id.
     IF NEW.status_konfirmasi IN ('menunggu', 'disetujui')
-       AND EXISTS (SELECT 1
-                   FROM anggota_kelompok ak
-                   JOIN kelompok k ON k.id = ak.kelompok_id
-                   WHERE ak.mahasiswa_id = NEW.mahasiswa_id
-                     AND ak.id <> OLD.id
-                     AND ak.status_konfirmasi IN ('menunggu', 'disetujui')
-                     AND k.periode_akademik_id = (SELECT periode_akademik_id FROM kelompok
-                                                  WHERE id = NEW.kelompok_id)) THEN
+       AND (SELECT jenis_penelitian FROM kelompok WHERE id = NEW.kelompok_id) = 'perorangan'
+       AND EXISTS (SELECT 1 FROM anggota_kelompok
+                   WHERE kelompok_id = NEW.kelompok_id AND id <> OLD.id
+                     AND status_konfirmasi IN ('menunggu', 'disetujui')) THEN
         SIGNAL SQLSTATE '45000'
-          SET MESSAGE_TEXT = 'Mahasiswa sudah menjadi anggota aktif kelompok lain pada periode akademik yang sama';
+          SET MESSAGE_TEXT = 'Penelitian perorangan hanya boleh memiliki satu anggota aktif';
     END IF;
 END
 SQL);
@@ -142,16 +131,22 @@ END
 SQL);
 
         $this->execute(<<<'SQL'
-CREATE TRIGGER `trg_kelompok_bu` BEFORE UPDATE ON `kelompok` FOR EACH ROW BEGIN    
-    IF NEW.status IN ('lengkap', 'aktif', 'selesai')
+CREATE TRIGGER `trg_kelompok_bu` BEFORE UPDATE ON `kelompok` FOR EACH ROW BEGIN
+    IF NEW.jenis_penelitian = 'perorangan'
        AND (SELECT COUNT(*) FROM anggota_kelompok
             WHERE kelompok_id = OLD.id
-              AND status_konfirmasi IN ('menunggu', 'disetujui')) > 1
+              AND status_konfirmasi IN ('menunggu', 'disetujui')) > 1 THEN
+        SIGNAL SQLSTATE '45000'
+          SET MESSAGE_TEXT = 'Penelitian perorangan hanya boleh memiliki satu anggota aktif';
+    END IF;
+
+    IF NEW.jenis_penelitian = 'kelompok'
+       AND NEW.status IN ('lengkap', 'aktif', 'selesai')
        AND NOT EXISTS (SELECT 1 FROM anggota_kelompok
                        WHERE kelompok_id = OLD.id AND peran = 'ketua'
                          AND status_konfirmasi = 'disetujui') THEN
         SIGNAL SQLSTATE '45000'
-          SET MESSAGE_TEXT = 'Kelompok dengan lebih dari satu anggota wajib memiliki ketua yang sudah disetujui';
+          SET MESSAGE_TEXT = 'Penelitian berkelompok wajib memiliki ketua yang sudah disetujui';
     END IF;
 END
 SQL);
@@ -196,11 +191,6 @@ SQL);
         $this->execute(<<<'SQL'
 CREATE TRIGGER `trg_pendaftaran_bu` BEFORE UPDATE ON `pendaftaran` FOR EACH ROW BEGIN
     IF NEW.status = 'diajukan' AND OLD.status <> 'diajukan' THEN
-        IF NEW.kelompok_id IS NULL THEN
-            SIGNAL SQLSTATE '45000'
-              SET MESSAGE_TEXT = 'Pendaftaran harus terkait dengan kelompok sebelum diajukan';
-        END IF;
-
         IF EXISTS (SELECT 1 FROM anggota_kelompok
                    WHERE kelompok_id = NEW.kelompok_id AND status_konfirmasi = 'menunggu') THEN
             SIGNAL SQLSTATE '45000'
@@ -213,13 +203,12 @@ CREATE TRIGGER `trg_pendaftaran_bu` BEFORE UPDATE ON `pendaftaran` FOR EACH ROW 
               SET MESSAGE_TEXT = 'Kelompok belum memiliki anggota yang menyetujui';
         END IF;
 
-        IF (SELECT COUNT(*) FROM anggota_kelompok
-            WHERE kelompok_id = NEW.kelompok_id AND status_konfirmasi = 'disetujui') > 1
+        IF (SELECT jenis_penelitian FROM kelompok WHERE id = NEW.kelompok_id) = 'kelompok'
            AND NOT EXISTS (SELECT 1 FROM anggota_kelompok
                            WHERE kelompok_id = NEW.kelompok_id AND peran = 'ketua'
                              AND status_konfirmasi = 'disetujui') THEN
             SIGNAL SQLSTATE '45000'
-              SET MESSAGE_TEXT = 'Kelompok dengan lebih dari satu anggota wajib memiliki ketua yang sudah disetujui';
+              SET MESSAGE_TEXT = 'Penelitian berkelompok wajib memiliki ketua yang sudah disetujui';
         END IF;
 
         IF EXISTS (
@@ -231,6 +220,10 @@ CREATE TRIGGER `trg_pendaftaran_bu` BEFORE UPDATE ON `pendaftaran` FOR EACH ROW 
         ) THEN
             SIGNAL SQLSTATE '45000'
               SET MESSAGE_TEXT = 'Setiap anggota harus memiliki tepat satu pembahasan di pendaftaran';
+        END IF;
+
+        IF NEW.tanggal_pengajuan IS NULL THEN
+            SET NEW.tanggal_pengajuan = NOW();
         END IF;
     END IF;
 END
@@ -608,44 +601,40 @@ SQL);
 
     private function dropTriggers(): void
     {
-        foreach ([
-            'trg_versi_kriteria_bu',
-            'trg_sidang_bu',
-            'trg_sidang_bi',
-            'trg_sidang_ai',
-            'trg_riwayat_penilaian_bu',
-            'trg_riwayat_penilaian_bd',
-            'trg_peserta_sidang_bu',
-            'trg_peserta_sidang_bi',
-            'trg_peserta_sidang_bd',
-            'trg_persetujuan_bu',
-            'trg_persetujuan_bi',
-            'trg_penilaian_bu',
-            'trg_penilaian_bi',
-            'trg_penilaian_bd',
-            'trg_penilaian_au',
-            'trg_penilaian_ai',
-            'trg_penilaian_ad',
-            'trg_penguji_sidang_bu',
-            'trg_penguji_sidang_bi',
-            'trg_penguji_sidang_bd',
-            'trg_pendaftaran_sidang_bi',
-            'trg_pendaftaran_bu',
-            'trg_pendaftaran_bi',
-            'trg_kriteria_nilai_bu',
-            'trg_kriteria_nilai_bi',
-            'trg_kriteria_nilai_bd',
-            'trg_kelompok_bu',
-            'trg_kelompok_bi',
-            'trg_jadwal_bimbingan_bu',
-            'trg_jadwal_bimbingan_bi',
-            'trg_dpk_bu',
-            'trg_dpk_bi',
-            'trg_bimbingan_bi',
-            'trg_anggota_kelompok_bu',
-            'trg_anggota_kelompok_bi',
-        ] as $triggerName) {
-            $this->execute("DROP TRIGGER IF EXISTS `{$triggerName}`");
-        }
+        $this->execute('DROP TRIGGER IF EXISTS `trg_versi_kriteria_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_sidang_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_sidang_bi`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_sidang_ai`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_riwayat_penilaian_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_riwayat_penilaian_bd`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_peserta_sidang_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_peserta_sidang_bi`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_peserta_sidang_bd`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_persetujuan_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_persetujuan_bi`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_bi`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_bd`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_au`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_ai`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_ad`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_penguji_sidang_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_penguji_sidang_bi`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_penguji_sidang_bd`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_pendaftaran_sidang_bi`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_pendaftaran_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_pendaftaran_bi`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_kriteria_nilai_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_kriteria_nilai_bi`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_kriteria_nilai_bd`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_kelompok_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_kelompok_bi`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_jadwal_bimbingan_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_jadwal_bimbingan_bi`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_dpk_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_dpk_bi`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_bimbingan_bi`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_anggota_kelompok_bu`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_anggota_kelompok_bi`');
     }
 }

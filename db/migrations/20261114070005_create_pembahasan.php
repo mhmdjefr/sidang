@@ -13,7 +13,8 @@ final class CreatePembahasan extends AbstractMigration
     {
         $this->table('topik', ['id' => false, 'primary_key' => ['id'], 'encoding' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci'])
             ->addColumn('id', 'biginteger', ['signed' => false, 'identity' => true])
-            ->addColumn('nama', 'string', ['limit' => 120, 'null' => false])            
+            ->addColumn('nama', 'string', ['limit' => 120, 'null' => false])
+            ->addColumn('deskripsi', 'text', ['null' => true])
             ->addColumn('status', 'string', ['limit' => 20, 'null' => false, 'default' => 'aktif'])
             ->addIndex(['nama'], ['name' => 'nama', 'unique' => true])
             ->create();
@@ -32,7 +33,8 @@ final class CreatePembahasan extends AbstractMigration
         $this->table('pembahasan', ['id' => false, 'primary_key' => ['id'], 'encoding' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci'])
             ->addColumn('id', 'biginteger', ['signed' => false, 'identity' => true])
             ->addColumn('mahasiswa_id', 'biginteger', ['signed' => false, 'null' => false])
-            ->addColumn('topik_id', 'biginteger', ['signed' => false, 'null' => false])            
+            ->addColumn('topik_id', 'biginteger', ['signed' => false, 'null' => false])
+            ->addColumn('judul', 'string', ['limit' => 255, 'null' => false])
             ->addColumn('sub_judul', 'string', ['limit' => 255, 'null' => true])
             ->addColumn('abstrak', 'text', ['null' => true])
             ->addColumn('studi_kasus', 'text', ['null' => true])
@@ -54,7 +56,6 @@ final class CreatePembahasan extends AbstractMigration
             ->addColumn('jenis', 'enum', ['values' => ['nasional', 'internasional'], 'null' => false, 'default' => 'nasional'])
             ->addColumn('created_at', 'datetime', ['null' => false, 'default' => 'CURRENT_TIMESTAMP'])
             ->addIndex(['pembahasan_id'], ['name' => 'idx_referensi_pembahasan'])
-            ->addIndex(['jenis'], ['name' => 'idx_referensi_jenis'])
             ->addForeignKey('pembahasan_id', 'pembahasan', 'id', ['constraint' => 'fk_referensi_pembahasan', 'delete' => 'CASCADE'])
             ->create();
     }
@@ -64,6 +65,6 @@ final class CreatePembahasan extends AbstractMigration
         $this->table('referensi_pembahasan')->drop()->save();
         $this->table('pembahasan')->drop()->save();
         $this->table('topik_dosen')->drop()->save();
-        $this->table('topik')->drop()->save();     
+        $this->table('topik')->drop()->save();
     }
 }
