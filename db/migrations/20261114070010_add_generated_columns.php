@@ -7,10 +7,6 @@ use Phinx\Migration\AbstractMigration;
 /**
  * TIDAK DIDUKUNG API Phinx: kolom generated (VIRTUAL) beserta unique index di atasnya.
  * Tabel: anggota_kelompok, dosen_pembimbing_kelompok, versi_kriteria
- *
- * Catatan: anggota_kelompok.mahasiswa_aktif_key dan uq_satu_kelompok_aktif_per_periode dihapus karena
- * anggota_kelompok tidak lagi menyimpan periode_akademik_id. Aturan "satu keanggotaan aktif per periode"
- * kini dijaga trigger trg_anggota_kelompok_bi/bu (migrasi 14).
  */
 final class AddGeneratedColumns extends AbstractMigration
 {
@@ -18,6 +14,7 @@ final class AddGeneratedColumns extends AbstractMigration
     {
         foreach ([
             ['anggota_kelompok', 'ketua_aktif_key', 'uq_satu_ketua_aktif'],
+            ['anggota_kelompok', 'mahasiswa_aktif_key', 'uq_satu_kelompok_aktif_per_periode'],
             ['dosen_pembimbing_kelompok', 'aktif_key', 'uq_dpk_satu_aktif'],
             ['versi_kriteria', 'aktif_key', 'uq_versi_satu_aktif'],
         ] as [$tableName, $columnName, $indexName]) {
@@ -35,7 +32,15 @@ ALTER TABLE `anggota_kelompok` ADD COLUMN `ketua_aktif_key` bigint UNSIGNED GENE
 SQL);
 
         $this->execute(<<<'SQL'
+ALTER TABLE `anggota_kelompok` ADD COLUMN `mahasiswa_aktif_key` bigint UNSIGNED GENERATED ALWAYS AS ((case when (`status_konfirmasi` in (_utf8mb4'menunggu',_utf8mb4'disetujui')) then `mahasiswa_id` end)) VIRTUAL AFTER `waktu_konfirmasi`
+SQL);
+
+        $this->execute(<<<'SQL'
 ALTER TABLE `anggota_kelompok` ADD UNIQUE KEY `uq_satu_ketua_aktif` (`ketua_aktif_key`)
+SQL);
+
+        $this->execute(<<<'SQL'
+ALTER TABLE `anggota_kelompok` ADD UNIQUE KEY `uq_satu_kelompok_aktif_per_periode` (`periode_akademik_id`,`mahasiswa_aktif_key`)
 SQL);
 
         $this->execute(<<<'SQL'
@@ -61,7 +66,9 @@ SQL);
         $this->execute('ALTER TABLE `versi_kriteria` DROP COLUMN `aktif_key`');
         $this->execute('ALTER TABLE `dosen_pembimbing_kelompok` DROP INDEX `uq_dpk_satu_aktif`');
         $this->execute('ALTER TABLE `dosen_pembimbing_kelompok` DROP COLUMN `aktif_key`');
+        $this->execute('ALTER TABLE `anggota_kelompok` DROP INDEX `uq_satu_kelompok_aktif_per_periode`');
         $this->execute('ALTER TABLE `anggota_kelompok` DROP INDEX `uq_satu_ketua_aktif`');
+        $this->execute('ALTER TABLE `anggota_kelompok` DROP COLUMN `mahasiswa_aktif_key`');
         $this->execute('ALTER TABLE `anggota_kelompok` DROP COLUMN `ketua_aktif_key`');
     }
 }

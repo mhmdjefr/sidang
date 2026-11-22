@@ -1,7 +1,8 @@
 DOKUMENTASI PENGELOMPOKAN TABEL - DATABASE pbl_sidang
 ============================================================
 Sumber: pbl_sidang.dbml (TableGroup) dan dump SQL pbl_sidang.
-Total: 38 tabel, 9 grup, 50 foreign key (6 view tidak dihitung).
+Total: 38 tabel, 9 grup, 50 foreign key.
+Bagian 4-8 mendokumentasikan 6 view, 5 function, 6 procedure, dan 35 trigger.
 
 
 1. ISI DARI 9 GRUP
@@ -43,6 +44,7 @@ GRUP 4 - KELOMPOK  (3 tabel)
 GRUP 5 - PEMBAHASAN  (3 tabel)
 ------------------------------------------------------------
   - topik                       master topik penelitian
+  - topik_dosen                 topik milik dosen
   - pembahasan                  judul, abstrak, studi kasus milik mahasiswa
   - referensi_pembahasan        daftar referensi sebuah pembahasan
 
@@ -180,6 +182,7 @@ GRUP 4 - KELOMPOK
 GRUP 5 - PEMBAHASAN
   pembahasan.(topik_id) -> topik.(id)
   referensi_pembahasan.(pembahasan_id) -> pembahasan.(id)
+  topik_dosen.(topik_id) -> topik.(id)
 
 GRUP 6 - PENDAFTARAN
   pendaftaran_pembahasan.(pendaftaran_id,kelompok_id) -> pendaftaran.(id,kelompok_id)
@@ -217,11 +220,12 @@ GRUP 9 - SIDANG & PENILAIAN
 Catatan: riwayat_penilaian sengaja tanpa FK (log append-only), jadi tidak
 muncul di daftar relasi.
 
+
 4. VIEW (6)  - migrasi 20261114070013_create_views
 ============================================================
 Semua view hanya dibaca (SELECT). Urutan pembuatan: v_nilai_peserta
 harus ada sebelum v_validasi_nilai_akhir.
- 
+
 v_fakta_penilaian
   Satu baris per nilai (penilaian_sidang), sudah digabung dengan periode,
   sidang, kelompok, mahasiswa, prodi, jurusan, dosen penguji, peran penguji,
@@ -229,7 +233,7 @@ v_fakta_penilaian
   Dibaca dari: penilaian_sidang, peserta_sidang, sidang, kelompok,
   periode_akademik, mahasiswa, program_studi, jurusan, penguji_sidang,
   dosen, kriteria_nilai.
- 
+
 v_kesiapan_sidang
   Satu baris per anggota kelompok yang sudah disetujui, per tahap
   (proposal/skripsi dari aturan_tahap). Kolom: bimbingan_selesai,
@@ -239,12 +243,12 @@ v_kesiapan_sidang
   skripsi sudah tercapai).
   Memakai: fn_bimbingan_selesai, fn_disetujui_pembimbing,
   fn_tanggal_layak_skripsi.
- 
+
 v_ketua_kelompok
   Satu baris per kelompok dengan ketua aktifnya (peran 'ketua', status
   menunggu/disetujui). Kolom wajib_ketua_belum_ada = 1 untuk kelompok
   berjenis 'kelompok' yang belum punya ketua.
- 
+
 v_kompen_skripsi
   Perhitungan kompensasi keterlambatan skripsi per anggota (hanya yang
   sudah punya tanggal layak skripsi). batas_waktu diambil dari
@@ -254,42 +258,42 @@ v_kompen_skripsi
   satuan_terlambat = ceil(hari_terlambat / satuan_hari)
   jumlah_kompen = satuan_terlambat x kompen_per_satuan
   Memakai: fn_tanggal_syarat_terpenuhi, fn_tanggal_layak_skripsi.
- 
+
 v_nilai_peserta
   Nilai hasil hitung per peserta sidang: nilai tiap kriteria dirata-ratakan
   antar penguji, lalu dibobot dengan kriteria_nilai.bobot:
   nilai_hitung = ROUND(SUM(rata_nilai x bobot) / SUM(bobot), 2).
   jumlah_penguji_min = jumlah penguji paling sedikit pada satu kriteria.
- 
+
 v_validasi_nilai_akhir
   Hanya menampilkan peserta yang peserta_sidang.nilai_akhir (tersimpan)
   BERBEDA dari nilai_hitung di v_nilai_peserta, beserta selisihnya.
   View kosong = semua nilai tersimpan konsisten.
- 
- 
+
+
 5. FUNCTION (5)  - migrasi 20261114070011_create_functions
 ============================================================
 fn_bimbingan_selesai(mahasiswa_id, tahap) -> INT
   Jumlah bimbingan mahasiswa pada tahap itu yang berstatus 'selesai'.
- 
+
 fn_disetujui_pembimbing(kelompok_id, mahasiswa_id, tahap) -> 1/0
   1 bila ada persetujuan_pembimbing berstatus 'disetujui' untuk tahap itu.
- 
+
 fn_sidang_final(sidang_id) -> 1/0
   1 bila sidang.waktu_finalisasi sudah terisi (nilai terkunci).
- 
+
 fn_tanggal_layak_skripsi(kelompok_id, mahasiswa_id atau NULL) -> DATE
   Tanggal sidang proposal paling awal yang sudah final dengan hasil 'lulus'
   atau 'lulus_revisi', ditambah jeda bulan dari aturan_tahap('skripsi').
   NULL bila belum ada yang lulus proposal. mahasiswa_id NULL = siapa pun
   di kelompok itu.
- 
+
 fn_tanggal_syarat_terpenuhi(kelompok_id, mahasiswa_id, tahap) -> DATE
   Tanggal syarat sidang terpenuhi = yang lebih akhir antara (a) tanggal
   bimbingan selesai ke-N (N = minimal_bimbingan) dan (b) tanggal
   persetujuan pembimbing. NULL bila salah satunya belum terpenuhi.
- 
- 
+
+
 6. PROCEDURE (6)  - migrasi 20261114070012_create_procedures
 ============================================================
 sp_buka_pendaftaran_skripsi()
@@ -297,40 +301,40 @@ sp_buka_pendaftaran_skripsi()
   'diajukan') untuk semua pendaftaran berstatus 'diterima' yang belum punya
   pendaftaran skripsi dan sudah layak (fn_tanggal_layak_skripsi <= hari
   ini). Mengembalikan jumlah pendaftaran yang dibuka.
- 
+
 sp_finalisasi_sidang(sidang_id, akun_id, nilai_lulus)
   Dalam satu transaksi: mengisi nilai_akhir dan hasil ('lulus' bila
   nilai_hitung >= nilai_lulus, selain itu 'tidak_lulus') untuk peserta yang
   hadir (dari v_nilai_peserta), lalu mengisi waktu_finalisasi,
   difinalisasi_oleh_akun_id, dan status 'selesai' pada sidang. Bila ada
   error (termasuk validasi trigger trg_sidang_bu), seluruhnya di-ROLLBACK.
- 
+
 sp_validasi_jadwal_bimbingan(id, dosen_id, tanggal, mulai, selesai, status)
   Error bila jam bimbingan dosen yang sama bentrok pada tanggal yang sama
   (jadwal berstatus 'dibatalkan' diabaikan).
- 
+
 sp_validasi_jadwal_sidang(id, tanggal, mulai, selesai, lokasi, status)
   Error bila lokasi sudah dipakai sidang lain pada jam yang bertumpuk, atau
   bila salah satu dosen penguji bentrok dengan sidang lain.
- 
+
 sp_validasi_penilaian(sidang_id, peserta_id, kriteria_id, nilai)
   Error bila sidang sudah final, kehadiran peserta belum 'hadir', atau nilai
   di luar batas_bawah/batas_atas kriteria.
- 
+
 sp_validasi_periode_sidang(periode_id, tanggal)
   Error bila tanggal sidang di luar tanggal_mulai/tanggal_selesai periode.
- 
- 
+
+
 7. TRIGGER (35)  - migrasi 20261114070014_create_triggers
 ============================================================
 Kode nama: bi = BEFORE INSERT, bu = BEFORE UPDATE, bd = BEFORE DELETE,
 ai = AFTER INSERT, au = AFTER UPDATE, ad = AFTER DELETE.
 Semua pelanggaran aturan memunculkan error SQLSTATE 45000 dengan pesan.
- 
+
 anggota_kelompok  (trg_anggota_kelompok_bi, _bu)
   - Kelompok berjenis 'perorangan' hanya boleh punya satu anggota aktif
     (status menunggu/disetujui).
- 
+
 bimbingan  (trg_bimbingan_bi)
   - Jadwal harus berstatus 'tersedia'.
   - Kuota jadwal tidak boleh penuh (bimbingan berstatus ditolak/dibatalkan
@@ -340,25 +344,25 @@ bimbingan  (trg_bimbingan_bi)
   - CATATAN: trigger mengunci baris jadwal (FOR UPDATE). INSERT bimbingan
     harus memakai id jadwal sebagai nilai/parameter, BUKAN INSERT..SELECT
     dari jadwal_bimbingan (MySQL error 1442).
- 
+
 dosen_pembimbing_kelompok  (trg_dpk_bi, _bu)
   - Dosen yang sudah menjadi penguji pada kelompok itu tidak boleh jadi
     pembimbingnya.
- 
+
 jadwal_bimbingan  (trg_jadwal_bimbingan_bi, _bu)
   - Memanggil sp_validasi_jadwal_bimbingan (cegah jadwal dosen bentrok).
   - Saat UPDATE: kuota tidak boleh lebih kecil dari jumlah bimbingan yang
     sudah terdaftar.
- 
+
 kelompok  (trg_kelompok_bi, _bu)
   - INSERT: status awal harus 'menunggu_anggota' (atau 'dibubarkan').
   - UPDATE: 'perorangan' maksimal satu anggota aktif; 'kelompok' dengan
     status lengkap/aktif/selesai wajib punya ketua yang sudah disetujui.
- 
+
 kriteria_nilai  (trg_kriteria_nilai_bi, _bu, _bd)
   - Bila versi_kriteria sudah dikunci: kriteria tidak bisa ditambah,
     diubah, atau dihapus.
- 
+
 pendaftaran  (trg_pendaftaran_bi, _bu)
   - INSERT: status awal harus 'draft' (atau 'menunggu_konfirmasi').
   - UPDATE ke 'diajukan': tidak boleh ada anggota berstatus 'menunggu';
@@ -366,17 +370,17 @@ pendaftaran  (trg_pendaftaran_bi, _bu)
     punya ketua disetujui; setiap anggota disetujui harus punya
     pembahasan di pendaftaran_pembahasan. tanggal_pengajuan diisi NOW()
     otomatis bila kosong.
- 
+
 pendaftaran_sidang  (trg_pendaftaran_sidang_bi)
   - Pendaftaran kelompok harus berstatus 'diterima'.
   - Jenis 'skripsi': harus sudah ada anggota yang lulus proposal dan hari
     ini harus >= fn_tanggal_layak_skripsi (jeda setelah proposal).
- 
+
 penguji_sidang  (trg_penguji_sidang_bi, _bu, _bd)
   - Sidang yang sudah final: penguji tidak bisa ditambah, diubah, dihapus.
   - Pembimbing kelompok tidak boleh jadi penguji kelompok yang sama.
   - Dosen penguji tidak boleh bentrok dengan sidang lain (saat INSERT).
- 
+
 penilaian_sidang  (trg_penilaian_bi, _bu, _bd, _ai, _au, _ad)
   - bi/bu: memanggil sp_validasi_penilaian.
   - bd: nilai tidak bisa dihapus bila sidang sudah final.
@@ -384,21 +388,21 @@ penilaian_sidang  (trg_penilaian_bi, _bu, _bd, _ai, _au, _ad)
     (aksi, nilai lama/baru, catatan lama/baru). Pelaku diambil dari variabel
     sesi @app_akun_id, jadi aplikasi harus menjalankan
     SET @app_akun_id = <id akun> sebelum menulis nilai.
- 
+
 persetujuan_pembimbing  (trg_persetujuan_bi, _bu)
   - Hanya dosen pembimbing aktif kelompok yang boleh memberi persetujuan.
   - waktu_keputusan diisi NOW() otomatis saat status 'disetujui'/'ditolak'.
- 
+
 peserta_sidang  (trg_peserta_sidang_bi, _bu, _bd)
   - Sidang final: peserta tidak bisa ditambah, diubah, dihapus.
   - INSERT: aturan_tahap untuk jenis sidang harus ada; untuk 'skripsi'
     mahasiswa harus lulus proposal dan tanggal sidang sudah lewat jeda;
     bimbingan selesai >= minimal; persetujuan pembimbing sudah ada.
   - UPDATE: peserta yang sudah dinilai tidak boleh diubah dari 'hadir'.
- 
+
 riwayat_penilaian  (trg_riwayat_penilaian_bu, _bd)
   - UPDATE dan DELETE selalu ditolak (tabel append-only).
- 
+
 sidang  (trg_sidang_bi, _bu, _ai)
   - INSERT: versi_kriteria harus 'aktif'; tidak boleh langsung final;
     memanggil sp_validasi_periode_sidang dan sp_validasi_jadwal_sidang.
@@ -411,27 +415,27 @@ sidang  (trg_sidang_bi, _bu, _ai)
     hadir; kehadiran semua peserta sudah dikonfirmasi; tiap peserta hadir
     punya 3 x jumlah kriteria nilai dan nilai_akhir + hasil terisi.
     Status otomatis menjadi 'selesai'.
- 
+
 versi_kriteria  (trg_versi_kriteria_bu)
   - Versi yang sudah dikunci: tidak boleh dibuka kuncinya, dan jenis_sidang
     atau periode tidak boleh diubah (buat versi baru).
   - Saat dikunci: total bobot kriteria harus tepat 100; dikunci_pada diisi
     NOW() otomatis.
- 
- 
+
+
 8. PETA PEMANGGILAN (siapa memakai siapa)
 ============================================================
 Procedure -> function/view
   sp_buka_pendaftaran_skripsi   -> fn_tanggal_layak_skripsi
   sp_finalisasi_sidang          -> v_nilai_peserta
   sp_validasi_penilaian         -> fn_sidang_final
- 
+
 Trigger -> procedure
   trg_jadwal_bimbingan_bi/bu    -> sp_validasi_jadwal_bimbingan
   trg_penilaian_bi/bu           -> sp_validasi_penilaian
   trg_sidang_bi/bu              -> sp_validasi_periode_sidang,
                                    sp_validasi_jadwal_sidang
- 
+
 Trigger -> function
   fn_sidang_final               <- penguji_sidang (bi/bu/bd),
                                    penilaian_sidang (bd),
@@ -439,12 +443,12 @@ Trigger -> function
   fn_tanggal_layak_skripsi      <- pendaftaran_sidang (bi), peserta_sidang (bi)
   fn_bimbingan_selesai          <- peserta_sidang (bi)
   fn_disetujui_pembimbing       <- peserta_sidang (bi)
- 
+
 View -> function
   v_kesiapan_sidang  -> fn_bimbingan_selesai, fn_disetujui_pembimbing,
                         fn_tanggal_layak_skripsi
   v_kompen_skripsi   -> fn_tanggal_syarat_terpenuhi, fn_tanggal_layak_skripsi
   v_validasi_nilai_akhir -> v_nilai_peserta
- 
+
 Urutan migrasi: 10 kolom generated, 11 function, 12 procedure, 13 view,
 14 trigger. Rollback berjalan terbalik (14 -> 10).

@@ -21,7 +21,7 @@ final class CreateProcedures extends AbstractMigration
         ] as $procedureName) {
             $this->execute("DROP PROCEDURE IF EXISTS `{$procedureName}`");
         }
-
+        
         $this->execute(<<<'SQL'
 CREATE PROCEDURE `sp_buka_pendaftaran_skripsi` ()   BEGIN
     INSERT INTO pendaftaran_sidang
@@ -29,7 +29,6 @@ CREATE PROCEDURE `sp_buka_pendaftaran_skripsi` ()   BEGIN
     SELECT p.id, p.kelompok_id, 'skripsi', 1, 'diajukan'
     FROM pendaftaran p
     WHERE p.status = 'diterima'
-      AND p.kelompok_id IS NOT NULL
       AND NOT EXISTS (SELECT 1 FROM pendaftaran_sidang x
                       WHERE x.pendaftaran_id = p.id AND x.jenis_sidang = 'skripsi')
       AND fn_tanggal_layak_skripsi(p.kelompok_id, NULL) <= CURDATE();

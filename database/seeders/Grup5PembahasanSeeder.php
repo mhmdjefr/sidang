@@ -54,6 +54,7 @@ class PembahasanSeederComponent extends Seeder
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411001'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Sistem Informasi Akademik'),
+                'judul' => '',
                 'sub_judul'    => 'Pengembangan Modul Kartu Rencana Studi Terintegrasi Berbasis Web Services',
                 'abstrak'      => 'Penelitian ini berfokus pada pengembangan arsitektur web services untuk modul Kartu Rencana Studi (KRS) guna mengatasi tingginya lonjakan trafik pendaftaran akademik secara bersamaan.',
                 'studi_kasus'  => 'Jurusan Teknik Informatika dan Komputer PNJ',
@@ -64,6 +65,7 @@ class PembahasanSeederComponent extends Seeder
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411002'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Rancang Bangun Sistem Monitoring Kualitas Udara Berbasis IoT'),
+                'judul' => '',
                 'sub_judul'    => 'Implementasi Sensor MQ-135 dan Protokol MQTT pada Ruang Terbuka Hijau Kampus',
                 'abstrak'      => 'Penelitian ini mengusulkan rancang bangun perangkat sensor nirkabel berbasis ESP32 dan protokol MQTT untuk memantau indeks standar pencemar udara (ISPU) secara real-time dan terpusat di area kampus.',
                 'studi_kasus'  => 'Lingkungan Kampus Politeknik Negeri Jakarta',
@@ -74,6 +76,7 @@ class PembahasanSeederComponent extends Seeder
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411006'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Jaringan Komputer dan Keamanan Siber'),
+                'judul' => '',
                 'sub_judul'    => 'Perbandingan Kinerja Snort dan Suricata sebagai Intrusion Detection System pada Jaringan Kampus',
                 'abstrak'      => 'Penelitian ini membandingkan kemampuan Snort dan Suricata sebagai Intrusion Detection System dalam mendeteksi serangan port scanning dan DDoS pada jaringan LAN, serta merancang dashboard notifikasi peringatan secara real-time.',
                 'studi_kasus'  => 'Jaringan LAN Gedung Jurusan Teknik Informatika dan Komputer PNJ',
@@ -84,6 +87,7 @@ class PembahasanSeederComponent extends Seeder
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411007'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Multimedia dan Pengolahan Citra Digital'),
+                'judul' => '',
                 'sub_judul'    => 'Klasifikasi Citra Daun Tanaman Obat Menggunakan Convolutional Neural Network dan MobileNetV2',
                 'abstrak'      => 'Penelitian ini membangun model klasifikasi citra daun tanaman obat menggunakan Convolutional Neural Network dengan transfer learning MobileNetV2, kemudian mengintegrasikannya ke aplikasi web agar pengguna dapat mengenali jenis tanaman melalui foto.',
                 'studi_kasus'  => 'Dataset Citra Tanaman Obat Keluarga (TOGA)',
@@ -94,6 +98,7 @@ class PembahasanSeederComponent extends Seeder
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411008'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Sistem Informasi Akademik'),
+                'judul' => '',
                 'sub_judul'    => 'Perancangan Sistem Penjadwalan Perkuliahan Otomatis Berbasis Algoritma Genetika',
                 'abstrak'      => 'Penelitian ini merancang sistem penjadwalan perkuliahan otomatis berbasis algoritma genetika yang mempertimbangkan ketersediaan dosen, kapasitas ruang, dan bentrok kelas untuk menghasilkan jadwal semester yang optimal.',
                 'studi_kasus'  => 'Penjadwalan Perkuliahan Jurusan Teknik Informatika dan Komputer PNJ',

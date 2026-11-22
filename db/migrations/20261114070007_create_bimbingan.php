@@ -11,18 +11,6 @@ final class CreateBimbingan extends AbstractMigration
 {
     public function up(): void
     {
-        $this->table('bimbingan_mahasiswa', ['id' => false, 'primary_key' => ['id'], 'encoding' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci'])
-            ->addColumn('id', 'biginteger', ['signed' => false, 'identity' => true])
-            ->addColumn('id_mahasiswa', 'biginteger', ['signed' => false, 'null' => false])
-            ->addColumn('id_dosen', 'biginteger', ['signed' => false, 'null' => false])
-            ->addColumn('created_at', 'datetime', ['null' => false, 'default' => 'CURRENT_TIMESTAMP'])
-            ->addColumn('updated_at', 'datetime', ['null' => false, 'default' => 'CURRENT_TIMESTAMP', 'update' => 'CURRENT_TIMESTAMP'])
-            ->addIndex(['id_mahasiswa', 'id_dosen'], ['name' => 'uq_bimbingan_mahasiswa_dosen', 'unique' => true])
-            ->addIndex(['id_dosen'], ['name' => 'idx_bimbingan_mahasiswa_dosen'])
-            ->addForeignKey('id_mahasiswa', 'mahasiswa', 'id', ['constraint' => 'fk_bimbingan_mhs_mahasiswa', 'delete' => 'RESTRICT'])
-            ->addForeignKey('id_dosen', 'dosen', 'id', ['constraint' => 'fk_bimbingan_mhs_dosen', 'delete' => 'RESTRICT'])
-            ->create();             
-
         $this->table('jadwal_bimbingan', ['id' => false, 'primary_key' => ['id'], 'encoding' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci'])
             ->addColumn('id', 'biginteger', ['signed' => false, 'identity' => true])
             ->addColumn('dosen_id', 'biginteger', ['signed' => false, 'null' => false])
@@ -84,7 +72,6 @@ final class CreateBimbingan extends AbstractMigration
 
     public function down(): void
     {
-        $this->table('bimbingan_mahasiswa')->drop()->save();
         $this->table('persetujuan_pembimbing')->drop()->save();
         $this->table('logbook_mahasiswa')->drop()->save();
         $this->table('bimbingan')->drop()->save();
