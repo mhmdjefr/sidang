@@ -1,5 +1,13 @@
 <?php
 
+require_once __DIR__ . '/config/env.php';
+
+$dbHost = appEnv('DB_HOST', 'localhost');
+$dbPort = appEnv('DB_PORT', '3306');
+$dbName = appEnv('DB_DATABASE', appEnv('DB_NAME', 'pbl_sidang'));
+$dbUser = appEnv('DB_USERNAME', appEnv('DB_USER', 'root'));
+$dbPass = appEnv('DB_PASSWORD', '');
+
 return
 [
     'paths' => [
@@ -11,29 +19,29 @@ return
         'default_environment' => 'development',
         'production' => [
             'adapter' => 'mysql',
-            'host' => 'localhost',
-            'name' => 'pbl_sidang',
-            'user' => 'root',
-            'pass' => '',
-            'port' => '3306',
+            'host' => $dbHost,
+            'name' => $dbName,
+            'user' => $dbUser,
+            'pass' => $dbPass,
+            'port' => $dbPort,
             'charset' => 'utf8',
         ],
         'development' => [
             'adapter' => 'mysql',
-            'host' => 'localhost',
-            'name' => 'pbl_sidang',
-            'user' => 'root',
-            'pass' => '',
-            'port' => '3306',
+            'host' => $dbHost,
+            'name' => $dbName,
+            'user' => $dbUser,
+            'pass' => $dbPass,
+            'port' => $dbPort,
             'charset' => 'utf8',
         ],
         'testing' => [
             'adapter' => 'mysql',
-            'host' => 'localhost',
-            'name' => 'pbl_sidang',
-            'user' => 'root',
-            'pass' => '',
-            'port' => '3306',
+            'host' => $dbHost,
+            'name' => $dbName,
+            'user' => $dbUser,
+            'pass' => $dbPass,
+            'port' => $dbPort,
             'charset' => 'utf8',
         ]
     ],

@@ -10,9 +10,9 @@ yarn-error.log*
 pnpm-debug.log*
 
 # ── Environment, Credentials & Local Config ──────────────
+# Local Docker/app settings
 .env
 .env.*
-!.env.example
 config/database.local.php
 config.local.php
 *.local.php
