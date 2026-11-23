@@ -10,6 +10,7 @@ class BimbinganSkripsi extends BimbinganProposal
             'title' => 'Bimbingan Skripsi',
             'label' => 'Skripsi',
             'route' => 'bimbingan-skripsi',
+            'tahap' => 'skripsi',
             'review_key' => 'bimbingan_skripsi_reviews',
             'message_key' => 'bimbingan_skripsi_message',
             'list_view' => 'views/dosen/bimbinganProposal/index.php',
