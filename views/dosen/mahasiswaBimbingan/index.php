@@ -99,10 +99,9 @@ if (is_file($formFile)) {
 .search-wrap input::placeholder { color: #adb5bd; }
 
 .sort-select {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 14px;
+    width: 230px;
+    margin-right: 40px;
+    padding: 9px 32px 9px 34px;
     border: 1.5px solid #004684;
     border-radius: 8px;
     background: #fff;
@@ -406,6 +405,10 @@ if (is_file($formFile)) {
     color: #842029;
     background: #f8d7da;
 }
+.syarat-badge.unknown {
+    color: #495057;
+    background: #e9ecef;
+}
 .syarat-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }
 
 /* Topik judul */
@@ -419,6 +422,14 @@ if (is_file($formFile)) {
     color: #2c3e50;
     line-height: 1.6;
     min-height: 60px;
+}
+@media (max-width: 767.98px) {
+    .mb-toolbar { align-items: stretch; flex-direction: column; }
+    .sort-select-wrapper { width: 100%; }
+    .sort-select { width: 100%; margin-right: 0; }
+    .mb-footer { align-items: flex-start; }
+    .pagination-wrap { flex-wrap: wrap; }
+    .info-grid { grid-template-columns: 1fr; }
 }
 </style>
 
@@ -442,7 +453,7 @@ if (is_file($formFile)) {
     <!-- Main Card -->
     <div class="mb-card">
         <!-- Toolbar -->
-        <form method="GET" action="">
+        <form method="GET" action="<?= $e(BASE_URL . '/' . $slug) ?>">
             <div class="mb-toolbar">
                 <!-- Search -->
                 <div class="search-wrap">
@@ -452,9 +463,9 @@ if (is_file($formFile)) {
                         <circle cx="11" cy="11" r="8"></circle>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
-                    <input type="text" name="q" id="searchInput"
-                           placeholder="Cari nama Kegiatan..."
-                           value="<?= htmlspecialchars($search ?? '') ?>">
+                    <input type="search" name="q" id="searchInput"
+                           placeholder="Cari nama, NIM, atau judul skripsi..."
+                           value="<?= $e($search) ?>">
                 </div>
                 <!-- Sort -->
                 <div class="sort-select-wrapper" style="position:relative;">
@@ -470,8 +481,8 @@ if (is_file($formFile)) {
                         <option value="" disabled <?= (!isset($sort) || $sort === '') ? 'selected' : '' ?>>Urutkan</option>
                         <option value="nama_asc"      <?= ($sort ?? '') === 'nama_asc'      ? 'selected' : '' ?>>Nama A - Z</option>
                         <option value="nama_desc"     <?= ($sort ?? '') === 'nama_desc'     ? 'selected' : '' ?>>Nama Z - A</option>
-                        <option value="proposal_first"<?= ($sort ?? '') === 'proposal_first'? 'selected' : '' ?>>Proposal Dulu</option>
-                        <option value="skripsi_first" <?= ($sort ?? '') === 'skripsi_first' ? 'selected' : '' ?>>Skripsi Dulu</option>
+                        <option value="proposal_first"<?= ($sort ?? '') === 'proposal_first'? 'selected' : '' ?>>Berdasarkan Proposal</option>
+                        <option value="skripsi_first" <?= ($sort ?? '') === 'skripsi_first' ? 'selected' : '' ?>>Berdasarkan Skripsi</option>
                     </select>
                 </div>
             </div>
@@ -500,34 +511,43 @@ if (is_file($formFile)) {
                     <?php foreach ($mahasiswaList as $mhs): ?>
                     <?php
                         $badgeClass = ($mhs['status_type'] === 'primary') ? 'badge-skripsi' : 'badge-proposal';
-                        $judulShort = mb_strlen($mhs['judul_skripsi']) > 30
-                            ? mb_substr($mhs['judul_skripsi'], 0, 30) . '...'
-                            : $mhs['judul_skripsi'];
-                        $anggotaJson = htmlspecialchars(json_encode($mhs['anggota']), ENT_QUOTES, 'UTF-8');
+                        $judul = trim((string) $mhs['judul_skripsi']);
+                        $judulTampil = $judul !== '' ? $judul : 'Judul belum tersedia';
+                        $judulShort = mb_strlen($judulTampil) > 30
+                            ? mb_substr($judulTampil, 0, 30) . '...'
+                            : $judulTampil;
+                        $judulDetail = trim(
+                            ($mhs['topik'] !== '' ? $mhs['topik'] . ' - ' : '') . $judulTampil
+                        );
+                        $anggotaJson = json_encode(
+                            $mhs['anggota'],
+                            JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE
+                        );
+                        $anggotaJson = $e($anggotaJson);
                     ?>
                     <tr>
                         <td>
-                            <div class="student-name"><?= htmlspecialchars($mhs['nama']) ?></div>
-                            <div class="student-nim">NIM <?= htmlspecialchars($mhs['nim']) ?></div>
+                            <div class="student-name"><?= $e($mhs['nama']) ?></div>
+                            <div class="student-nim">NIM <?= $e($mhs['nim']) ?></div>
                         </td>
-                        <td><?= htmlspecialchars($mhs['prodi_kelas']) ?></td>
-                        <td><?= htmlspecialchars($judulShort) ?></td>
-                        <td><span class="<?= $badgeClass ?>"><?= htmlspecialchars($mhs['status_label']) ?></span></td>
+                        <td><?= $e($mhs['prodi_kelas']) ?></td>
+                        <td><?= $e($judulShort) ?></td>
+                        <td><span class="<?= $e($badgeClass) ?>"><?= $e($mhs['status_label']) ?></span></td>
                         <td style="text-align:center;">
                             <button class="btn-lihat"
                                 data-bs-toggle="modal"
                                 data-bs-target="#modalDetailMahasiswa"
-                                data-nama="<?= htmlspecialchars($mhs['nama']) ?>"
-                                data-nim="<?= htmlspecialchars($mhs['nim']) ?>"
-                                data-email="<?= htmlspecialchars($mhs['email']) ?>"
-                                data-telepon="<?= htmlspecialchars($mhs['telepon']) ?>"
-                                data-prodi="<?= htmlspecialchars($mhs['prodi']) ?>"
-                                data-kelas="<?= htmlspecialchars($mhs['kelas']) ?>"
-                                data-judul="<?= htmlspecialchars($mhs['judul_skripsi']) ?>"
-                                data-tahap="<?= htmlspecialchars($mhs['tahap']) ?>"
-                                data-pertemuan="<?= htmlspecialchars($mhs['pertemuan']) ?>"
-                                data-syarat="<?= htmlspecialchars($mhs['syarat_status']) ?>"
-                                data-syarat-valid="<?= $mhs['syarat_valid'] ? '1' : '0' ?>"
+                                data-nama="<?= $e($mhs['nama']) ?>"
+                                data-nim="<?= $e($mhs['nim']) ?>"
+                                data-email="<?= $e($mhs['email'] !== '' ? $mhs['email'] : 'Belum tersedia') ?>"
+                                data-telepon="<?= $e($mhs['telepon'] !== '' ? $mhs['telepon'] : 'Belum tersedia') ?>"
+                                data-prodi="<?= $e($mhs['prodi']) ?>"
+                                data-kelas="<?= $e($mhs['kelas'] !== '' ? $mhs['kelas'] : 'Belum tersedia') ?>"
+                                data-judul="<?= $e($judulDetail) ?>"
+                                data-tahap="<?= $e($mhs['tahap']) ?>"
+                                data-pertemuan="<?= $e($mhs['pertemuan']) ?>"
+                                data-syarat="<?= $e($mhs['syarat_status']) ?>"
+                                data-syarat-state="<?= $e($mhs['syarat_state']) ?>"
                                 data-anggota="<?= $anggotaJson ?>">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
                                      viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -548,15 +568,43 @@ if (is_file($formFile)) {
         <!-- Pagination Footer -->
         <div class="mb-footer">
             <div class="mb-count">
-                Menampilkan <strong><?= $from ?? 1 ?> - <?= $to ?? count($mahasiswaList) ?></strong>
-                dari <strong><?= $totalMahasiswa ?? 24 ?> Mahasiswa</strong>
+                Menampilkan <strong><?= $from ?> - <?= $to ?></strong>
+                dari <strong><?= $totalMahasiswa ?> Mahasiswa</strong>
             </div>
             <div class="pagination-wrap">
-                <button class="page-btn disabled" disabled>Sebelumnya</button>
-                <button class="page-btn active">1</button>
-                <button class="page-btn">2</button>
-                <button class="page-btn">3</button>
-                <button class="page-btn">Selanjutnya</button>
+                <?php if ($currentPage > 1): ?>
+                    <a class="page-btn" href="<?= $pageUrl($currentPage - 1) ?>">Sebelumnya</a>
+                <?php else: ?>
+                    <span class="page-btn disabled">Sebelumnya</span>
+                <?php endif; ?>
+
+                <?php
+                $firstPage = max(1, $currentPage - 2);
+                $lastPage = min($totalPages, $currentPage + 2);
+                if ($firstPage > 1):
+                ?>
+                    <a class="page-btn" href="<?= $pageUrl(1) ?>">1</a>
+                    <?php if ($firstPage > 2): ?><span class="page-btn disabled">…</span><?php endif; ?>
+                <?php endif; ?>
+
+                <?php for ($page = $firstPage; $page <= $lastPage; $page++): ?>
+                    <?php if ($page === $currentPage): ?>
+                        <span class="page-btn active" aria-current="page"><?= $page ?></span>
+                    <?php else: ?>
+                        <a class="page-btn" href="<?= $pageUrl($page) ?>"><?= $page ?></a>
+                    <?php endif; ?>
+                <?php endfor; ?>
+
+                <?php if ($lastPage < $totalPages): ?>
+                    <?php if ($lastPage < $totalPages - 1): ?><span class="page-btn disabled">…</span><?php endif; ?>
+                    <a class="page-btn" href="<?= $pageUrl($totalPages) ?>"><?= $totalPages ?></a>
+                <?php endif; ?>
+
+                <?php if ($currentPage < $totalPages): ?>
+                    <a class="page-btn" href="<?= $pageUrl($currentPage + 1) ?>">Selanjutnya</a>
+                <?php else: ?>
+                    <span class="page-btn disabled">Selanjutnya</span>
+                <?php endif; ?>
             </div>
         </div>
     </div><!-- /mb-card -->
@@ -667,32 +715,48 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('modal_judul').textContent    = btn.dataset.judul    || '';
 
         // Syarat badge
-        var valid   = btn.dataset.syaratValid === '1';
+        var state = ['valid', 'invalid', 'unknown'].indexOf(btn.dataset.syaratState) !== -1
+            ? btn.dataset.syaratState
+            : 'unknown';
         var syaratWrap = document.getElementById('modal_syarat_wrap');
-        syaratWrap.innerHTML =
-            '<span class="syarat-badge ' + (valid ? 'valid' : 'invalid') + '">' +
-            '<span class="syarat-dot"></span>' +
-            (btn.dataset.syarat || '') +
-            '</span>';
+        var syaratBadge = document.createElement('span');
+        syaratBadge.className = 'syarat-badge ' + state;
+        var syaratDot = document.createElement('span');
+        syaratDot.className = 'syarat-dot';
+        syaratBadge.appendChild(syaratDot);
+        syaratBadge.appendChild(document.createTextNode(btn.dataset.syarat || 'Status syarat belum tersedia'));
+        syaratWrap.replaceChildren(syaratBadge);
 
         // Anggota kelompok
         var anggotaList = document.getElementById('modal_anggota_list');
-        anggotaList.innerHTML = '';
+        anggotaList.textContent = '';
         try {
             var anggota = JSON.parse(btn.dataset.anggota || '[]');
+            if (!Array.isArray(anggota)) {
+                throw new TypeError('Format data anggota tidak valid.');
+            }
             anggota.forEach(function (a) {
                 var item = document.createElement('div');
                 item.className = 'anggota-item';
-                item.innerHTML =
-                    '<div class="anggota-left">' +
-                    '<span class="anggota-num">' + a.nomor + '</span>' +
-                    '<span class="anggota-nama">' + (a.nama || '') + '</span>' +
-                    '</div>' +
-                    '<span class="anggota-nim">NIM: ' + (a.nim || '') + '</span>';
+                var left = document.createElement('div');
+                left.className = 'anggota-left';
+                var number = document.createElement('span');
+                number.className = 'anggota-num';
+                number.textContent = a.nomor;
+                var name = document.createElement('span');
+                name.className = 'anggota-nama';
+                name.textContent = a.nama || '';
+                left.append(number, name);
+
+                var nim = document.createElement('span');
+                nim.className = 'anggota-nim';
+                nim.textContent = 'NIM: ' + (a.nim || '');
+                item.append(left, nim);
                 anggotaList.appendChild(item);
             });
-        } catch (e) {
-            anggotaList.innerHTML = '<p style="color:#adb5bd;font-size:.82rem;">-</p>';
+        } catch (error) {
+            console.error('Gagal menampilkan data anggota kelompok.', error);
+            anggotaList.textContent = 'Data anggota kelompok tidak dapat ditampilkan.';
         }
     });
 });

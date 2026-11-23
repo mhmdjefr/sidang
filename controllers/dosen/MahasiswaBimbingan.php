@@ -3,114 +3,127 @@
 class MahasiswaBimbingan
 {
     private $load;
-    private $db;
+    private $model;
+
+    private const PER_PAGE = 10;
 
     public function __construct()
     {
-        $this->load = new Loader();
-
-        global $conn;
-        $this->db = $conn;
-
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
+
+        $this->load = new Loader();
+        $this->model = $this->load->model('MahasiswaBimbingan');
     }
 
     public function index()
     {
-        $search = trim($_GET['q'] ?? '');
-        $sort   = $_GET['sort'] ?? '';
-
-        // Data mahasiswa bimbingan sesuai mockup
-        $semuaMahasiswa = [
-            [
-                'id'            => 1,
-                'nama'          => 'Siti Rahmawati',
-                'nim'           => '20210140089',
-                'email'         => 'siti.rahmawati@pnj.ac.id',
-                'telepon'       => '081298765432',
-                'prodi_kelas'   => 'TI - REGULER A',
-                'prodi'         => 'Teknik Informatika (TI)',
-                'kelas'         => 'Kelas A Reguler',
-                'judul_skripsi' => 'Implementasi Arsitektur Microservices pada Sistem Layanan Kesehatan Berbasis Cloud',
-                'tahap'         => 'Bimbingan Proposal',
-                'status_label'  => 'Proposal - 3 Pertemuan',
-                'status_type'   => 'warning', // yellow badge
-                'pertemuan'     => '3 Pertemuan Terlaksana',
-                'syarat_status' => 'Memenuhi Syarat Seminar Proposal',
-                'syarat_valid'  => true,
-                'anggota'       => [
-                    ['nomor' => 1, 'nama' => 'Zaidan Alfarizi', 'nim' => '2507411015'],
-                    ['nomor' => 2, 'nama' => 'Aisyah Putri',    'nim' => '2507411022'],
-                ],
-            ],
-            [
-                'id'            => 2,
-                'nama'          => 'Rian Wardana',
-                'nim'           => '20210140077',
-                'email'         => 'rian.wardana@pnj.ac.id',
-                'telepon'       => '081234567890',
-                'prodi_kelas'   => 'TMD - REGULER A',
-                'prodi'         => 'Teknik Multimedia Digital (TMD)',
-                'kelas'         => 'Kelas A Reguler',
-                'judul_skripsi' => 'Deteksi Objek Cacat Kemasan Produk Menggunakan YOLOv8 Berbasis Web Embedded',
-                'tahap'         => 'Bimbingan Proposal',
-                'status_label'  => 'Proposal - 1 Pertemuan',
-                'status_type'   => 'warning',
-                'pertemuan'     => '1 Pertemuan Terlaksana',
-                'syarat_status' => 'Belum Memenuhi Syarat Minimal Bimbingan (Min. 3 Sesi)',
-                'syarat_valid'  => false,
-                'anggota'       => [
-                    ['nomor' => 1, 'nama' => 'Bagas Prasetyo', 'nim' => '2507411018'],
-                    ['nomor' => 2, 'nama' => 'Dina Lestari',   'nim' => '2507411024'],
-                ],
-            ],
-            [
-                'id'            => 3,
-                'nama'          => 'Dimas Pratama',
-                'nim'           => '20210140065',
-                'email'         => 'dimas.pratama@pnj.ac.id',
-                'telepon'       => '081398765431',
-                'prodi_kelas'   => 'TMJ - REGULER A',
-                'prodi'         => 'Teknik Multimedia dan Jaringan (TMJ)',
-                'kelas'         => 'Kelas A Reguler',
-                'judul_skripsi' => 'Analisis Sentimen Ulasan Pengguna Aplikasi Mobile Banking Menggunakan IndoBERT',
-                'tahap'         => 'Bimbingan Skripsi',
-                'status_label'  => 'Skripsi - 2 Pertemuan',
-                'status_type'   => 'primary', // blue badge
-                'pertemuan'     => '2 Pertemuan Terlaksana',
-                'syarat_status' => 'Memenuhi Syarat Bimbingan Draf Skripsi',
-                'syarat_valid'  => true,
-                'anggota'       => [
-                    ['nomor' => 1, 'nama' => 'Kevin Sanjaya', 'nim' => '2507411030'],
-                    ['nomor' => 2, 'nama' => 'Maya Indah',    'nim' => '2507411035'],
-                ],
-            ],
-        ];
-
-        // Filter search jika ada
-        if ($search !== '') {
-            $mahasiswaList = array_values(array_filter($semuaMahasiswa, function ($m) use ($search) {
-                return stripos($m['nama'], $search) !== false ||
-                       stripos($m['nim'], $search) !== false ||
-                       stripos($m['judul_skripsi'], $search) !== false ||
-                       stripos($m['prodi_kelas'], $search) !== false;
-            }));
-        } else {
-            $mahasiswaList = $semuaMahasiswa;
+        $dosenId = $this->requireDosenId();
+        if ($dosenId === null) {
+            return;
         }
+
+        $search = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
+        $sort = isset($_GET['sort']) && is_string($_GET['sort']) ? $_GET['sort'] : '';
+        if (!in_array($sort, ['nama_asc', 'nama_desc', 'proposal_first', 'skripsi_first'], true)) {
+            $sort = '';
+        }
+
+        $requestedPage = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
+        $currentPage = $requestedPage === false ? 1 : max(1, (int) $requestedPage);
+        $totalMahasiswa = $this->model->countStudents($dosenId, $search);
+        $totalPages = max(1, (int) ceil($totalMahasiswa / self::PER_PAGE));
+        $currentPage = min($currentPage, $totalPages);
+        $offset = ($currentPage - 1) * self::PER_PAGE;
+
+        $mahasiswaList = $this->model->getStudents(
+            $dosenId,
+            $search,
+            $sort,
+            self::PER_PAGE,
+            $offset
+        );
+
+        $groupIds = array_column($mahasiswaList, 'kelompok_id');
+        $membersByGroup = [];
+        foreach ($this->model->getGroupMembersByGroupIds($groupIds) as $member) {
+            $membersByGroup[$member['kelompok_id']][] = $member;
+        }
+
+        foreach ($mahasiswaList as &$mahasiswa) {
+            $isSkripsi = (int) $mahasiswa['has_skripsi'] === 1;
+            $stage = $isSkripsi ? 'skripsi' : 'proposal';
+            $completedMeetings = (int) $mahasiswa[$stage . '_selesai'];
+            $minimumMeetings = $mahasiswa['minimal_bimbingan'];
+
+            $mahasiswa['prodi'] = $mahasiswa['nama_prodi'] . ' (' . $mahasiswa['kode_prodi'] . ')';
+            $mahasiswa['prodi_kelas'] = $mahasiswa['kode_prodi'] . ' - '
+                . ($mahasiswa['kelas'] !== '' ? $mahasiswa['kelas'] : 'Kelas belum tersedia');
+            $mahasiswa['tahap'] = $isSkripsi ? 'Bimbingan Skripsi' : 'Bimbingan Proposal';
+            $mahasiswa['status_type'] = $isSkripsi ? 'primary' : 'warning';
+            $mahasiswa['status_label'] = ucfirst($stage) . ' - ' . $completedMeetings . ' Pertemuan';
+            $mahasiswa['pertemuan'] = $completedMeetings . ' Pertemuan Terlaksana';
+
+            if ($minimumMeetings === null) {
+                $mahasiswa['syarat_status'] = 'Aturan minimal bimbingan tahap ini belum diatur.';
+                $mahasiswa['syarat_state'] = 'unknown';
+            } else {
+                $isEligible = $completedMeetings >= (int) $minimumMeetings;
+                $mahasiswa['syarat_status'] = ($isEligible ? 'Memenuhi' : 'Belum memenuhi')
+                    . ' syarat minimal bimbingan (' . $completedMeetings . '/'
+                    . (int) $minimumMeetings . ' pertemuan).';
+                $mahasiswa['syarat_state'] = $isEligible ? 'valid' : 'invalid';
+            }
+
+            $mahasiswa['anggota'] = [];
+            foreach ($membersByGroup[$mahasiswa['kelompok_id']] ?? [] as $index => $member) {
+                $mahasiswa['anggota'][] = [
+                    'nomor' => $index + 1,
+                    'nama' => $member['nama'],
+                    'nim' => $member['nim'],
+                ];
+            }
+        }
+        unset($mahasiswa);
 
         $this->load->view('views/dosen/mahasiswaBimbingan/index.php', [
             'slug'           => 'dosen/mahasiswa-bimbingan',
             'mahasiswaList'  => $mahasiswaList,
             'search'         => $search,
             'sort'           => $sort,
-            'totalMahasiswa' => 24, // sesuai mockup '1 - 3 dari 24 Mahasiswa'
-            'currentPage'    => 1,
-            'from'           => 1,
-            'to'             => count($mahasiswaList),
+            'totalMahasiswa' => $totalMahasiswa,
+            'total'          => $totalMahasiswa,
+            'perPage'        => self::PER_PAGE,
+            'currentPage'    => $currentPage,
+            'totalPages'     => $totalPages,
+            'from'           => $totalMahasiswa > 0 ? $offset + 1 : 0,
+            'to'             => $totalMahasiswa > 0 ? min($totalMahasiswa, $offset + count($mahasiswaList)) : 0,
         ]);
+    }
+
+    private function requireDosenId()
+    {
+        $akunId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($akunId === false || $akunId === null || $akunId < 1) {
+            header('Location: ' . BASE_URL . '/auth');
+            exit();
+        }
+
+        if (strtolower((string) ($_SESSION['user_tipe'] ?? '')) !== 'dosen') {
+            http_response_code(403);
+            echo '403 - Halaman ini hanya untuk dosen';
+            return null;
+        }
+
+        $dosenId = $this->model->getDosenIdByAkunId($akunId);
+        if ($dosenId === null) {
+            http_response_code(403);
+            echo '403 - Profil dosen tidak ditemukan';
+            return null;
+        }
+
+        return $dosenId;
     }
 }
 
