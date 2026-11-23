@@ -6,13 +6,6 @@ class MahasiswaModel
 {
     private $db;
 
-    private $sorts = [
-        'nama_asc'  => 'm.nama ASC',
-        'nama_desc' => 'm.nama DESC',
-        'nim_asc'   => 'm.nim ASC',
-        'nim_desc'  => 'm.nim DESC',
-    ];
-
     public function __construct()
     {
         global $conn;
@@ -73,12 +66,11 @@ class MahasiswaModel
         return [$where, $params];
     }
 
-    public function getAll($search = '', $filter = '', $limit = 10, $offset = 0, $sort = '')
+    public function getAll($search = '', $filter = '', $limit = 10, $offset = 0)
     {
         [$where, $params] = $this->searchWhere($search, $filter);
-        $order = $this->sorts[$sort] ?? 'm.nama ASC';
 
-        $stmt = $this->db->prepare($this->baseSelect() . $where . " ORDER BY $order LIMIT :limit OFFSET :offset");
+        $stmt = $this->db->prepare($this->baseSelect() . $where . " ORDER BY m.nama ASC LIMIT :limit OFFSET :offset");
         foreach ($params as $key => $value) {
             $stmt->bindValue($key, $value);
         }
@@ -278,12 +270,11 @@ class MahasiswaModel
         $stmt->execute([$mahasiswaId, $orangTuaId]);
     }
 
-    public function getAllForExport($search = '', $filter = '', $sort = '')
+    public function getAllForExport($search = '', $filter = '')
     {
         [$where, $params] = $this->searchWhere($search, $filter);
-        $order = $this->sorts[$sort] ?? 'm.nama ASC';
 
-        $stmt = $this->db->prepare($this->baseSelect() . $where . " ORDER BY $order");
+        $stmt = $this->db->prepare($this->baseSelect() . $where . " ORDER BY m.nama ASC");
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }

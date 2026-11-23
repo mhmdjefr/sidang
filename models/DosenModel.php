@@ -6,14 +6,6 @@ class DosenModel
 {
     private $db;
 
-    // pilihan urutan yang diizinkan (key = nilai dropdown "Urutkan")
-    private $sorts = [
-        'nama_asc'  => 'd.nama ASC',
-        'nama_desc' => 'd.nama DESC',
-        'nip_asc'   => 'd.nip ASC',
-        'nip_desc'  => 'd.nip DESC',
-    ];
-
     public function __construct()
     {
         global $conn;
@@ -37,25 +29,48 @@ class DosenModel
                 JOIN akun a ON a.id = d.akun_id";
     }
 
-    private function searchWhere($search)
+    private function roleExistsSql($roleName)
     {
-        if ($search === null || $search === '') {
-            return ['', []];
-        }
-
-        $like = '%' . $search . '%';
-        return [
-            " WHERE (d.nama LIKE :q1 OR a.email LIKE :q2 OR d.nip LIKE :q3)",
-            [':q1' => $like, ':q2' => $like, ':q3' => $like],
-        ];
+        return "EXISTS (SELECT 1
+                        FROM akun_role ar
+                        JOIN role r ON r.id = ar.role_id
+                        WHERE ar.akun_id = d.akun_id AND r.nama = '{$roleName}')";
     }
 
-    public function getAll($search = '', $sort = '', $limit = 10, $offset = 0)
+    private function searchWhere($search, $filter = '')
     {
-        [$where, $params] = $this->searchWhere($search);
-        $order = $this->sorts[$sort] ?? 'd.nama ASC';
+        $conditions = [];
+        $params     = [];
 
-        $stmt = $this->db->prepare($this->baseSelect() . $where . " ORDER BY $order LIMIT :limit OFFSET :offset");
+        if ($search !== null && $search !== '') {
+            $like = '%' . $search . '%';
+            $conditions[] = "(d.nama LIKE :q1 OR a.email LIKE :q2 OR d.nip LIKE :q3)";
+            $params[':q1'] = $like;
+            $params[':q2'] = $like;
+            $params[':q3'] = $like;
+        }
+
+        $filter = trim((string) $filter);
+        if ($filter === 'role:pembimbing') {
+            $conditions[] = $this->roleExistsSql('pembimbing');
+        } elseif ($filter === 'role:penguji') {
+            $conditions[] = $this->roleExistsSql('penguji');
+        } elseif ($filter === 'role:semua') {
+            $conditions[] = $this->roleExistsSql('pembimbing') . ' AND ' . $this->roleExistsSql('penguji');
+        } elseif ($filter === 'aktif' || $filter === 'nonaktif') {
+            $conditions[] = "a.status = :filter_status";
+            $params[':filter_status'] = $filter;
+        }
+
+        $where = empty($conditions) ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        return [$where, $params];
+    }
+
+    public function getAll($search = '', $filter = '', $limit = 10, $offset = 0)
+    {
+        [$where, $params] = $this->searchWhere($search, $filter);
+
+        $stmt = $this->db->prepare($this->baseSelect() . $where . " ORDER BY d.nama ASC LIMIT :limit OFFSET :offset");
         foreach ($params as $key => $value) {
             $stmt->bindValue($key, $value);
         }
@@ -66,9 +81,9 @@ class DosenModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function countAll($search = '')
+    public function countAll($search = '', $filter = '')
     {
-        [$where, $params] = $this->searchWhere($search);
+        [$where, $params] = $this->searchWhere($search, $filter);
 
         $stmt = $this->db->prepare("SELECT COUNT(*) FROM dosen d JOIN akun a ON a.id = d.akun_id" . $where);
         $stmt->execute($params);
@@ -183,12 +198,11 @@ class DosenModel
         }
     }
 
-    public function getAllForExport($search = '', $sort = '')
+    public function getAllForExport($search = '', $filter = '')
     {
-        [$where, $params] = $this->searchWhere($search);
-        $order = $this->sorts[$sort] ?? 'd.nama ASC';
+        [$where, $params] = $this->searchWhere($search, $filter);
 
-        $stmt = $this->db->prepare($this->baseSelect() . $where . " ORDER BY $order");
+        $stmt = $this->db->prepare($this->baseSelect() . $where . " ORDER BY d.nama ASC");
         $stmt->execute($params);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }

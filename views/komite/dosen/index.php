@@ -31,14 +31,25 @@ $subText = [
 // Atribut name pada input di form.php harus sama dengan kunci ini.
 $formFields = array_merge(array_keys($columns), ['nip']);
 
-// Pilihan urutan:  'kunci' => 'Label'
-// Kunci harus sama dengan $sorts di model.
-$sortOptions = [
-        'nama_asc'  => 'Nama (A-Z)',
-        'nama_desc' => 'Nama (Z-A)',
-        'nip_asc'   => 'NIP (Terkecil)',
-        'nip_desc'  => 'NIP (Terbesar)',
+// Pilihan filter berkategori (Role, Status)
+$filterGroups = [
+    'Role' => [
+        'role:pembimbing' => 'Pembimbing',
+        'role:penguji'    => 'Penguji',
+        'role:semua'      => 'Semua Role',
+    ],
+    'Status' => [
+        'aktif'    => 'Status Aktif',
+        'nonaktif' => 'Status Nonaktif',
+    ],
 ];
+
+$filterOptions = ['' => 'Semua'];
+foreach ($filterGroups as $groupItems) {
+    foreach ($groupItems as $value => $label) {
+        $filterOptions[$value] = $label;
+    }
+}
 
 $searchPlaceholder = 'Cari nama, email, atau nip dosen...';
 $itemLabel         = 'dosen';   // dipakai di teks "Menampilkan 1 - 10 dari 25 dosen"
@@ -49,7 +60,7 @@ $modalFormId = 'modalForm' . $modalName;
 // DATA DARI CONTROLLER (semua punya nilai bawaan yang aman)
 // ====================================================================
 $search      = $search ?? '';
-$sort        = $sort   ?? '';
+$filter      = $filter ?? '';
 $total       = (int) ($total       ?? count($rows));
 $perPage     = (int) ($perPage     ?? 10);
 $currentPage = (int) ($currentPage ?? 1);
@@ -61,11 +72,13 @@ $to   = $total > 0 ? $from + count($rows) - 1 : 0;
 
 // URL halaman pagination, sudah di-escape untuk dipakai di atribut href
 $pageUrl = fn($p) => htmlspecialchars(
-        BASE_URL . '/' . $slug . '?' . http_build_query(['page' => $p, 'q' => $search, 'sort' => $sort])
+        BASE_URL . '/' . $slug . '?' . http_build_query(['page' => $p, 'q' => $search, 'filter' => $filter])
 );
 
-$firstKey     = array_key_first($columns);
-$currentLabel = $sortOptions[$sort] ?? 'Urutkan';
+$firstKey           = array_key_first($columns);
+$currentFilterLabel = $filterOptions[$filter] ?? 'Filter';
+$exportUrl          = BASE_URL . '/' . $slug . '/export'
+    . (($search !== '' || $filter !== '') ? '?' . http_build_query(['q' => $search, 'filter' => $filter]) : '');
 
 require_once __DIR__ . '/' . $up . '/layout/header.php';
 
@@ -105,7 +118,7 @@ if (is_file($formFile)) {
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-3">
 
-                    <!-- ===================== SEARCH & SORT ===================== -->
+                    <!-- ===================== SEARCH & FILTER ===================== -->
                     <form action="<?= BASE_URL ?>/<?= $slug ?>" method="GET"
                           class="d-flex flex-wrap align-items-stretch gap-3 gap-lg-5 pb-3 border-bottom" role="search">
 
@@ -124,28 +137,40 @@ if (is_file($formFile)) {
                             </div>
                         </div>
 
-                        <?php if (!empty($sortOptions)): ?>
-                            <div class="dropdown sort-dropdown d-flex" style="width: 220px; max-width: 100%;">
-                                <input type="hidden" name="sort" value="<?= htmlspecialchars($sort) ?>">
+                        <?php if (!empty($filterOptions)): ?>
+                            <div class="dropdown sort-dropdown filter-dropdown d-flex" style="width: 240px; max-width: 100%;">
+                                <input type="hidden" name="filter" value="<?= htmlspecialchars($filter) ?>">
 
                                 <button type="button" class="form-select w-100 text-start d-flex align-items-center gap-2"
                                         style="border-color: var(--primary); border-radius: 8px; font-size: 14px;"
                                         data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="bi bi-sort-down text-muted"></i>
-                                    <span class="text-truncate"><?= htmlspecialchars($currentLabel) ?></span>
+                                    <i class="bi bi-funnel text-muted"></i>
+                                    <span class="text-truncate"><?= htmlspecialchars($currentFilterLabel) ?></span>
                                 </button>
 
-                                <ul class="dropdown-menu w-100">
-                                    <li><h6 class="dropdown-header">Urutkan berdasarkan</h6></li>
-                                    <?php foreach ($sortOptions as $value => $label): ?>
-                                        <li>
-                                            <button type="button"
-                                                    class="dropdown-item sort-item <?= $sort === $value ? 'is-selected' : '' ?>"
-                                                    data-value="<?= htmlspecialchars($value) ?>">
-                                                <?= htmlspecialchars($label) ?>
-                                                <i class="bi bi-check-lg"></i>
-                                            </button>
-                                        </li>
+                                <ul class="dropdown-menu w-100" style="max-height: 320px; overflow-y: auto;">
+                                    <li>
+                                        <button type="button"
+                                                class="dropdown-item filter-item <?= $filter === '' ? 'is-selected' : '' ?>"
+                                                data-value="">
+                                            <span class="text-truncate">Semua</span>
+                                            <i class="bi bi-check-lg flex-shrink-0 ms-2"></i>
+                                        </button>
+                                    </li>
+                                    <?php foreach ($filterGroups as $groupLabel => $groupItems): ?>
+                                        <?php if (empty($groupItems)) continue; ?>
+                                        <li><hr class="dropdown-divider my-1"></li>
+                                        <li><h6 class="dropdown-header"><?= htmlspecialchars($groupLabel) ?></h6></li>
+                                        <?php foreach ($groupItems as $value => $label): ?>
+                                            <li>
+                                                <button type="button"
+                                                        class="dropdown-item filter-item <?= $filter === $value ? 'is-selected' : '' ?>"
+                                                        data-value="<?= htmlspecialchars($value) ?>">
+                                                    <span class="text-truncate"><?= htmlspecialchars($label) ?></span>
+                                                    <i class="bi bi-check-lg flex-shrink-0 ms-2"></i>
+                                                </button>
+                                            </li>
+                                        <?php endforeach; ?>
                                     <?php endforeach; ?>
                                 </ul>
                             </div>
@@ -161,7 +186,7 @@ if (is_file($formFile)) {
 
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             <!-- Export Excel -->
-                            <a href="<?= BASE_URL ?>/<?= $slug ?>/export" class="btn btn-outline-success d-inline-flex align-items-center gap-2" style="font-size: 14px;" title="Export data diri dosen ke Excel">
+                            <a href="<?= htmlspecialchars($exportUrl) ?>" class="btn btn-outline-success d-inline-flex align-items-center gap-2" style="font-size: 14px;" title="Export data diri dosen ke Excel">
                                 <i class="fa-solid fa-file-excel text-success"></i> Export Excel
                             </a>
 
@@ -208,9 +233,9 @@ if (is_file($formFile)) {
                         <!-- ===================== DATA KOSONG ===================== -->
                         <div class="text-center p-5 border rounded">
                             <i class="bi bi-inbox text-muted" style="font-size: 2.5rem;"></i>
-                            <?php if ($search !== ''): ?>
-                                <p class="mt-3 mb-3 text-muted">Tidak ada dosen yang cocok dengan "<?= htmlspecialchars($search) ?>".</p>
-                                <a href="<?= BASE_URL ?>/<?= $slug ?>" class="btn btn-outline-secondary btn-sm">Hapus pencarian</a>
+                            <?php if ($search !== '' || $filter !== ''): ?>
+                                <p class="mt-3 mb-3 text-muted">Tidak ada <?= htmlspecialchars($itemLabel) ?> yang cocok dengan kriteria pencarian/filter.</p>
+                                <a href="<?= BASE_URL ?>/<?= $slug ?>" class="btn btn-outline-secondary btn-sm">Reset filter</a>
                             <?php else: ?>
                                 <p class="mt-3 mb-3 text-muted">Belum ada data dosen.</p>
                                 <button type="button" class="btn btn-sidang btn-sm"
@@ -411,17 +436,17 @@ if (is_file($formFile)) {
                 });
             }
 
-            // ---------- dropdown urutan: ganti label lalu kirim form ----------
-            document.querySelectorAll('.sort-dropdown').forEach(function (dropdown) {
-                var input = dropdown.querySelector('input[name="sort"]');
+            // ---------- dropdown filter: ganti label lalu kirim form ----------
+            document.querySelectorAll('.filter-dropdown').forEach(function (dropdown) {
+                var input = dropdown.querySelector('input[name="filter"]');
                 var label = dropdown.querySelector('button.form-select span');
 
-                dropdown.querySelectorAll('.sort-item').forEach(function (item) {
+                dropdown.querySelectorAll('.filter-item').forEach(function (item) {
                     item.addEventListener('click', function () {
                         input.value = item.dataset.value;
                         label.textContent = item.textContent.trim();
 
-                        dropdown.querySelectorAll('.sort-item').forEach(function (i) {
+                        dropdown.querySelectorAll('.filter-item').forEach(function (i) {
                             i.classList.remove('is-selected');
                         });
                         item.classList.add('is-selected');

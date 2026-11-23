@@ -31,14 +31,14 @@ class Dosen
     public function index()
     {
         $search  = trim($_GET['q'] ?? '');
-        $sort    = $_GET['sort'] ?? '';
+        $filter  = trim($_GET['filter'] ?? '');
         $perPage = 10;
 
-        $total      = $this->model->countAll($search);
+        $total      = $this->model->countAll($search, $filter);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page       = min(max(1, (int) ($_GET['page'] ?? 1)), $totalPages);
 
-        $rows = $this->model->getAll($search, $sort, $perPage, ($page - 1) * $perPage);
+        $rows = $this->model->getAll($search, $filter, $perPage, ($page - 1) * $perPage);
 
         // pesan sukses / gagal dari proses sebelumnya (dipakai sekali lalu dihapus)
         $flash = $_SESSION['flash'] ?? null;
@@ -47,7 +47,7 @@ class Dosen
         $this->load->view('views/komite/dosen/index.php', [
             'rows'        => $rows,
             'search'      => $search,
-            'sort'        => $sort,
+            'filter'      => $filter,
             'totalAktif'  => $this->model->countAktif(),
             'total'       => $total,
             'currentPage' => $page,
@@ -102,8 +102,8 @@ class Dosen
         require_once __DIR__ . '/../../core/ExcelHelper.php';
 
         $search = trim($_GET['q'] ?? '');
-        $sort   = $_GET['sort'] ?? '';
-        $data   = $this->model->getAllForExport($search, $sort);
+        $filter = trim($_GET['filter'] ?? '');
+        $data   = $this->model->getAllForExport($search, $filter);
 
         $headers = ['No', 'NIP', 'Nama Lengkap', 'Email', 'Role', 'Status Akun'];
         $rows    = [];

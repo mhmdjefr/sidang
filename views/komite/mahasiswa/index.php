@@ -61,7 +61,7 @@ foreach ($kelasList as $kelasNama) {
     $filterGroups['Kelas']['kelas:' . $kelasNama] = $kelasNama;
 }
 
-$filterOptions = ['' => 'Semua Tipe'];
+$filterOptions = ['' => 'Semua'];
 foreach ($filterGroups as $groupItems) {
     foreach ($groupItems as $value => $label) {
         $filterOptions[$value] = $label;
@@ -93,7 +93,7 @@ $pageUrl = fn($p) => htmlspecialchars(
 );
 
 $firstKey           = array_key_first($columns);
-$currentFilterLabel = $filterOptions[$filter] ?? 'Filter Tipe';
+$currentFilterLabel = $filterOptions[$filter] ?? 'Filter';
 $exportUrl          = BASE_URL . '/' . $slug . '/export'
     . (($search !== '' || $filter !== '') ? '?' . http_build_query(['q' => $search, 'filter' => $filter]) : '');
 
@@ -105,49 +105,6 @@ if (is_file($formFile)) {
     require $formFile;
 }
 ?>
-
-    <style>
-        .filter-dropdown .dropdown-menu {
-            --bs-dropdown-link-hover-bg: #f1f5f9;
-            --bs-dropdown-link-active-bg: #E8F1FA;
-            --bs-dropdown-link-active-color: #004684;
-            padding: .25rem 0;
-            border-radius: 10px;
-            border: 1px solid var(--color-border);
-            max-height: 320px;
-            overflow-y: auto;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
-        }
-        .filter-dropdown .dropdown-header {
-            padding: .75rem 1rem .4rem;
-            font-size: .7rem;
-            font-weight: 600;
-            letter-spacing: .08em;
-            text-transform: uppercase;
-            color: #64748b;
-        }
-        .filter-dropdown .dropdown-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: .5rem;
-            padding: .55rem 1rem;
-            font-size: 13.5px;
-        }
-        .filter-dropdown .dropdown-item .bi-check-lg {
-            visibility: hidden;
-            flex-shrink: 0;
-        }
-        .filter-dropdown .dropdown-item.is-selected,
-        .filter-dropdown .dropdown-item.is-selected:hover {
-            background-color: #E8F1FA;
-            color: #004684;
-            font-weight: 600;
-        }
-        .filter-dropdown .dropdown-item.is-selected .bi-check-lg {
-            visibility: visible;
-        }
-    </style>
 
     <div class="d-flex flex-column gap-4">
         <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
@@ -198,7 +155,7 @@ if (is_file($formFile)) {
                         </div>
 
                         <?php if (!empty($filterOptions)): ?>
-                            <div class="dropdown filter-dropdown d-flex" style="width: 220px; max-width: 100%;">
+                            <div class="dropdown sort-dropdown filter-dropdown d-flex" style="width: 240px; max-width: 100%;">
                                 <input type="hidden" name="filter" value="<?= htmlspecialchars($filter) ?>">
 
                                 <button type="button" class="form-select w-100 text-start d-flex align-items-center gap-2"
@@ -208,13 +165,13 @@ if (is_file($formFile)) {
                                     <span class="text-truncate"><?= htmlspecialchars($currentFilterLabel) ?></span>
                                 </button>
 
-                                <ul class="dropdown-menu w-100">
+                                <ul class="dropdown-menu w-100" style="max-height: 320px; overflow-y: auto;">
                                     <li>
                                         <button type="button"
                                                 class="dropdown-item filter-item <?= $filter === '' ? 'is-selected' : '' ?>"
                                                 data-value="">
-                                            <span class="text-truncate">Semua Tipe</span>
-                                            <i class="bi bi-check-lg"></i>
+                                            <span class="text-truncate">Semua</span>
+                                            <i class="bi bi-check-lg flex-shrink-0 ms-2"></i>
                                         </button>
                                     </li>
                                     <?php foreach ($filterGroups as $groupLabel => $groupItems): ?>
@@ -227,7 +184,7 @@ if (is_file($formFile)) {
                                                         class="dropdown-item filter-item <?= $filter === $value ? 'is-selected' : '' ?>"
                                                         data-value="<?= htmlspecialchars($value) ?>">
                                                     <span class="text-truncate"><?= htmlspecialchars($label) ?></span>
-                                                    <i class="bi bi-check-lg"></i>
+                                                    <i class="bi bi-check-lg flex-shrink-0 ms-2"></i>
                                                 </button>
                                             </li>
                                         <?php endforeach; ?>
