@@ -250,6 +250,90 @@ class MahasiswaModel
         }
     }
 
+    public function updateStatusBulk(array $ids, $status)
+    {
+        if (!in_array($status, ['aktif', 'nonaktif'], true)) {
+            throw new InvalidArgumentException('Status akun tidak valid.');
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($id) => $id > 0)));
+        if (empty($ids)) {
+            return 0;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+
+        $this->db->beginTransaction();
+        try {
+            $cek = $this->db->prepare("SELECT COUNT(*) FROM mahasiswa WHERE id IN ($placeholders)");
+            $cek->execute($ids);
+            $validCount = (int) $cek->fetchColumn();
+
+            if ($validCount === 0) {
+                $this->db->rollBack();
+                return 0;
+            }
+
+            $stmtMhs = $this->db->prepare("UPDATE mahasiswa SET status_mahasiswa = ? WHERE id IN ($placeholders)");
+            $stmtMhs->execute(array_merge([$status], $ids));
+
+            $stmtAkun = $this->db->prepare(
+                "UPDATE akun a
+                 JOIN mahasiswa m ON m.akun_id = a.id
+                 SET a.status = ?
+                 WHERE m.id IN ($placeholders)"
+            );
+            $stmtAkun->execute(array_merge([$status], $ids));
+
+            $this->db->commit();
+            return $validCount;
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function delete($id)
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare("SELECT akun_id FROM mahasiswa WHERE id = ?");
+            $stmt->execute([$id]);
+            $akunId = $stmt->fetchColumn();
+
+            if (!$akunId) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $stmtOrtu = $this->db->prepare("SELECT orang_tua_id FROM orang_tua_mahasiswa WHERE mahasiswa_id = ?");
+            $stmtOrtu->execute([$id]);
+            $ortuIds = $stmtOrtu->fetchAll(PDO::FETCH_COLUMN);
+
+            $delMhs = $this->db->prepare("DELETE FROM mahasiswa WHERE id = ?");
+            $delMhs->execute([$id]);
+
+            $delAkun = $this->db->prepare("DELETE FROM akun WHERE id = ?");
+            $delAkun->execute([$akunId]);
+
+            if (!empty($ortuIds)) {
+                $placeholders = implode(',', array_fill(0, count($ortuIds), '?'));
+                $delOrtu = $this->db->prepare(
+                    "DELETE FROM orang_tua
+                     WHERE id IN ($placeholders)
+                       AND NOT EXISTS (SELECT 1 FROM orang_tua_mahasiswa WHERE orang_tua_id = orang_tua.id)"
+                );
+                $delOrtu->execute($ortuIds);
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
     private function simpanOrangTua($mahasiswaId, $data)
     {
         $stmt = $this->db->prepare("SELECT orang_tua_id FROM orang_tua_mahasiswa WHERE mahasiswa_id = ? AND is_wali_utama = 1 LIMIT 1");

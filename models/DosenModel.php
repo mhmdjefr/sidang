@@ -198,6 +198,73 @@ class DosenModel
         }
     }
 
+    public function updateStatusBulk(array $ids, $status)
+    {
+        if (!in_array($status, ['aktif', 'nonaktif'], true)) {
+            throw new InvalidArgumentException('Status akun tidak valid.');
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($id) => $id > 0)));
+        if (empty($ids)) {
+            return 0;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+
+        $this->db->beginTransaction();
+        try {
+            $cek = $this->db->prepare("SELECT COUNT(*) FROM dosen WHERE id IN ($placeholders)");
+            $cek->execute($ids);
+            $validCount = (int) $cek->fetchColumn();
+
+            if ($validCount === 0) {
+                $this->db->rollBack();
+                return 0;
+            }
+
+            $stmtAkun = $this->db->prepare(
+                "UPDATE akun a
+                 JOIN dosen d ON d.akun_id = a.id
+                 SET a.status = ?
+                 WHERE d.id IN ($placeholders)"
+            );
+            $stmtAkun->execute(array_merge([$status], $ids));
+
+            $this->db->commit();
+            return $validCount;
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function delete($id)
+    {
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare("SELECT akun_id FROM dosen WHERE id = ?");
+            $stmt->execute([$id]);
+            $akunId = $stmt->fetchColumn();
+
+            if (!$akunId) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $delDosen = $this->db->prepare("DELETE FROM dosen WHERE id = ?");
+            $delDosen->execute([$id]);
+
+            $delAkun = $this->db->prepare("DELETE FROM akun WHERE id = ?");
+            $delAkun->execute([$akunId]);
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
     public function getAllForExport($search = '', $filter = '')
     {
         [$where, $params] = $this->searchWhere($search, $filter);

@@ -76,6 +76,11 @@ class Dosen
 
     public function update($id)
     {
+        if ($id === 'status') {
+            $this->ubahStatus();
+            return;
+        }
+
         if ($this->model->getById($id) === null) {
             http_response_code(404);
             echo '404 - Dosen not found';
@@ -95,6 +100,53 @@ class Dosen
         }
 
         $this->redirect('success', 'Data dosen berhasil diperbarui.');
+    }
+
+    public function delete($id)
+    {
+        if ($this->model->getById($id) === null) {
+            $this->redirect('warning', 'Data dosen tidak ditemukan.');
+        }
+
+        try {
+            $deleted = $this->model->delete($id);
+            if (!$deleted) {
+                $this->redirect('warning', 'Data dosen tidak ditemukan.');
+            }
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? null) === 1451) {
+                $this->redirect('danger', 'Akun dosen tidak dapat dihapus karena masih terkait dengan data bimbingan, pembimbing, atau penguji.');
+            }
+            $this->redirect('danger', 'Data dosen gagal dihapus.');
+        }
+
+        $this->redirect('success', 'Data akun dosen berhasil dihapus.');
+    }
+
+    private function ubahStatus()
+    {
+        $ids    = $_POST['ids'] ?? [];
+        $status = trim($_POST['status'] ?? '');
+
+        if (!is_array($ids) || empty($ids)) {
+            $this->redirect('warning', 'Pilih minimal satu dosen terlebih dahulu.');
+        }
+
+        if (!in_array($status, ['aktif', 'nonaktif'], true)) {
+            $this->redirect('danger', 'Status akun tidak valid.');
+        }
+
+        try {
+            $updated = $this->model->updateStatusBulk($ids, $status);
+            if ($updated === 0) {
+                $this->redirect('warning', 'Tidak ada data dosen valid yang dipilih.');
+            }
+
+            $label = $status === 'aktif' ? 'Aktif' : 'Nonaktif';
+            $this->redirect('success', "Status {$updated} akun dosen berhasil diubah menjadi {$label}.");
+        } catch (Throwable $e) {
+            $this->redirect('danger', 'Gagal mengubah status dosen.');
+        }
     }
 
     public function export()

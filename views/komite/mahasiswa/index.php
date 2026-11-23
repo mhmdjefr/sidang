@@ -233,8 +233,16 @@ if (is_file($formFile)) {
                                     Ubah Status
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                                    <li><a class="dropdown-item" href="#">Jadikan Aktif</a></li>
-                                    <li><a class="dropdown-item" href="#">Jadikan Nonaktif</a></li>
+                                    <li>
+                                        <button type="button" class="dropdown-item js-bulk-status d-flex align-items-center gap-2" data-status="aktif">
+                                            <i class="bi bi-circle-fill text-success" style="font-size: .5rem;"></i> Jadikan Aktif
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button type="button" class="dropdown-item js-bulk-status d-flex align-items-center gap-2" data-status="nonaktif">
+                                            <i class="bi bi-circle-fill text-danger" style="font-size: .5rem;"></i> Jadikan Nonaktif
+                                        </button>
+                                    </li>
                                 </ul>
                             </div>
 
@@ -320,8 +328,8 @@ if (is_file($formFile)) {
                                                         data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
                                                     Edit
                                                 </button>
-                                                <button type="button" class="btn btn-hapus btn-sm px-2"
-                                                        data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
+                                                <button type="button" class="btn btn-hapus btn-sm px-2 js-delete-btn"
+                                                        data-bs-toggle="modal" data-bs-target="#modalHapusMahasiswa">
                                                     Hapus
                                                 </button>
                                             </td>
@@ -436,6 +444,73 @@ if (is_file($formFile)) {
         </div>
     </div>
 
+    <!-- Modal Konfirmasi Ubah Status Mahasiswa -->
+    <div class="modal fade" id="modalKonfirmasiStatusMahasiswa" tabindex="-1" aria-labelledby="modalKonfirmasiStatusMahasiswaLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <form id="formUbahStatusBulk" action="<?= BASE_URL ?>/<?= $slug ?>/status/update" method="POST">
+                    <input type="hidden" name="status" id="bulkStatusInput" value="">
+                    <div id="bulkStatusIdsContainer"></div>
+
+                    <div class="modal-header px-4 py-3 border-bottom align-items-center">
+                        <div class="d-flex align-items-center gap-3">
+                            <div id="bulkStatusAccent" style="width: 8px; height: 32px; background-color: var(--primary); border-radius: 4px;"></div>
+                            <div>
+                                <h5 class="fw-bold mb-0" id="modalKonfirmasiStatusMahasiswaLabel" style="color: var(--primary);">Konfirmasi Ubah Status</h5>
+                                <small style="font-size: 0.7rem; color: var(--color-text-desc);">Manajemen Akun Mahasiswa</small>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+
+                    <div class="modal-body p-4">
+                        <p id="bulkStatusMessage" class="mb-0"></p>
+                        <ul id="bulkStatusPreviewList" class="list-group list-group-flush small mt-3 d-none border rounded-3"></ul>
+                    </div>
+
+                    <div class="modal-footer px-4 py-3 border-top bg-light">
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal" id="btnBulkStatusCancel">Batal</button>
+                        <button type="submit" class="btn btn-sidang btn-sm px-3" id="btnBulkStatusConfirm">Ya, Ubah Status</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Konfirmasi Hapus Akun Mahasiswa -->
+    <div class="modal fade" id="modalHapusMahasiswa" tabindex="-1" aria-labelledby="modalHapusMahasiswaLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <form id="formHapusMahasiswa" action="" method="POST">
+                    <div class="modal-header px-4 py-3 border-bottom align-items-center">
+                        <div class="d-flex align-items-center gap-3">
+                            <div style="width: 8px; height: 32px; background-color: var(--danger); border-radius: 4px;"></div>
+                            <div>
+                                <h5 class="fw-bold mb-0" id="modalHapusMahasiswaLabel" style="color: var(--danger);">Konfirmasi Hapus Akun</h5>
+                                <small style="font-size: 0.7rem; color: var(--color-text-desc);">Manajemen Akun Mahasiswa</small>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+
+                    <div class="modal-body p-4">
+                        <p class="mb-3">Apakah Anda yakin ingin menghapus akun mahasiswa berikut?</p>
+                        <div class="rounded-3 border bg-light px-3 py-2 d-flex justify-content-between align-items-center gap-2">
+                            <span class="fw-semibold text-truncate" id="hapusNamaMahasiswa">-</span>
+                            <small class="text-muted text-nowrap" id="hapusNimMahasiswa">NIM: -</small>
+                        </div>
+                        <p class="small text-muted mt-3 mb-0">Tindakan ini akan menghapus data mahasiswa beserta akun loginnya secara permanen.</p>
+                    </div>
+
+                    <div class="modal-footer px-4 py-3 border-top bg-light">
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-danger btn-sm px-3">Ya, Hapus Akun</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <script>
         (function () {
             var baseUrl = '<?= BASE_URL ?>';
@@ -450,6 +525,118 @@ if (is_file($formFile)) {
                     if (!e.target.classList.contains('row-check')) return;
                     var all = Array.prototype.slice.call(document.querySelectorAll('.row-check'));
                     checkAll.checked = all.length > 0 && all.every(function (c) { return c.checked; });
+                });
+            }
+
+            // ---------- Ubah Status Massal dengan Konfirmasi ----------
+            var bulkModalEl = document.getElementById('modalKonfirmasiStatusMahasiswa');
+            if (bulkModalEl) {
+                var bulkStatusInput  = document.getElementById('bulkStatusInput');
+                var bulkIdsContainer = document.getElementById('bulkStatusIdsContainer');
+                var bulkMessage      = document.getElementById('bulkStatusMessage');
+                var bulkPreviewList  = document.getElementById('bulkStatusPreviewList');
+                var bulkAccent       = document.getElementById('bulkStatusAccent');
+                var bulkTitle        = document.getElementById('modalKonfirmasiStatusMahasiswaLabel');
+                var btnBulkCancel    = document.getElementById('btnBulkStatusCancel');
+                var btnBulkConfirm   = document.getElementById('btnBulkStatusConfirm');
+
+                function showBulkModal() {
+                    if (window.bootstrap && window.bootstrap.Modal) {
+                        window.bootstrap.Modal.getOrCreateInstance(bulkModalEl).show();
+                    }
+                }
+
+                document.querySelectorAll('.js-bulk-status').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var targetStatus = btn.dataset.status;
+                        var checkedBoxes = Array.prototype.slice.call(document.querySelectorAll('.row-check:checked'));
+
+                        bulkIdsContainer.innerHTML = '';
+                        bulkPreviewList.innerHTML  = '';
+                        bulkPreviewList.classList.add('d-none');
+
+                        if (checkedBoxes.length === 0) {
+                            bulkStatusInput.value = '';
+                            bulkAccent.style.backgroundColor = 'var(--primary)';
+                            bulkTitle.style.color = 'var(--primary)';
+                            bulkTitle.textContent = 'Pilih Mahasiswa';
+                            bulkMessage.textContent = 'Pilih minimal satu mahasiswa terlebih dahulu sebelum mengubah status.';
+                            btnBulkCancel.textContent = 'Tutup';
+                            btnBulkConfirm.classList.add('d-none');
+                            showBulkModal();
+                            return;
+                        }
+
+                        var isAktif    = targetStatus === 'aktif';
+                        var statusText = isAktif ? 'Aktif' : 'Nonaktif';
+
+                        bulkStatusInput.value = targetStatus;
+                        checkedBoxes.forEach(function (cb) {
+                            var hidden = document.createElement('input');
+                            hidden.type  = 'hidden';
+                            hidden.name  = 'ids[]';
+                            hidden.value = cb.value;
+                            bulkIdsContainer.appendChild(hidden);
+                        });
+
+                        bulkAccent.style.backgroundColor = isAktif ? 'var(--primary)' : 'var(--danger)';
+                        bulkTitle.style.color = isAktif ? 'var(--primary)' : 'var(--danger)';
+                        bulkTitle.textContent = 'Konfirmasi Ubah Status';
+
+                        bulkMessage.innerHTML = 'Apakah Anda yakin ingin mengubah status <strong>'
+                            + checkedBoxes.length + ' akun mahasiswa</strong> menjadi <strong>' + statusText + '</strong>?';
+
+                        var maxPreview = 5;
+                        checkedBoxes.slice(0, maxPreview).forEach(function (cb) {
+                            var tr = cb.closest('tr');
+                            var row = tr && tr.dataset.row ? JSON.parse(tr.dataset.row) : {};
+                            var li = document.createElement('li');
+                            li.className = 'list-group-item d-flex justify-content-between align-items-center py-2';
+                            var nameSpan = document.createElement('span');
+                            nameSpan.className = 'fw-semibold text-truncate me-2';
+                            nameSpan.textContent = row.nama || ('ID #' + cb.value);
+                            var nimSpan = document.createElement('small');
+                            nimSpan.className = 'text-muted text-nowrap';
+                            nimSpan.textContent = row.nim ? ('NIM: ' + row.nim) : '';
+                            li.appendChild(nameSpan);
+                            li.appendChild(nimSpan);
+                            bulkPreviewList.appendChild(li);
+                        });
+
+                        if (checkedBoxes.length > maxPreview) {
+                            var moreLi = document.createElement('li');
+                            moreLi.className = 'list-group-item text-muted text-center py-2';
+                            moreLi.textContent = 'dan ' + (checkedBoxes.length - maxPreview) + ' mahasiswa lainnya...';
+                            bulkPreviewList.appendChild(moreLi);
+                        }
+                        bulkPreviewList.classList.remove('d-none');
+
+                        btnBulkCancel.textContent = 'Batal';
+                        btnBulkConfirm.classList.remove('d-none', 'btn-sidang', 'btn-danger');
+                        btnBulkConfirm.classList.add(isAktif ? 'btn-sidang' : 'btn-danger');
+                        btnBulkConfirm.textContent = 'Ya, Jadikan ' + statusText;
+
+                        showBulkModal();
+                    });
+                });
+            }
+
+            // ---------- Modal Konfirmasi Hapus Akun ----------
+            var deleteModalEl = document.getElementById('modalHapusMahasiswa');
+            if (deleteModalEl) {
+                var formHapus = document.getElementById('formHapusMahasiswa');
+                var namaHapus = document.getElementById('hapusNamaMahasiswa');
+                var nimHapus  = document.getElementById('hapusNimMahasiswa');
+
+                deleteModalEl.addEventListener('show.bs.modal', function (e) {
+                    var btn = e.relatedTarget;
+                    var tr  = btn ? btn.closest('tr') : null;
+                    if (!tr || !tr.dataset.row) return;
+
+                    var row = JSON.parse(tr.dataset.row);
+                    formHapus.action = baseUrl + '/<?= $slug ?>/' + encodeURIComponent(row.id) + '/delete';
+                    namaHapus.textContent = row.nama || ('ID #' + row.id);
+                    nimHapus.textContent  = 'NIM: ' + (row.nim || '-');
                 });
             }
 

@@ -75,6 +75,11 @@ class Mahasiswa
 
     public function update($id)
     {
+        if ($id === 'status') {
+            $this->ubahStatus();
+            return;
+        }
+
         if ($this->model->getById($id) === null) {
             http_response_code(404);
             echo '404 - Mahasiswa not found';
@@ -94,6 +99,53 @@ class Mahasiswa
         }
 
         $this->redirect('success', 'Data mahasiswa berhasil diperbarui.');
+    }
+
+    public function delete($id)
+    {
+        if ($this->model->getById($id) === null) {
+            $this->redirect('warning', 'Data mahasiswa tidak ditemukan.');
+        }
+
+        try {
+            $deleted = $this->model->delete($id);
+            if (!$deleted) {
+                $this->redirect('warning', 'Data mahasiswa tidak ditemukan.');
+            }
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? null) === 1451) {
+                $this->redirect('danger', 'Akun mahasiswa tidak dapat dihapus karena masih terkait dengan data kelompok, pembahasan, atau bimbingan.');
+            }
+            $this->redirect('danger', 'Data mahasiswa gagal dihapus.');
+        }
+
+        $this->redirect('success', 'Data akun mahasiswa berhasil dihapus.');
+    }
+
+    private function ubahStatus()
+    {
+        $ids    = $_POST['ids'] ?? [];
+        $status = trim($_POST['status'] ?? '');
+
+        if (!is_array($ids) || empty($ids)) {
+            $this->redirect('warning', 'Pilih minimal satu mahasiswa terlebih dahulu.');
+        }
+
+        if (!in_array($status, ['aktif', 'nonaktif'], true)) {
+            $this->redirect('danger', 'Status akun tidak valid.');
+        }
+
+        try {
+            $updated = $this->model->updateStatusBulk($ids, $status);
+            if ($updated === 0) {
+                $this->redirect('warning', 'Tidak ada data mahasiswa valid yang dipilih.');
+            }
+
+            $label = $status === 'aktif' ? 'Aktif' : 'Nonaktif';
+            $this->redirect('success', "Status {$updated} akun mahasiswa berhasil diubah menjadi {$label}.");
+        } catch (Throwable $e) {
+            $this->redirect('danger', 'Gagal mengubah status mahasiswa.');
+        }
     }
 
     public function export()
