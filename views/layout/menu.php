@@ -36,7 +36,7 @@ return [
         ]],
 
         ['label' => 'Manajemen Bimbingan', 'icon' => 'bi-book', 'children' => [
-            ['label' => 'Pembagian Bimbingan', 'url' => 'komite/pembagian-bimbingan'],
+            ['label' => 'Manajemen Pembagian Bimbingan', 'url' => 'komite/pembagian-bimbingan'],
             ['label' => 'Bimbingan Proposal',  'url' => 'komite/bimbingan-proposal'],
             ['label' => 'Bimbingan Skripsi',   'url' => 'komite/bimbingan-skripsi'],
         ]],

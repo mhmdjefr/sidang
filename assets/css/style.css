@@ -7,6 +7,7 @@
 
     /* Tema Warna Utama */
     --primary: #004684;
+    --bs-primary: #004684;
     --color-primary: var(--primary); 
     --color-secondary: #E8F1FA;
     --color-tertiary: #00A6A6;
@@ -526,6 +527,24 @@ body {
 }
 
 /* =====================================================================
+   8b. COMBOBOX ANIMASI & STYLE
+   ===================================================================== */
+.js-combobox-arrow {
+    display: inline-block;
+    transition: transform 0.2s ease-in-out;
+}
+.js-combobox-arrow.is-open {
+    transform: rotate(180deg);
+}
+
+.js-dosen-choice.active,
+.js-group-choice.active {
+    background-color: var(--color-secondary) !important;
+    color: var(--primary) !important;
+    font-weight: 600;
+}
+
+/* =====================================================================
    9. MODAL & FORM FIELDS (TETAP SESUAI ASLINYA)
    ===================================================================== */
 @media (min-width: 992px) {
@@ -547,8 +566,17 @@ body {
 .modal-scroll-body .modal-content {
     max-height: calc(100vh - var(--bs-modal-margin) * 2);
     max-height: calc(100dvh - var(--bs-modal-margin) * 2);
+    min-height: 0;
+}
+.modal-scroll-body .modal-content > form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
 }
 .modal-scroll-body .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
 }
 

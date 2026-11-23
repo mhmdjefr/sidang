@@ -91,3 +91,6 @@ error_log
 .cursor/
 .copilot/
 .system_generated/
+AGENTS.md
+.agent/
+.github/
