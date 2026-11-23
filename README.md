@@ -14,13 +14,13 @@ A minimal native PHP MVC skeleton — used for teaching Advanced Web Programming
 composer install
 ```
 
-Docker Compose creates the `pbl_sidang` database automatically. If you run MySQL separately, create the database and import your `.sql` file (the generators read the table structure from the database, so the tables must exist first):
+Create the database and import your `.sql` file (the generators read the table structure from the database, so the tables must exist first):
 
 ```sql
 CREATE DATABASE pbl_sidang;
 ```
 
-The shared `config/database.php` keeps the original defaults (`localhost`, database `pbl_sidang`, user `root`, no password), which should work for most developers. Only a machine with different local database settings needs the ignored `config/database.local.php` override; teammates using the defaults do not need to create or change anything.
+Adjust the credentials in `config/database.php` if they differ from the default (root / no password / localhost).
 
 > **Which terminal?** Run every `composer ...` command in the same environment that runs your app. With XAMPP on Windows, use a Windows terminal (PowerShell / CMD) with `C:\xampp\php` in your PATH. A WSL terminal uses a different PHP (usually without `pdo_mysql`) and cannot reach XAMPP's MySQL through `localhost`, so commands that touch the database (like `composer makeMVC` and `composer seed`) fail there. See [Troubleshooting](#troubleshooting).
 
