@@ -246,24 +246,6 @@ class ManajemenSkripsiModel
         $stmt->execute([$kelompokId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
-
-    // ================================================================
-    // ID Dosen Pilihan dari tabel pendaftaran
-    // ================================================================
-    private function getDosenIds($kelompokId)
-    {
-        if (!$kelompokId) return [];
-
-        $stmt = $this->conn->prepare("
-            SELECT DISTINCT pilihan_dosen_id
-            FROM pendaftaran
-            WHERE kelompok_id = ? AND pilihan_dosen_id IS NOT NULL
-            ORDER BY id ASC
-        ");
-        $stmt->execute([$kelompokId]);
-        return $stmt->fetchAll(PDO::FETCH_COLUMN);
-    }
-
     // ================================================================
     // DOSEN PEMBIMBING: Semua hubungan pembimbing (individu maupun kelompok)
     // tercatat di tabel dosen_pembimbing_kelompok
@@ -288,7 +270,7 @@ class ManajemenSkripsiModel
     // - Status seluruh baris pendaftaran untuk kelompok ini -> 'diterima'
     // - Kelompok -> 'aktif'
     // - Anggota kelompok -> 'disetujui'
-    // - Dosen pembimbing dicatat di dosen_pembimbing_kelompok (individu & kelompok)
+    // - Penugasan dosen dilakukan terpisah melalui Pembagian Bimbingan
     // - Pembahasan -> 'aktif'
     // - Jika mengajukan ulang, pembahasan lama mahasiswa dibersihkan
     // ================================================================
@@ -299,9 +281,7 @@ class ManajemenSkripsiModel
         if (!in_array($row['status_pendaftaran'], ['draft', 'diajukan'])) return false;
 
         $kelompokId = $row['kelompok_id'];
-        $dosenIds   = $this->getDosenIds($kelompokId);
         $now        = date('Y-m-d H:i:s');
-        $today      = date('Y-m-d');
 
         $this->conn->beginTransaction();
         try {
@@ -328,20 +308,7 @@ class ManajemenSkripsiModel
             ");
             $stmt->execute([$now, $kelompokId]);
 
-            // 4. Semua pembimbing (individu & kelompok) dicatat di dosen_pembimbing_kelompok
-            $cek = $this->conn->prepare("SELECT id FROM dosen_pembimbing_kelompok WHERE kelompok_id = ? AND dosen_id = ?");
-            $ins = $this->conn->prepare("
-                INSERT INTO dosen_pembimbing_kelompok (kelompok_id, dosen_id, tanggal_penugasan, status)
-                VALUES (?, ?, ?, 'aktif')
-            ");
-            foreach ($dosenIds as $dosenId) {
-                $cek->execute([$kelompokId, $dosenId]);
-                if (!$cek->fetchColumn()) {
-                    $ins->execute([$kelompokId, $dosenId, $today]);
-                }
-            }
-
-            // 5. Pembahasan -> aktif
+            // 4. Pembahasan -> aktif
             $stmt = $this->conn->prepare("
                 UPDATE pembahasan SET status = 'aktif', updated_at = ?
                 WHERE id IN (
@@ -350,7 +317,7 @@ class ManajemenSkripsiModel
             ");
             $stmt->execute([$now, $kelompokId]);
 
-            // 6. Aturan: Jika mahasiswa mengajukan ulang dan diterima,
+            // 5. Aturan: Jika mahasiswa mengajukan ulang dan diterima,
             // id_mahasiswa yang sama di pembahasan lama dihapus dan yang baru ditambahkan
             // (tidak boleh ada 2 id_mahasiswa yang sama di pembahasan skripsi)
             $stmtMhs = $this->conn->prepare("SELECT mahasiswa_id FROM anggota_kelompok WHERE kelompok_id = ?");

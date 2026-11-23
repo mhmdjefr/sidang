@@ -6,14 +6,32 @@ class KelompokSeederComponent extends Seeder
     {
         $this->truncate('kelompok');
 
-        $this->insert('kelompok', [
+        $periodeId = $this->idWhere('periode_akademik', [
+            'tahun_ajaran' => '2026/2027',
+            'semester'     => 'ganjil',
+        ]);
+
+        $kelompok = [
             [
-                'periode_akademik_id' => 1,
+                'periode_akademik_id' => $periodeId,
                 'nama_kelompok'       => 'Kelompok Demo Pendaftaran 2026',
+                'jenis_penelitian'    => 'kelompok',
                 'tanggal_pembentukan' => '2026-11-14',
                 'status'              => 'menunggu_anggota',
             ],
-        ], false);
+        ];
+
+        foreach (['Alya', 'Fajar', 'Gita', 'Hendra'] as $nama) {
+            $kelompok[] = [
+                'periode_akademik_id' => $periodeId,
+                'nama_kelompok'       => 'Pendaftaran Individu ' . $nama,
+                'jenis_penelitian'    => 'perorangan',
+                'tanggal_pembentukan' => '2026-11-14',
+                'status'              => 'menunggu_anggota',
+            ];
+        }
+
+        $this->insert('kelompok', $kelompok, false);
     }
 }
 
@@ -25,22 +43,6 @@ class AnggotaKelompokSeederComponent extends Seeder
 
         $now = '2026-11-14 09:00:00';
 
-        // Alya (mahasiswa_id 1) sengaja tidak masuk kelompok (pendaftaran individu).
-        $this->insert('anggota_kelompok', [
-            ['kelompok_id' => 1,'periode_akademik_id' => 1, 'mahasiswa_id' => 2, 'peran' => 'ketua',   'status_konfirmasi' => 'disetujui', 'waktu_konfirmasi' => $now],
-            ['kelompok_id' => 1,'periode_akademik_id' => 1, 'mahasiswa_id' => 3, 'peran' => 'anggota', 'status_konfirmasi' => 'disetujui', 'waktu_konfirmasi' => $now],
-            ['kelompok_id' => 1,'periode_akademik_id' => 1, 'mahasiswa_id' => 4, 'peran' => 'anggota', 'status_konfirmasi' => 'disetujui', 'waktu_konfirmasi' => $now],
-            ['kelompok_id' => 1,'periode_akademik_id' => 1, 'mahasiswa_id' => 5, 'peran' => 'anggota', 'status_konfirmasi' => 'disetujui', 'waktu_konfirmasi' => $now],
-        ], false);
-    }
-}
-
-class DosenPembimbingKelompokSeederComponent extends Seeder
-{
-    public function run()
-    {
-        $this->truncate('dosen_pembimbing_kelompok');
-
         $periodeId = $this->idWhere('periode_akademik', [
             'tahun_ajaran' => '2026/2027',
             'semester'     => 'ganjil',
@@ -49,17 +51,84 @@ class DosenPembimbingKelompokSeederComponent extends Seeder
             'periode_akademik_id' => $periodeId,
             'nama_kelompok'       => 'Kelompok Demo Pendaftaran 2026',
         ]);
+        $rows = [];
+        foreach ([
+            ['nim' => '2507411002', 'kelompok_id' => $kelompokId, 'peran' => 'ketua'],
+            ['nim' => '2507411003', 'kelompok_id' => $kelompokId, 'peran' => 'anggota'],
+            ['nim' => '2507411004', 'kelompok_id' => $kelompokId, 'peran' => 'anggota'],
+            ['nim' => '2507411005', 'kelompok_id' => $kelompokId, 'peran' => 'anggota'],
+        ] as $member) {
+            $rows[] = [
+                'kelompok_id'        => $member['kelompok_id'],
+                'periode_akademik_id' => $periodeId,
+                'mahasiswa_id'       => $this->idOf('mahasiswa', 'nim', $member['nim']),
+                'peran'               => $member['peran'],
+                'status_konfirmasi'   => 'disetujui',
+                'waktu_konfirmasi'    => $now,
+            ];
+        }
 
-        $this->insert('dosen_pembimbing_kelompok', [
-            [
-                'kelompok_id'       => $kelompokId,
-                'dosen_id'          => $this->idOf('dosen', 'nip', '20390144503122011'),
-                'tanggal_penugasan' => '2026-11-01',
-                'status'            => 'aktif',
-            ],
-        ], false);
+        foreach ([
+            '2507411001' => 'Alya',
+            '2507411006' => 'Fajar',
+            '2507411007' => 'Gita',
+            '2507411008' => 'Hendra',
+        ] as $nim => $nama) {
+            $rows[] = [
+                'kelompok_id' => $this->idWhere('kelompok', [
+                    'periode_akademik_id' => $periodeId,
+                    'nama_kelompok'       => 'Pendaftaran Individu ' . $nama,
+                ]),
+                'periode_akademik_id' => $periodeId,
+                'mahasiswa_id'        => $this->idOf('mahasiswa', 'nim', $nim),
+                'peran'               => 'individu',
+                'status_konfirmasi'   => 'disetujui',
+                'waktu_konfirmasi'    => $now,
+            ];
+        }
+
+        $this->insert('anggota_kelompok', $rows, false);
     }
 }
+
+// class DosenPembimbingKelompokSeederComponent extends Seeder
+// {
+//     public function run()
+//     {
+//         $this->truncate('dosen_pembimbing_kelompok');
+
+//         $periodeId = $this->idWhere('periode_akademik', [
+//             'tahun_ajaran' => '2026/2027',
+//             'semester'     => 'ganjil',
+//         ]);
+
+//         $andi  = $this->idOf('dosen', 'nip', '20390144503122011'); // pilihan dosen Bima & Alya
+//         $budi  = $this->idOf('dosen', 'nip', '20390144503122022'); // topik Jaringan (Fajar)
+
+//         $penugasan = [
+//             // 1 kelompok
+//             ['Kelompok Demo Pendaftaran 2026', $andi],
+//             // 2 individu
+//             ['Pendaftaran Individu Alya',      $andi],
+//             ['Pendaftaran Individu Fajar',     $budi],
+//         ];
+
+//         $rows = [];
+//         foreach ($penugasan as [$namaKelompok, $dosenId]) {
+//             $rows[] = [
+//                 'kelompok_id'       => $this->idWhere('kelompok', [
+//                     'periode_akademik_id' => $periodeId,
+//                     'nama_kelompok'       => $namaKelompok,
+//                 ]),
+//                 'dosen_id'          => $dosenId,
+//                 'tanggal_penugasan' => '2026-11-14',
+//                 'status'            => 'aktif',
+//             ];
+//         }
+
+//         $this->insert('dosen_pembimbing_kelompok', $rows, false);
+//     }
+// }
 
 class Grup4KelompokSeeder extends Seeder
 {
@@ -67,6 +136,6 @@ class Grup4KelompokSeeder extends Seeder
     {
         (new KelompokSeederComponent())->run();
         (new AnggotaKelompokSeederComponent())->run();
-        (new DosenPembimbingKelompokSeederComponent())->run();
+        
     }
 }

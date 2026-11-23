@@ -72,6 +72,34 @@ class PembahasanSeederComponent extends Seeder
                 'status'       => 'draft',
             ],
 
+            [
+                'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411003'),
+                'topik_id'     => $this->idOf('topik', 'nama', 'Rancang Bangun Sistem Monitoring Kualitas Udara Berbasis IoT'),
+                'judul'        => '',
+                'sub_judul'    => 'Implementasi Sensor MQ-135 dan Protokol MQTT pada Ruang Terbuka Hijau Kampus',
+                'abstrak'      => 'Penelitian ini mengusulkan rancang bangun perangkat sensor nirkabel berbasis ESP32 dan protokol MQTT untuk memantau indeks standar pencemar udara (ISPU) secara real-time dan terpusat di area kampus.',
+                'studi_kasus'  => 'Lingkungan Kampus Politeknik Negeri Jakarta',
+                'status'       => 'draft',
+            ],
+            [
+                'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411004'),
+                'topik_id'     => $this->idOf('topik', 'nama', 'Rancang Bangun Sistem Monitoring Kualitas Udara Berbasis IoT'),
+                'judul'        => '',
+                'sub_judul'    => 'Implementasi Sensor MQ-135 dan Protokol MQTT pada Ruang Terbuka Hijau Kampus',
+                'abstrak'      => 'Penelitian ini mengusulkan rancang bangun perangkat sensor nirkabel berbasis ESP32 dan protokol MQTT untuk memantau indeks standar pencemar udara (ISPU) secara real-time dan terpusat di area kampus.',
+                'studi_kasus'  => 'Lingkungan Kampus Politeknik Negeri Jakarta',
+                'status'       => 'draft',
+            ],
+            [
+                'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411005'),
+                'topik_id'     => $this->idOf('topik', 'nama', 'Rancang Bangun Sistem Monitoring Kualitas Udara Berbasis IoT'),
+                'judul'        => '',
+                'sub_judul'    => 'Implementasi Sensor MQ-135 dan Protokol MQTT pada Ruang Terbuka Hijau Kampus',
+                'abstrak'      => 'Penelitian ini mengusulkan rancang bangun perangkat sensor nirkabel berbasis ESP32 dan protokol MQTT untuk memantau indeks standar pencemar udara (ISPU) secara real-time dan terpusat di area kampus.',
+                'studi_kasus'  => 'Lingkungan Kampus Politeknik Negeri Jakarta',
+                'status'       => 'draft',
+            ],
+
             // Fajar (individu): TOPIK DOSEN (Jaringan Komputer dan Keamanan Siber)
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411006'),
@@ -241,6 +269,10 @@ class ReferensiPembahasanSeederComponent extends Seeder
             ],
         ];
 
+        // Anggota kelompok Bima memakai daftar referensi yang sama dengan ketua
+        foreach (['2507411003', '2507411004', '2507411005'] as $nimAnggota) {
+            $referensi[$nimAnggota] = $referensi['2507411002'];
+        }
         $rows = [];
 
         foreach ($referensi as $nim => $daftar) {
