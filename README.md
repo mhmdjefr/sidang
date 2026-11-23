@@ -20,7 +20,7 @@ Docker Compose creates the `pbl_sidang` database automatically. If you run MySQL
 CREATE DATABASE pbl_sidang;
 ```
 
-The shared `config/database.php` keeps the original defaults (`localhost`, database `pbl_sidang`, user `root`, no password). For machine-specific settings, create an ignored `config/database.local.php` that returns an array with `host`, `port`, `name`, `user`, and `pass` keys. This keeps local database settings out of shared changes.
+The shared `config/database.php` keeps the original defaults (`localhost`, database `pbl_sidang`, user `root`, no password), which should work for most developers. Only a machine with different local database settings needs the ignored `config/database.local.php` override; teammates using the defaults do not need to create or change anything.
 
 > **Which terminal?** Run every `composer ...` command in the same environment that runs your app. With XAMPP on Windows, use a Windows terminal (PowerShell / CMD) with `C:\xampp\php` in your PATH. A WSL terminal uses a different PHP (usually without `pdo_mysql`) and cannot reach XAMPP's MySQL through `localhost`, so commands that touch the database (like `composer makeMVC` and `composer seed`) fail there. See [Troubleshooting](#troubleshooting).
 
