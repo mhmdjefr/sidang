@@ -114,14 +114,18 @@ class DosenModel
     // ambil id role; kalau belum ada di tabel role, dibuat dulu
     private function roleId($nama, $deskripsi)
     {
-        $stmt = $this->db->prepare("INSERT INTO role (nama, deskripsi)
-                                    SELECT ?, ? FROM DUAL
-                                    WHERE NOT EXISTS (SELECT 1 FROM role WHERE nama = ?)");
-        $stmt->execute([$nama, $deskripsi, $nama]);
-
         $stmt = $this->db->prepare("SELECT id FROM role WHERE nama = ?");
         $stmt->execute([$nama]);
-        return $stmt->fetchColumn();
+        $existingId = $stmt->fetchColumn();
+        if ($existingId !== false) {
+            return $existingId;
+        }
+
+        $nextId = (int) $this->db->query("SELECT COALESCE(MAX(id), 0) + 1 FROM role")->fetchColumn();
+        $stmt = $this->db->prepare("INSERT INTO role (id, nama, deskripsi) VALUES (?, ?, ?)");
+        $stmt->execute([$nextId, $nama, $deskripsi]);
+
+        return $nextId;
     }
 
     // role dasar 'dosen' selalu ada; pembimbing / penguji mengikuti centang di form
@@ -144,6 +148,8 @@ class DosenModel
 
     public function create($data)
     {
+        $status = in_array($data['status'] ?? '', ['aktif', 'nonaktif'], true) ? $data['status'] : 'aktif';
+
         $this->db->beginTransaction();
 
         try {
@@ -153,7 +159,7 @@ class DosenModel
                 $data['nip'],
                 $data['email'],
                 password_hash($data['nip'], PASSWORD_DEFAULT),
-                'aktif',
+                $status,
             ]);
             $akunId = $this->db->lastInsertId();
 
@@ -175,6 +181,8 @@ class DosenModel
 
     public function update($id, $data)
     {
+        $status = in_array($data['status'] ?? '', ['aktif', 'nonaktif'], true) ? $data['status'] : null;
+
         $this->db->beginTransaction();
 
         try {
@@ -182,8 +190,13 @@ class DosenModel
             $stmt->execute([$id]);
             $akunId = $stmt->fetchColumn();
 
-            $stmt = $this->db->prepare("UPDATE akun SET email = ? WHERE id = ?");
-            $stmt->execute([$data['email'], $akunId]);
+            if ($status !== null) {
+                $stmt = $this->db->prepare("UPDATE akun SET email = ?, status = ? WHERE id = ?");
+                $stmt->execute([$data['email'], $status, $akunId]);
+            } else {
+                $stmt = $this->db->prepare("UPDATE akun SET email = ? WHERE id = ?");
+                $stmt->execute([$data['email'], $akunId]);
+            }
 
             $stmt = $this->db->prepare("UPDATE dosen SET nip = ?, nama = ? WHERE id = ?");
             $stmt->execute([$data['nip'], $data['nama'], $id]);
@@ -376,18 +389,20 @@ class DosenModel
 
                 if ($existingId) {
                     $this->update($existingId, [
-                        'nip'   => $nip,
-                        'nama'  => $nama,
-                        'email' => $email,
-                        'roles' => $roles,
+                        'nip'    => $nip,
+                        'nama'   => $nama,
+                        'email'  => $email,
+                        'status' => $status,
+                        'roles'  => $roles,
                     ]);
                     $skipped++;
                 } else {
                     $this->create([
-                        'nip'   => $nip,
-                        'nama'  => $nama,
-                        'email' => $email,
-                        'roles' => $roles,
+                        'nip'    => $nip,
+                        'nama'   => $nama,
+                        'email'  => $email,
+                        'status' => $status,
+                        'roles'  => $roles,
                     ]);
                     $success++;
                 }

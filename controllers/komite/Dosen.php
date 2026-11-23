@@ -228,11 +228,12 @@ class Dosen
     private function getFormData()
     {
         return [
-            'nama'  => trim($_POST['nama'] ?? ''),
-            'nip'   => trim($_POST['nip'] ?? ''),
-            'email' => trim($_POST['email'] ?? ''),
+            'nama'   => trim($_POST['nama'] ?? ''),
+            'nip'    => trim($_POST['nip'] ?? ''),
+            'email'  => trim($_POST['email'] ?? ''),
+            'status' => trim($_POST['status'] ?? ''),
             // hanya nilai yang dikenal yang diterima: pembimbing / penguji
-            'roles' => array_values(array_intersect((array) ($_POST['role'] ?? []), ['pembimbing', 'penguji'])),
+            'roles'  => array_values(array_intersect((array) ($_POST['role'] ?? []), ['pembimbing', 'penguji'])),
         ];
     }
 
@@ -257,6 +258,10 @@ class Dosen
             return 'Pilih minimal satu role dosen.';
         }
 
+        if (!in_array($data['status'], ['aktif', 'nonaktif'], true)) {
+            return 'Status akun tidak valid.';
+        }
+
         return null;
     }
 
@@ -264,7 +269,10 @@ class Dosen
     {
         // 1062 = duplicate entry (NIP / email sudah dipakai)
         if (($e->errorInfo[1] ?? null) === 1062) {
-            return 'NIP atau email sudah terdaftar.';
+            $msg = $e->getMessage();
+            if (stripos($msg, 'username') !== false || stripos($msg, 'nip') !== false || stripos($msg, 'email') !== false) {
+                return 'NIP atau email sudah terdaftar.';
+            }
         }
 
         return 'Data gagal disimpan. Periksa kembali isian Anda.';

@@ -163,16 +163,4 @@ $slug    = $slug ?? '';
             });
         });
     })();
-
-    document.querySelectorAll('.js-role').forEach((checkbox) => {
-    // Jalankan saat halaman dimuat (jika ada yang ter-check secara default)
-    updateBorder(checkbox);
-
-    // Jalankan saat checkbox diklik
-    checkbox.addEventListener('change', function() {
-        updateBorder(this);
-    });
-});
-
-form.reset();
 </script>
