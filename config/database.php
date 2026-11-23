@@ -1,12 +1,22 @@
 <?php
 
-require_once __DIR__ . '/env.php';
+$localConfigPath = __DIR__ . '/database.local.php';
+$localConfig = is_file($localConfigPath) ? require $localConfigPath : [];
+if (!is_array($localConfig)) {
+    throw new UnexpectedValueException("Local database config must return an array: {$localConfigPath}");
+}
 
-$host    = appEnv('DB_HOST', 'localhost');
-$port    = appEnv('DB_PORT', '3306');
-$db_name = appEnv('DB_DATABASE', appEnv('DB_NAME', 'pbl_sidang'));
-$user    = appEnv('DB_USERNAME', appEnv('DB_USER', 'root'));
-$pass    = appEnv('DB_PASSWORD', '');
+$host    = $localConfig['host'] ?? 'localhost';
+$port    = $localConfig['port'] ?? null;
+$db_name = $localConfig['name'] ?? 'pbl_sidang';
+$user    = $localConfig['user'] ?? 'root';
+$pass    = $localConfig['pass'] ?? '';
 
-$conn = new PDO("mysql:host={$host};port={$port};dbname={$db_name};charset=utf8mb4", $user, $pass);
+$dsn = "mysql:host={$host};";
+if ($port !== null && $port !== '') {
+    $dsn .= "port={$port};";
+}
+$dsn .= "dbname={$db_name};charset=utf8mb4";
+
+$conn = new PDO($dsn, $user, $pass);
 $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);

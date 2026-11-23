@@ -1,12 +1,16 @@
 <?php
 
-require_once __DIR__ . '/config/env.php';
+$localConfigPath = __DIR__ . '/config/database.local.php';
+$localConfig = is_file($localConfigPath) ? require $localConfigPath : [];
+if (!is_array($localConfig)) {
+    throw new UnexpectedValueException("Local database config must return an array: {$localConfigPath}");
+}
 
-$dbHost = appEnv('DB_HOST', 'localhost');
-$dbPort = appEnv('DB_PORT', '3306');
-$dbName = appEnv('DB_DATABASE', appEnv('DB_NAME', 'pbl_sidang'));
-$dbUser = appEnv('DB_USERNAME', appEnv('DB_USER', 'root'));
-$dbPass = appEnv('DB_PASSWORD', '');
+$dbHost = $localConfig['host'] ?? 'localhost';
+$dbPort = $localConfig['port'] ?? '3306';
+$dbName = $localConfig['name'] ?? 'pbl_sidang';
+$dbUser = $localConfig['user'] ?? 'root';
+$dbPass = $localConfig['pass'] ?? '';
 
 return
 [
