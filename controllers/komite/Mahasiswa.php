@@ -28,14 +28,14 @@ class Mahasiswa
     public function index()
     {
         $search  = trim($_GET['q'] ?? '');
-        $sort    = $_GET['sort'] ?? '';
+        $filter  = trim($_GET['filter'] ?? '');
         $perPage = 10;
 
-        $total      = $this->model->countAll($search);
+        $total      = $this->model->countAll($search, $filter);
         $totalPages = max(1, (int) ceil($total / $perPage));
         $page       = min(max(1, (int) ($_GET['page'] ?? 1)), $totalPages);
 
-        $rows = $this->model->getAll($search, $sort, $perPage, ($page - 1) * $perPage);
+        $rows = $this->model->getAll($search, $filter, $perPage, ($page - 1) * $perPage);
 
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
@@ -43,7 +43,7 @@ class Mahasiswa
         $this->load->view('views/komite/mahasiswa/index.php', [
             'rows'         => $rows,
             'search'       => $search,
-            'sort'         => $sort,
+            'filter'       => $filter,
             'total'        => $total,
             'currentPage'  => $page,
             'totalPages'   => $totalPages,
@@ -101,8 +101,8 @@ class Mahasiswa
         require_once __DIR__ . '/../../core/ExcelHelper.php';
 
         $search = trim($_GET['q'] ?? '');
-        $sort   = $_GET['sort'] ?? '';
-        $data   = $this->model->getAllForExport($search, $sort);
+        $filter = trim($_GET['filter'] ?? '');
+        $data   = $this->model->getAllForExport($search, $filter);
 
         $headers = [
             'No', 'NIM', 'Nama Lengkap', 'Email', 'No. HP',

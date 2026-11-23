@@ -38,22 +38,44 @@ class MahasiswaModel
                 LEFT JOIN orang_tua o ON o.id = otm.orang_tua_id";
     }
 
-    private function searchWhere($search)
+    private function searchWhere($search, $filter = '')
     {
-        if ($search === null || $search === '') {
-            return ['', []];
+        $conditions = [];
+        $params     = [];
+
+        if ($search !== null && $search !== '') {
+            $like = '%' . $search . '%';
+            $conditions[] = "(m.nama LIKE :q1 OR a.email LIKE :q2 OR m.nim LIKE :q3)";
+            $params[':q1'] = $like;
+            $params[':q2'] = $like;
+            $params[':q3'] = $like;
         }
 
-        $like = '%' . $search . '%';
-        return [
-            " WHERE (m.nama LIKE :q1 OR a.email LIKE :q2 OR m.nim LIKE :q3)",
-            [':q1' => $like, ':q2' => $like, ':q3' => $like],
-        ];
+        $filter = trim((string) $filter);
+        if (strpos($filter, 'prodi:') === 0) {
+            $kode = substr($filter, 6);
+            if ($kode !== '') {
+                $conditions[] = "ps.kode = :filter_prodi";
+                $params[':filter_prodi'] = $kode;
+            }
+        } elseif (strpos($filter, 'kelas:') === 0) {
+            $kelas = substr($filter, 6);
+            if ($kelas !== '') {
+                $conditions[] = "k.nama = :filter_kelas";
+                $params[':filter_kelas'] = $kelas;
+            }
+        } elseif ($filter === 'aktif' || $filter === 'nonaktif') {
+            $conditions[] = "m.status_mahasiswa = :filter_status";
+            $params[':filter_status'] = $filter;
+        }
+
+        $where = empty($conditions) ? '' : ' WHERE ' . implode(' AND ', $conditions);
+        return [$where, $params];
     }
 
-    public function getAll($search = '', $sort = '', $limit = 10, $offset = 0)
+    public function getAll($search = '', $filter = '', $limit = 10, $offset = 0, $sort = '')
     {
-        [$where, $params] = $this->searchWhere($search);
+        [$where, $params] = $this->searchWhere($search, $filter);
         $order = $this->sorts[$sort] ?? 'm.nama ASC';
 
         $stmt = $this->db->prepare($this->baseSelect() . $where . " ORDER BY $order LIMIT :limit OFFSET :offset");
@@ -67,11 +89,15 @@ class MahasiswaModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function countAll($search = '')
+    public function countAll($search = '', $filter = '')
     {
-        [$where, $params] = $this->searchWhere($search);
+        [$where, $params] = $this->searchWhere($search, $filter);
 
-        $stmt = $this->db->prepare("SELECT COUNT(*) FROM mahasiswa m JOIN akun a ON a.id = m.akun_id" . $where);
+        $stmt = $this->db->prepare("SELECT COUNT(*)
+                                    FROM mahasiswa m
+                                    JOIN akun a ON a.id = m.akun_id
+                                    JOIN program_studi ps ON ps.id = m.program_studi_id
+                                    LEFT JOIN kelas k ON k.id = m.kelas_id" . $where);
         $stmt->execute($params);
 
         return (int) $stmt->fetchColumn();
@@ -252,9 +278,9 @@ class MahasiswaModel
         $stmt->execute([$mahasiswaId, $orangTuaId]);
     }
 
-    public function getAllForExport($search = '', $sort = '')
+    public function getAllForExport($search = '', $filter = '', $sort = '')
     {
-        [$where, $params] = $this->searchWhere($search);
+        [$where, $params] = $this->searchWhere($search, $filter);
         $order = $this->sorts[$sort] ?? 'm.nama ASC';
 
         $stmt = $this->db->prepare($this->baseSelect() . $where . " ORDER BY $order");
