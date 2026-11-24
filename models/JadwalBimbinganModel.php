@@ -21,6 +21,19 @@ class JadwalBimbinganModel
         return $id === false ? null : (int) $id;
     }
 
+    public function getActiveAcademicPeriod()
+    {
+        $stmt = $this->db->query(
+            "SELECT tahun_ajaran, semester
+               FROM periode_akademik
+              WHERE status = 'aktif'
+              ORDER BY tanggal_mulai DESC, id DESC
+              LIMIT 1"
+        );
+
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
     public function getSummary($dosenId, $tanggalMulai, $tanggalSelesai)
     {
         $stmt = $this->db->prepare(

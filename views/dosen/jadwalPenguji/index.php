@@ -35,15 +35,18 @@ require_once __DIR__ . '/../../layout/header.php';
 @import url("https://fonts.googleapis.com/css2?family=Arimo:wght@400;500;600;700&display=swap");
 .main:has(.jp-page) { background:#F8FAFC; }
 .jp-page { color:#000;width:100%;margin:0;padding:10px 4px 24px;font-family:Arimo,sans-serif;font-size:14px; }
-.jp-heading { align-items:flex-start;display:flex;justify-content:space-between;gap:1rem;margin-bottom:1.5rem; }
-.jp-title { color:#004684;font-size:24px;font-weight:700;margin:0 0 .35rem; }
-.jp-subtitle { color:#64748B;font-size:12px;margin:0; }
+.jp-heading { align-items:flex-start;display:flex;justify-content:space-between;gap:1rem;margin-bottom:.75rem; }
+.jp-title { color:var(--color-text,#1E293B);font-family:'Plus Jakarta Sans','Inter',sans-serif;font-size:calc(1.3rem + .6vw);font-weight:700;line-height:1.2;margin:0 0 .35rem; }
+.jp-subtitle { color:var(--color-text-desc,#64748B);font-family:'Plus Jakarta Sans','Inter',sans-serif;font-size:14px;margin:0; }
+.jp-today { align-items:center;color:#111827;display:flex;font-size:13px;font-weight:700;gap:.55rem; }
+.jp-today-label { background:#00A6A6;border-radius:7px;color:#fff;flex:0 0 auto;padding:6px 10px;white-space:nowrap; }
 .jp-date { background:#E8F1FA;border:1px solid #E8F1FA;border-radius:8px;color:#004684;font-size:12px;font-weight:700;padding:8px 12px;white-space:nowrap; }
 .jp-card { background:#fff;border:1px solid #E8F1FA;border-radius:8px;box-shadow:0 1px 5px rgba(15,23,42,.04); }
 .jp-stats { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-bottom:1.25rem; }
 .jp-stat { padding:1rem 1.15rem; }
 .jp-stat span { color:#64748B;display:block;font-size:12px; }
-.jp-stat strong { color:#004684;display:block;font-size:24px;line-height:1.2;margin:.25rem 0; }
+.jp-stat span:first-child { color:#004684;font-weight:700;letter-spacing:.04em;text-transform:uppercase; }
+.jp-stat strong { color:#111827;display:block;font-size:24px;line-height:1.2;margin:.25rem 0; }
 .jp-layout { display:grid;gap:1.1rem;grid-template-columns:minmax(0,1.8fr) minmax(270px,.8fr); }
 .jp-calendar-card { padding:1rem 1.15rem 1.2rem; }
 .jp-calendar-head { align-items:center;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-bottom:1rem; }
@@ -61,7 +64,8 @@ require_once __DIR__ . '/../../layout/header.php';
 .jp-day.outside .jp-day-number { color:#64748B; }
 .jp-day.today .jp-day-number { background:#004684;border-radius:8px;color:#fff;font-weight:700; }
 .jp-event { background:#E8F1FA;border:1px solid #E8F1FA;border-left:3px solid #004684;border-radius:8px;color:#004684;cursor:pointer;display:block;font-size:12px;line-height:1.25;margin:.22rem 0;max-width:100%;overflow:hidden;padding:.32rem .4rem;text-align:left;text-overflow:ellipsis;white-space:nowrap;width:100%; }
-.jp-event.skripsi { background:#F8FAFC;border-color:#DC3545;color:#DC3545; }
+.jp-event.proposal { background:#E8F1FA;border-left-color:#004684;color:#004684; }
+.jp-event.skripsi { background:#F8FAFC;border-left-color:#DC3545;border-color:#DC3545;color:#DC3545; }
 .jp-event.lainnya { background:#E8F1FA;color:#004684; }
 .jp-legend { color:#64748B;display:flex;flex-wrap:wrap;font-size:12px;gap:14px;margin-top:12px; }
 .jp-legend span { align-items:center;display:inline-flex;gap:6px; }
@@ -69,8 +73,7 @@ require_once __DIR__ . '/../../layout/header.php';
 .jp-upcoming { padding:1rem; }
 .jp-overline { color:#64748B;font-size:12px;font-weight:700;margin-bottom:.25rem; }
 .jp-upcoming h2 { margin:0 0 .75rem; }
-.jp-upcoming-item { border:0;border-bottom:1px solid #E8F1FA;border-radius:0;margin-bottom:0;padding:.85rem 0; }
-.jp-upcoming-item:last-child { border-bottom:0; }
+.jp-upcoming-item { background:#fff;border:1px solid #E8F1FA;border-radius:8px;margin:.65rem 0;padding:.75rem; }
 .jp-upcoming-time,.jp-upcoming-name { color:#000;font-size:14px;font-weight:700; }
 .jp-upcoming-name { margin-top:.25rem; }
 .jp-upcoming-meta { color:#64748B;font-size:12px;margin-top:.25rem; }
@@ -78,12 +81,13 @@ require_once __DIR__ . '/../../layout/header.php';
 .jp-empty { background:#F8FAFC;border:1px solid #E8F1FA;border-radius:8px;color:#64748B;font-size:14px;padding:1rem; }
 .jp-modal { font-family:Arimo,sans-serif; }
 .jp-modal .modal-dialog { max-width:min(828px,calc(100vw - 1rem)); }
-.jp-modal .modal-content { background:#004684;border:0;border-radius:8px;padding:8px; }
-.jp-modal .modal-header,.jp-modal .modal-footer { background:#004684;border:0;color:#fff; }
-.jp-modal .modal-title { color:#fff!important;font-size:18px;font-weight:700; }
-.jp-modal .modal-header .text-muted { color:#fff!important; }
-.jp-modal .btn-close { filter:brightness(0) invert(1); }
-.jp-modal .modal-body { background:#fff;border-radius:8px;color:#000;max-height:80vh;overflow-y:auto;padding:1.5rem; }
+.jp-modal .modal-content { background:#fff;border:1px solid #E2E8F0;border-radius:12px;box-shadow:0 18px 48px rgba(15,23,42,.2);overflow:hidden; }
+.jp-modal .modal-header { align-items:flex-start;background:#fff;border:0;border-bottom:1px solid #E8F1FA;color:#111827;padding:14px 18px; }
+.jp-modal .modal-footer { background:#fff;border:0;border-top:1px solid #E8F1FA; }
+.jp-modal .modal-title { color:#111827;font-size:16px;font-weight:700; }
+.jp-modal .modal-header .text-muted { color:#64748B!important; }
+.jp-modal .btn-close { filter:none; }
+.jp-modal .modal-body { background:#fff;border-radius:0;color:#000;max-height:80vh;overflow-y:auto;padding:14px 18px; }
 .jp-modal .btn { border-radius:8px; }
 .jp-detail-section { background:#fff;border:1px solid #E8F1FA;border-radius:8px;margin-bottom:12px;padding:14px; }
 .jp-detail-section:last-child { margin-bottom:0; }
@@ -99,6 +103,8 @@ require_once __DIR__ . '/../../layout/header.php';
 .jp-status { border-radius:8px;display:inline-block;font-size:12px;font-weight:600;padding:5px 12px; }
 .jp-status.terjadwal,.jp-status.selesai { background:#E8F1FA;color:#004684; }
 .jp-status.dibatalkan { background:#F8FAFC;border:1px solid #DC3545;color:#DC3545; }
+.jp-modal .btn-outline-primary { border-color:#004684;color:#004684; }
+.jp-modal .btn-outline-primary:hover { background:#004684;color:#fff; }
 .jp-page .btn-outline-primary { border-color:#004684;color:#004684; }
 .jp-page .btn-outline-primary:hover { background:#004684;color:#fff; }
 .jp-page .btn { border-radius:8px; }
@@ -118,9 +124,10 @@ require_once __DIR__ . '/../../layout/header.php';
             <h1 class="jp-title">Jadwal Penguji</h1>
             <p class="jp-subtitle">Agenda seminar proposal dan sidang skripsi yang menugaskan Anda sebagai penguji.</p>
         </div>
-        <span class="jp-date">
-            Hari ini · <?= $e($hariIni) ?>
-        </span>
+        <div class="jp-today">
+            <span class="jp-today-label">Hari Ini</span>
+            <span><?= $e($hariIni) ?></span>
+        </div>
     </div>
 
     <section class="jp-stats" aria-label="Ringkasan jadwal penguji">

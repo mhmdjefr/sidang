@@ -18,37 +18,40 @@ $upcoming = $upcoming ?? [];
 $minDate = $minDate ?? date('Y-m-d');
 $modalSlots = $modalSlots ?? [];
 $flash = $flash ?? null;
+$academicPeriodLabel = $academicPeriodLabel ?? 'Periode akademik aktif belum ditetapkan';
 $dateLabel = static function ($date) {
     $time = strtotime($date);
     return $time ? date('d/m/Y', $time) : (string) $date;
 };
 $dayNames = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-$formSlots = $oldSlots ?: [[
-    'tanggal' => '',
-    'jam_mulai' => '',
-    'jam_selesai' => '',
-    'tempat' => '',
-    'kuota' => '4',
-]];
+$initialSlotsJson = json_encode(
+    $oldSlots,
+    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE
+);
 ?>
 
 <style>
-    @import url("https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css");
     @import url("https://fonts.googleapis.com/css2?family=Arimo:wght@400;500;600;700&display=swap");
 
     .main:has(.jb-page) { background:#F8FAFC; }
     .jb-page { color:#000;width:100%;margin:0;padding:10px 4px 24px;font-family:Arimo,sans-serif;font-size:14px; }
-    .jb-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1.5rem; }
-    .jb-heading h1 { color:#004684;font-size:24px;font-weight:700;margin:0 0 .35rem; }
+    .jb-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.75rem; }
+    .jb-heading h1 { color:var(--color-text,#1E293B);font-family:'Plus Jakarta Sans','Inter',sans-serif;font-size:calc(1.3rem + .6vw);font-weight:700;line-height:1.2;margin:0 0 .35rem; }
+    .jb-heading .jb-muted { color:var(--color-text-desc,#64748B);font-family:'Plus Jakarta Sans','Inter',sans-serif;font-size:14px; }
     .jb-muted { color:#64748B;font-size:12px; }
+    .jb-period { background:#EAF3FD;border-radius:6px;color:#004684;font-size:11px;padding:5px 10px;white-space:nowrap; }
+    .jb-toolbar { display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem; }
+    .jb-today { display:flex;align-items:center;gap:.55rem;color:#111827;font-size:13px;font-weight:700; }
+    .jb-today-label { background:#00A6A6;border-radius:7px;color:#fff;padding:6px 10px; }
     .jb-stats { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-bottom:1.25rem; }
     .jb-card { background:#fff;border:1px solid #E8F1FA;border-radius:8px;box-shadow:0 1px 5px rgba(15,23,42,.04); }
     .jb-stat { padding:1rem 1.15rem; }
     .jb-stat span { display:block;color:#64748B;font-size:12px; }
-    .jb-stat strong { display:block;color:#004684;font-size:24px;line-height:1.2;margin:.25rem 0; }
+    .jb-stat span:first-child { color:#004684;font-weight:700;letter-spacing:.04em;text-transform:uppercase; }
+    .jb-stat strong { display:block;color:#111827;font-size:24px;line-height:1.2;margin:.25rem 0; }
     .jb-layout { display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,.8fr);gap:1.1rem; }
     .jb-calendar { padding:1rem 1.15rem 1.2rem; }
-    .jb-calendar-head { display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem; }
+    .jb-calendar-head { display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:1rem; }
     .jb-calendar-head h2,.jb-upcoming h2 { color:#004684;font-size:18px;font-weight:700;margin:0; }
     .jb-month-control { display:flex;align-items:center;gap:.8rem; }
     .jb-month-control a { display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid #E8F1FA;border-radius:8px;color:#004684;background:#F8FAFC;text-decoration:none; }
@@ -61,8 +64,11 @@ $formSlots = $oldSlots ?: [[
     .jb-day.outside .jb-day-number { color:#64748B; }
     .jb-day.today .jb-day-number { background:#004684;color:#fff;font-weight:700; }
     .jb-event { display:block;width:100%;text-align:left;border:1px solid #E8F1FA;border-left:3px solid #004684;border-radius:8px;padding:.32rem .4rem;margin:.22rem 0;background:#E8F1FA;color:#004684;font-size:12px;line-height:1.25;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+    .jb-event.proposal { border-left-color:#00A6A6;background:#E8F8F7;color:#087F8C; }
+    .jb-event.skripsi { border-left-color:#F59E0B;background:#FFF7E8;color:#B45309; }
     .jb-event.penuh { border-color:#DC3545;background:#F8FAFC;color:#DC3545; }
     .jb-event.dibatalkan { border-color:#DC3545;background:#F8FAFC;color:#DC3545; }
+    .jb-category { min-width:155px;height:34px;border:1px solid #E8F1FA;border-radius:8px;color:#475569;font-size:12px; }
     .jb-upcoming { padding:1rem; }
     .jb-upcoming-item { padding:.85rem 0;border-bottom:1px solid #E8F1FA; }
     .jb-upcoming-item:last-child { border-bottom:0; }
@@ -73,32 +79,72 @@ $formSlots = $oldSlots ?: [[
     .jb-booking { border:1px solid #E8F1FA;border-radius:8px;padding:.75rem;margin:.5rem 0; }
     .jb-booking strong { display:block;font-size:14px; }
     .jb-booking small { color:#64748B;font-size:12px; }
-    .jb-slot-row { display:grid;grid-template-columns:1.1fr 1fr 1fr 1.2fr .65fr auto;gap:.55rem;align-items:end;padding:.8rem;border:1px solid #E8F1FA;border-radius:8px;margin-bottom:.7rem; }
-    .jb-slot-row label { display:block;font-size:12px;color:#64748B;margin-bottom:.25rem; }
-    .jb-slot-row input { width:100%;min-width:0; }
+    .jb-booking-stage { background:#E8F8F7;border-radius:5px;color:#087F8C;display:inline-block;font-size:9px;margin-bottom:5px;padding:3px 6px; }
+    .jb-booking-stage.skripsi { background:#FFF7E8;color:#B45309; }
+    .jb-modal .modal-dialog { max-width:min(620px,calc(100vw - 1rem)); }
+    .jb-modal .modal-content { background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:0;box-shadow:0 18px 48px rgba(15,23,42,.2);overflow:hidden; }
+    .jb-modal .modal-header { align-items:flex-start;background:#fff;border:0;border-bottom:1px solid #E8F1FA;color:#111827;gap:.8rem;padding:14px 18px; }
+    .jb-modal .modal-title { color:#111827;font-size:16px;font-weight:700;margin:0 0 3px; }
+    .jb-modal .modal-header .jb-muted { font-size:11px; }
+    .jb-modal .btn-close { filter:none; }
+    .jb-modal .modal-body { background:#fff;border-radius:0;color:#111827;padding:14px 18px; }
+    .jb-modal .modal-footer { background:#fff;border:0;border-top:1px solid #E8F1FA;gap:.55rem;padding:10px 18px; }
+    .jb-modal-title-icon { align-items:center;background:#EAF3FD;border-radius:9px;color:#004684;display:flex;flex:0 0 38px;height:38px;justify-content:center; }
+    .jb-modal-grid { display:grid;grid-template-columns:minmax(200px,.85fr) minmax(0,1.15fr);gap:12px; }
+    .jb-date-panel { border:1px solid #E8F1FA;border-radius:8px;padding:10px; }
+    .jb-date-panel-title { color:#004684;font-size:11px;font-weight:700;line-height:1.4;margin-bottom:8px; }
+    .jb-date-nav { align-items:center;display:flex;justify-content:space-between;margin-bottom:5px; }
+    .jb-date-nav strong { color:#334155;font-size:11px; }
+    .jb-date-nav button { background:transparent;border:0;color:#004684;padding:2px 5px; }
+    .jb-date-nav button:disabled { color:#CBD5E1;cursor:not-allowed; }
+    .jb-date-weekdays,.jb-date-grid { display:grid;grid-template-columns:repeat(7,minmax(0,1fr)); }
+    .jb-date-weekday { color:#94A3B8;font-size:8px;font-weight:700;padding:4px 0;text-align:center;text-transform:uppercase; }
+    .jb-date-cell { align-items:center;aspect-ratio:1;background:#fff;border:1px solid transparent;border-radius:5px;color:#334155;display:flex;font-size:10px;justify-content:center;margin:1px;padding:0; }
+    .jb-date-cell.outside { color:#94A3B8; }
+    .jb-date-cell.today { box-shadow:inset 0 0 0 1px #004684;color:#004684;font-weight:700; }
+    .jb-date-cell.selected { background:#EAF3FD;border-color:#004684;color:#004684;font-weight:700; }
+    .jb-date-cell:disabled { color:#CBD5E1;cursor:not-allowed; }
+    .jb-date-cell.selected:disabled { background:#EAF3FD;color:#004684; }
+    .jb-slot-panel h6,.jb-quota-title { color:#004684;font-size:11px;font-weight:700;letter-spacing:.035em;margin:0 0 8px; }
+    .jb-slot-list { display:flex;flex-direction:column;gap:7px;max-height:230px;min-height:140px;overflow-y:auto;padding-right:2px; }
+    .jb-slot-empty { align-items:center;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:8px;color:#64748B;display:flex;font-size:11px;justify-content:center;min-height:140px;padding:12px;text-align:center; }
+    .jb-slot-card { background:#fff;border:1px solid #E8F1FA;border-radius:8px;padding:8px; }
+    .jb-slot-card-head { align-items:center;display:flex;justify-content:space-between;margin-bottom:7px; }
+    .jb-slot-card-head strong { color:#1E293B;font-size:11px; }
+    .jb-slot-weekday { background:#EAF3FD;border-radius:5px;color:#004684;font-size:9px;font-weight:700;padding:3px 6px; }
+    .jb-slot-remove { background:transparent;border:0;color:#94A3B8;font-size:13px;line-height:1;padding:2px 4px; }
+    .jb-slot-time-grid { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+    .jb-slot-card label { color:#64748B;display:block;font-size:9px;margin-bottom:3px; }
+    .jb-slot-card .form-control { font-size:11px;min-height:30px;padding:4px 6px; }
+    .jb-slot-location { margin-top:6px; }
+    .jb-quota { align-items:center;border:1px solid #E8F1FA;border-radius:8px;display:flex;justify-content:space-between;margin-top:10px;padding:8px 10px; }
+    .jb-quota-title { margin:0; }
+    .jb-quota-note { color:#64748B;font-size:9px;margin-top:3px; }
+    .jb-quota-control { align-items:center;display:flex;gap:8px; }
+    .jb-quota-control button { align-items:center;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:6px;color:#004684;display:flex;height:28px;justify-content:center;width:28px; }
+    .jb-quota-control output { color:#1E293B;font-size:11px;font-weight:700;min-width:20px;text-align:center; }
+    .jb-form-error { color:#B91C1C;font-size:11px;margin-top:8px; }
+    .jb-modal .btn-cancel { background:#fff;border:1px solid #FCA5A5;color:#DC2626; }
+    .jb-modal .btn-cancel:hover { background:#FEF2F2;color:#B91C1C; }
     .jb-time-picker { background-color:#fff;cursor:text; }
+    .jb-time-picker:focus { border-color:#004684!important;box-shadow:0 0 0 .18rem rgba(0,70,132,.12)!important; }
     .jb-time-picker-group .form-control { min-width:0; }
     .jb-time-picker-trigger { background:#fff;border:1px solid #E8F1FA;border-left:0;color:#004684; }
     .jb-time-picker-trigger:hover,.jb-time-picker-trigger:focus { background:#F8FAFC;border-color:#E8F1FA;color:#004684; }
-    .flatpickr-calendar { border:1px solid #E8F1FA;border-radius:8px;box-shadow:0 8px 24px rgba(15,23,42,.12);font-family:Arimo,sans-serif; }
-    .flatpickr-calendar.noCalendar.hasTime { width:220px; }
-    .flatpickr-time input,.flatpickr-time .flatpickr-time-separator { color:#000;font-size:14px;font-weight:600; }
-    .flatpickr-time input:focus { background:#E8F1FA;border-radius:8px;box-shadow:none; }
-    .flatpickr-time .numInputWrapper:hover { background:#F8FAFC; }
-    .flatpickr-time .numInputWrapper span { opacity:1;width:22px; }
-    .flatpickr-time .numInputWrapper span.arrowUp:after,
-    .flatpickr-time .numInputWrapper span.arrowDown:after { left:8px; }
-    .flatpickr-time .numInputWrapper span.arrowUp:after { border-bottom-color:#004684; }
-    .flatpickr-time .numInputWrapper span.arrowDown:after { border-top-color:#004684; }
+    .jb-time-popover { align-items:flex-end;background:#fff;border:1px solid #DCE8F5;border-radius:10px;box-shadow:0 12px 30px rgba(15,23,42,.16);display:flex;gap:9px;padding:10px;position:fixed;z-index:1085; }
+    .jb-time-popover-column { display:flex;flex:1;flex-direction:column;gap:5px;min-width:0; }
+    .jb-time-popover-label { color:#64748B;font-size:10px;font-weight:600; }
+    .jb-time-unit { display:grid;grid-template-columns:minmax(0,1fr) 28px;height:54px; }
+    .jb-time-unit output { align-items:center;background:#F8FAFC;border:1px solid #E8F1FA;border-radius:8px 0 0 8px;color:#1E293B;display:flex;font-size:20px;font-weight:700;justify-content:center; }
+    .jb-time-arrows { display:grid;grid-template-rows:1fr 1fr; }
+    .jb-time-arrows button { align-items:center;background:#fff;border:1px solid #E8F1FA;color:#004684;display:flex;font-size:11px;justify-content:center;padding:0; }
+    .jb-time-arrows button:first-child { border-radius:0 7px 0 0; }
+    .jb-time-arrows button:last-child { border-radius:0 0 7px 0;border-top:0; }
+    .jb-time-arrows button:hover { background:#EAF3FD; }
+    .jb-time-separator { color:#004684;font-size:20px;font-weight:700;padding-bottom:15px; }
     .jb-modal { font-family:Arimo,sans-serif; }
-    .jb-modal .modal-dialog { max-width:min(828px,calc(100vw - 1rem)); }
-    .jb-modal .modal-content { background:#004684;border:0;border-radius:8px;padding:8px; }
-    .jb-modal .modal-header,.jb-modal .modal-footer { background:#004684;border:0;color:#fff; }
-    .jb-modal .modal-title,.jb-modal .modal-header .jb-muted { color:#fff; }
-    .jb-modal .btn-close { filter:brightness(0) invert(1); }
-    .jb-modal .modal-body { background:#fff;border-radius:8px;color:#000;padding:1.5rem; }
-    .jb-modal-title { color:#fff;font-size:18px;font-weight:700; }
     .jb-modal .form-control,.jb-modal .form-select { border:1px solid #E8F1FA;border-radius:8px;color:#000;font-family:Arimo,sans-serif;font-size:14px; }
+    .jb-modal .jb-slot-card .form-control { font-size:11px;min-height:30px;padding:4px 6px; }
     .jb-modal .input-group > .form-control { border-radius:8px 0 0 8px; }
     .jb-modal .input-group > .jb-time-picker-trigger { border-radius:0 8px 8px 0; }
     .jb-modal .btn { border-radius:8px; }
@@ -111,8 +157,11 @@ $formSlots = $oldSlots ?: [[
         .jb-stats { grid-template-columns:1fr;gap:.65rem; }
         .jb-day { min-height:78px;padding:.25rem; }
         .jb-event { font-size:.65rem;padding:.25rem; }
-        .jb-slot-row { grid-template-columns:1fr 1fr; }
         .jb-heading { flex-direction:column; }
+        .jb-period { align-self:flex-start; }
+        .jb-toolbar { align-items:flex-start;flex-direction:column; }
+        .jb-modal-grid { grid-template-columns:1fr; }
+        .jb-slot-list { max-height:190px; }
     }
 </style>
 
@@ -120,10 +169,17 @@ $formSlots = $oldSlots ?: [[
     <div class="jb-heading">
         <div>
             <h1>Jadwal Pembimbing</h1>
-            <div class="jb-muted">Atur slot bimbingan dan lihat mahasiswa yang telah memesan jadwal.</div>
+            <div class="jb-muted">Atur slot bimbingan dan pantau mahasiswa yang telah memesan jadwal.</div>
+        </div>
+        <span class="jb-period"><?= $e($academicPeriodLabel) ?></span>
+    </div>
+    <div class="jb-toolbar">
+        <div class="jb-today">
+            <span class="jb-today-label">Hari Ini</span>
+            <span><?= $e($hariIni) ?></span>
         </div>
         <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalTambahJadwal">
-            <i class="bi bi-plus-lg me-1"></i> Tambah Jadwal
+            <i class="bi bi-plus-lg me-1"></i> Tambah Jadwal Bimbingan
         </button>
     </div>
 
@@ -136,17 +192,17 @@ $formSlots = $oldSlots ?: [[
 
     <div class="jb-stats">
         <div class="jb-card jb-stat">
-            <span>Slot minggu ini</span>
+            <span>Jadwal Bimbingan Minggu Ini</span>
             <strong><?= (int) $stats['total_slot'] ?></strong>
-            <span>Slot bimbingan yang dijadwalkan</span>
+            <span>Sesi bimbingan yang dijadwalkan minggu ini</span>
         </div>
         <div class="jb-card jb-stat">
-            <span>Pemesanan minggu ini</span>
+            <span>Bimbingan Terjadwal</span>
             <strong><?= (int) $stats['total_pemesanan'] ?></strong>
-            <span>Mahasiswa terdaftar pada slot bimbingan</span>
+            <span>Pemesanan mahasiswa pada minggu ini</span>
         </div>
         <div class="jb-card jb-stat">
-            <span>Slot masih tersedia</span>
+            <span>Slot Bimbingan Terbuka</span>
             <strong><?= (int) $stats['slot_tersedia'] ?></strong>
             <span>Slot aktif yang masih memiliki kuota</span>
         </div>
@@ -155,12 +211,16 @@ $formSlots = $oldSlots ?: [[
     <div class="jb-layout">
         <section class="jb-card jb-calendar">
             <div class="jb-calendar-head">
-                <h2>Kalender Jadwal</h2>
                 <div class="jb-month-control">
                     <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $previousMonth) ?>" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
                     <strong><?= $e($monthLabel) ?></strong>
                     <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $nextMonth) ?>" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
                 </div>
+                <select class="form-select jb-category" id="jbCategoryFilter" aria-label="Pilih kategori jadwal">
+                    <option value="all">Pilih Kategori</option>
+                    <option value="proposal">Bimbingan Proposal</option>
+                    <option value="skripsi">Bimbingan Skripsi</option>
+                </select>
             </div>
             <div class="jb-weekdays">
                 <?php foreach ($dayNames as $dayName): ?>
@@ -172,13 +232,33 @@ $formSlots = $oldSlots ?: [[
                     <div class="jb-day <?= $day['is_current_month'] ? '' : 'outside' ?> <?= $day['is_today'] ? 'today' : '' ?>">
                         <div class="jb-day-number"><?= (int) $day['day'] ?></div>
                         <?php foreach ($day['slots'] as $slot): ?>
-                            <button type="button"
-                                class="jb-event <?= $e($slot['status_class']) ?>"
-                                data-bs-toggle="modal"
-                                data-bs-target="#detailSlot<?= (int) $slot['id'] ?>"
-                                title="<?= $e($slot['jam_mulai'] . ' - ' . $slot['jam_selesai']) ?>">
-                                <?= $e($slot['jam_mulai']) ?> · <?= (int) $slot['jumlah_terisi'] ?>/<?= (int) $slot['kuota'] ?>
-                            </button>
+                            <?php
+                            $bookings = array_values(array_filter(
+                                $slot['pemesanan'],
+                                static fn($booking) => !in_array($booking['status'], ['ditolak', 'dibatalkan'], true)
+                            ));
+                            ?>
+                            <?php if ($bookings): ?>
+                                <?php foreach ($bookings as $booking): ?>
+                                    <button type="button"
+                                        class="jb-event <?= $e($booking['tahap']) ?> <?= $e($slot['status_class']) ?>"
+                                        data-stage="<?= $e($booking['tahap']) ?>"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#detailSlot<?= (int) $slot['id'] ?>"
+                                        title="<?= $e($slot['jam_mulai'] . ' - ' . $slot['jam_selesai'] . ' · ' . $booking['nama']) ?>">
+                                        <?= $e($slot['jam_mulai']) ?> <?= $e($booking['nama']) ?>
+                                    </button>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <button type="button"
+                                    class="jb-event <?= $e($slot['status_class']) ?>"
+                                    data-stage="all"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#detailSlot<?= (int) $slot['id'] ?>"
+                                    title="<?= $e($slot['jam_mulai'] . ' - ' . $slot['jam_selesai']) ?>">
+                                    <?= $e($slot['jam_mulai']) ?> · <?= (int) $slot['jumlah_terisi'] ?>/<?= (int) $slot['kuota'] ?>
+                                </button>
+                            <?php endif; ?>
                         <?php endforeach; ?>
                     </div>
                 <?php endforeach; ?>
@@ -194,8 +274,24 @@ $formSlots = $oldSlots ?: [[
                 <?php foreach ($upcoming as $slot): ?>
                     <div class="jb-upcoming-item">
                         <strong><?= $e($dateLabel($slot['tanggal'])) ?> · <?= $e($slot['jam_mulai']) ?>–<?= $e($slot['jam_selesai']) ?></strong>
-                        <p><?= $e($slot['tempat'] ?: 'Lokasi belum ditentukan') ?></p>
-                        <p><?= (int) $slot['jumlah_terisi'] ?> dari <?= (int) $slot['kuota'] ?> mahasiswa · <?= $e($slot['status_label']) ?></p>
+                        <?php
+                        $upcomingBookings = array_values(array_filter(
+                            $slot['pemesanan'],
+                            static fn($booking) => !in_array($booking['status'], ['ditolak', 'dibatalkan'], true)
+                        ));
+                        ?>
+                        <?php if ($upcomingBookings): ?>
+                            <?php foreach ($upcomingBookings as $booking): ?>
+                                <div class="jb-booking">
+                                    <span class="jb-booking-stage <?= $e($booking['tahap']) ?>"><?= $e($booking['tahap_label']) ?></span>
+                                    <strong><?= $e($booking['nama']) ?></strong>
+                                    <small>NIM: <?= $e($booking['nim']) ?> · <?= $e($booking['program_studi']) ?><?= $booking['kelas'] !== '' ? ' · ' . $e($booking['kelas']) : '' ?></small>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <p><?= $e($slot['tempat'] ?: 'Lokasi belum ditentukan') ?></p>
+                            <p><?= (int) $slot['jumlah_terisi'] ?> dari <?= (int) $slot['kuota'] ?> mahasiswa · <?= $e($slot['status_label']) ?></p>
+                        <?php endif; ?>
                         <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#detailSlot<?= (int) $slot['id'] ?>">
                             Lihat detail
                         </button>
@@ -207,56 +303,55 @@ $formSlots = $oldSlots ?: [[
 </main>
 
 <div class="modal fade jb-modal" id="modalTambahJadwal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
-            <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/store') ?>">
+            <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/store') ?>" id="slotForm">
                 <div class="modal-header">
-                    <div>
-                        <h5 class="modal-title jb-modal-title">Tambah Jadwal Bimbingan</h5>
-                        <div class="jb-muted">Masukkan tanggal, waktu, lokasi, dan kuota untuk membuat slot bimbingan.</div>
+                    <span class="jb-modal-title-icon"><i class="bi bi-calendar-plus fs-5"></i></span>
+                    <div class="flex-grow-1">
+                        <h5 class="modal-title">Buat Slot Bimbingan Baru</h5>
+                        <div class="jb-muted">Tentukan tanggal, waktu, dan kuota mahasiswa untuk sesi bimbingan.</div>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
-                    <div id="slotRows">
-                        <?php foreach ($formSlots as $index => $slot): ?>
-                            <div class="jb-slot-row" data-slot-row>
-                                <div>
-                                    <label>Tanggal</label>
-                                    <input type="date" class="form-control form-control-sm" data-field="tanggal" name="slots[<?= (int) $index ?>][tanggal]" min="<?= $e($minDate) ?>" value="<?= $e($slot['tanggal'] ?? '') ?>" required>
-                                </div>
-                                <div>
-                                    <label>Jam mulai</label>
-                                    <div class="input-group input-group-sm jb-time-picker-group">
-                                        <input type="text" class="form-control jb-time-picker" data-field="jam_mulai" name="slots[<?= (int) $index ?>][jam_mulai]" value="<?= $e($slot['jam_mulai'] ?? '') ?>" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="Gunakan format 24 jam, misalnya 09:00" aria-label="Jam mulai" autocomplete="off" required>
-                                        <button type="button" class="btn jb-time-picker-trigger" data-time-picker-open aria-label="Buka pemilih jam mulai" title="Pilih jam"><i class="bi bi-clock"></i></button>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label>Jam selesai</label>
-                                    <div class="input-group input-group-sm jb-time-picker-group">
-                                        <input type="text" class="form-control jb-time-picker" data-field="jam_selesai" name="slots[<?= (int) $index ?>][jam_selesai]" value="<?= $e($slot['jam_selesai'] ?? '') ?>" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="Gunakan format 24 jam, misalnya 09:00" aria-label="Jam selesai" autocomplete="off" required>
-                                        <button type="button" class="btn jb-time-picker-trigger" data-time-picker-open aria-label="Buka pemilih jam selesai" title="Pilih jam"><i class="bi bi-clock"></i></button>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label>Lokasi (opsional)</label>
-                                    <input type="text" class="form-control form-control-sm" data-field="tempat" name="slots[<?= (int) $index ?>][tempat]" maxlength="150" value="<?= $e($slot['tempat'] ?? '') ?>" placeholder="Ruang atau tautan daring">
-                                </div>
-                                <div>
-                                    <label>Kuota</label>
-                                    <input type="number" class="form-control form-control-sm" data-field="kuota" name="slots[<?= (int) $index ?>][kuota]" min="1" max="8" value="<?= $e($slot['kuota'] ?? '4') ?>" required>
-                                </div>
-                                <button type="button" class="btn btn-sm btn-outline-danger" data-remove-slot aria-label="Hapus slot"><i class="bi bi-trash"></i></button>
+                    <div class="jb-modal-grid">
+                        <section class="jb-date-panel" aria-label="Pilih tanggal bimbingan">
+                            <div class="jb-date-panel-title"><i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>Pilih Tanggal Bimbingan yang Diinginkan</div>
+                            <div class="jb-date-nav">
+                                <button type="button" data-calendar-prev aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></button>
+                                <strong id="slotCalendarMonth"></strong>
+                                <button type="button" data-calendar-next aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></button>
                             </div>
-                        <?php endforeach; ?>
+                            <div class="jb-date-weekdays" aria-hidden="true">
+                                <?php foreach (['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'] as $weekday): ?>
+                                    <div class="jb-date-weekday"><?= $e($weekday) ?></div>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="jb-date-grid" id="slotCalendarGrid" data-min-date="<?= $e($minDate) ?>"></div>
+                        </section>
+                        <section class="jb-slot-panel">
+                            <h6>TANGGAL &amp; WAKTU BIMBINGAN (WIB)</h6>
+                            <div id="slotRows" class="jb-slot-list" data-initial-slots="<?= $e($initialSlotsJson ?: '[]') ?>"></div>
+                            <div class="jb-slot-empty" id="slotEmptyState">Pilih satu atau beberapa tanggal pada kalender untuk mengatur sesi.</div>
+                        </section>
                     </div>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="addSlotRow"><i class="bi bi-plus-lg me-1"></i> Tambah slot</button>
-                    <div class="jb-muted mt-2">Jadwal pada dosen yang sama tidak boleh bertumpang tindih. Semua slot disimpan sekaligus.</div>
+                    <section class="jb-quota">
+                        <div>
+                            <h6 class="jb-quota-title">KUOTA SLOT MAHASISWA</h6>
+                            <div class="jb-quota-note">Maksimum per sesi: 8 orang</div>
+                        </div>
+                        <div class="jb-quota-control" aria-label="Kuota mahasiswa per sesi">
+                            <button type="button" data-quota-change="-1" aria-label="Kurangi kuota"><i class="bi bi-dash"></i></button>
+                            <output id="slotQuotaValue" aria-live="polite">4</output>
+                            <button type="button" data-quota-change="1" aria-label="Tambah kuota"><i class="bi bi-plus"></i></button>
+                        </div>
+                    </section>
+                    <div class="jb-form-error d-none" id="slotFormError" role="alert"></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary">Simpan Jadwal</button>
+                    <button type="button" class="btn btn-cancel px-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary px-3">Simpan Jadwal Bimbingan</button>
                 </div>
             </form>
         </div>
@@ -264,34 +359,36 @@ $formSlots = $oldSlots ?: [[
 </div>
 
 <template id="slotRowTemplate">
-    <div class="jb-slot-row" data-slot-row>
-        <div>
-            <label>Tanggal</label>
-            <input type="date" class="form-control form-control-sm" data-field="tanggal" min="<?= $e($minDate) ?>" required>
-        </div>
-        <div>
-            <label>Jam mulai</label>
-            <div class="input-group input-group-sm jb-time-picker-group">
-                <input type="text" class="form-control jb-time-picker" data-field="jam_mulai" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="Gunakan format 24 jam, misalnya 09:00" aria-label="Jam mulai" autocomplete="off" required>
-                <button type="button" class="btn jb-time-picker-trigger" data-time-picker-open aria-label="Buka pemilih jam mulai" title="Pilih jam"><i class="bi bi-clock"></i></button>
+    <div class="jb-slot-card" data-slot-row>
+        <input type="hidden" data-field="tanggal">
+        <input type="hidden" data-field="kuota">
+        <div class="jb-slot-card-head">
+            <strong data-slot-date-label></strong>
+            <div class="d-flex align-items-center gap-1">
+                <span class="jb-slot-weekday" data-slot-weekday></span>
+                <button type="button" class="jb-slot-remove" data-remove-slot aria-label="Hapus tanggal"><i class="bi bi-x-lg"></i></button>
             </div>
         </div>
-        <div>
-            <label>Jam selesai</label>
-            <div class="input-group input-group-sm jb-time-picker-group">
-                <input type="text" class="form-control jb-time-picker" data-field="jam_selesai" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="Gunakan format 24 jam, misalnya 09:00" aria-label="Jam selesai" autocomplete="off" required>
-                <button type="button" class="btn jb-time-picker-trigger" data-time-picker-open aria-label="Buka pemilih jam selesai" title="Pilih jam"><i class="bi bi-clock"></i></button>
+        <div class="jb-slot-time-grid">
+            <div>
+                <label>Jam Mulai</label>
+                <div class="input-group input-group-sm jb-time-picker-group">
+                    <input type="text" class="form-control jb-time-picker" data-field="jam_mulai" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="Gunakan format 24 jam, misalnya 09:00" aria-label="Jam mulai" autocomplete="off" required>
+                    <button type="button" class="btn jb-time-picker-trigger" data-time-picker-open aria-label="Buka pemilih jam mulai" title="Pilih jam"><i class="bi bi-clock"></i></button>
+                </div>
+            </div>
+            <div>
+                <label>Jam Selesai</label>
+                <div class="input-group input-group-sm jb-time-picker-group">
+                    <input type="text" class="form-control jb-time-picker" data-field="jam_selesai" placeholder="HH:MM" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="Gunakan format 24 jam, misalnya 09:00" aria-label="Jam selesai" autocomplete="off" required>
+                    <button type="button" class="btn jb-time-picker-trigger" data-time-picker-open aria-label="Buka pemilih jam selesai" title="Pilih jam"><i class="bi bi-clock"></i></button>
+                </div>
             </div>
         </div>
-        <div>
+        <div class="jb-slot-location">
             <label>Lokasi (opsional)</label>
-            <input type="text" class="form-control form-control-sm" data-field="tempat" maxlength="150" placeholder="Ruang atau tautan daring">
+            <input type="text" class="form-control" data-field="tempat" maxlength="150" placeholder="Ruang atau tautan daring">
         </div>
-        <div>
-            <label>Kuota</label>
-            <input type="number" class="form-control form-control-sm" data-field="kuota" min="1" max="8" value="4" required>
-        </div>
-        <button type="button" class="btn btn-sm btn-outline-danger" data-remove-slot aria-label="Hapus slot"><i class="bi bi-trash"></i></button>
     </div>
 </template>
 
@@ -334,97 +431,380 @@ $formSlots = $oldSlots ?: [[
     </div>
 <?php endforeach; ?>
 
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const container = document.getElementById('slotRows');
     const template = document.getElementById('slotRowTemplate');
-    const addButton = document.getElementById('addSlotRow');
-    if (!container || !template || !addButton) return;
+    const calendarGrid = document.getElementById('slotCalendarGrid');
+    const calendarMonth = document.getElementById('slotCalendarMonth');
+    const previousMonthButton = document.querySelector('[data-calendar-prev]');
+    const nextMonthButton = document.querySelector('[data-calendar-next]');
+    const quotaValue = document.getElementById('slotQuotaValue');
+    const emptyState = document.getElementById('slotEmptyState');
+    const form = document.getElementById('slotForm');
+    const formError = document.getElementById('slotFormError');
+    if (!container || !template || !calendarGrid || !calendarMonth || !form) return;
+
+    const minDate = calendarGrid.dataset.minDate;
+    const selectedSlots = new Map();
+    const initialSlots = JSON.parse(container.dataset.initialSlots || '[]');
+    let quota = 4;
+    let unassignedDraft = null;
+    let calendarView;
+    const weekdayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const monthNames = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+
+    const parseDate = function (value) {
+        const parts = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return parts ? new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])) : null;
+    };
+    const dateKey = function (date) {
+        return date.getFullYear() + '-'
+            + String(date.getMonth() + 1).padStart(2, '0') + '-'
+            + String(date.getDate()).padStart(2, '0');
+    };
+    const selectedDate = initialSlots.find(function (slot) {
+        return parseDate(slot.tanggal) !== null;
+    });
+    const startDate = parseDate(selectedDate ? selectedDate.tanggal : minDate) || new Date();
+    calendarView = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+    if (initialSlots.length && initialSlots[0].kuota) {
+        quota = Math.max(1, Math.min(8, Number(initialSlots[0].kuota) || 4));
+    }
+    initialSlots.forEach(function (slot) {
+        if (parseDate(slot.tanggal)) {
+            selectedSlots.set(slot.tanggal, {
+                tanggal: slot.tanggal,
+                jam_mulai: slot.jam_mulai || '10:00',
+                jam_selesai: slot.jam_selesai || '12:00',
+                tempat: slot.tempat || '',
+                kuota: Math.max(1, Math.min(8, Number(slot.kuota) || quota)),
+            });
+        } else if (slot.jam_mulai || slot.jam_selesai || slot.tempat) {
+            unassignedDraft = slot;
+        }
+    });
+
+    let activeTimeInput = null;
+    let timePickerPopover = null;
+    let timePickerPointerHandler = null;
+    let timePickerKeyHandler = null;
+    let timePickerPositionHandler = null;
+
+    const readTimeParts = function (input) {
+        const match = input.value.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+        if (match) return { hour: Number(match[1]), minute: Number(match[2]) };
+
+        return { hour: input.dataset.field === 'jam_selesai' ? 12 : 10, minute: 0 };
+    };
+
+    const updateTimePickerDisplay = function () {
+        if (!timePickerPopover || !activeTimeInput) return;
+        const time = readTimeParts(activeTimeInput);
+        timePickerPopover.querySelector('[data-time-value="hour"]').textContent = String(time.hour).padStart(2, '0');
+        timePickerPopover.querySelector('[data-time-value="minute"]').textContent = String(time.minute).padStart(2, '0');
+    };
+
+    const positionTimePicker = function () {
+        if (!timePickerPopover || !activeTimeInput) return;
+
+        const rect = activeTimeInput.getBoundingClientRect();
+        const width = Math.min(280, window.innerWidth - 16);
+        timePickerPopover.style.width = width + 'px';
+        const left = Math.min(Math.max(rect.left, 8), Math.max(8, window.innerWidth - width - 8));
+        const top = rect.bottom + timePickerPopover.offsetHeight + 8 <= window.innerHeight
+            ? rect.bottom + 8
+            : Math.max(8, rect.top - timePickerPopover.offsetHeight - 8);
+        timePickerPopover.style.left = left + 'px';
+        timePickerPopover.style.top = top + 'px';
+    };
+
+    const closeTimePicker = function () {
+        if (!timePickerPopover) return;
+        document.removeEventListener('pointerdown', timePickerPointerHandler);
+        document.removeEventListener('keydown', timePickerKeyHandler);
+        document.removeEventListener('scroll', timePickerPositionHandler, true);
+        window.removeEventListener('resize', timePickerPositionHandler);
+        timePickerPopover.remove();
+        timePickerPopover = null;
+        activeTimeInput = null;
+    };
+
+    const openTimePicker = function (input) {
+        if (activeTimeInput === input && timePickerPopover) {
+            positionTimePicker();
+            return;
+        }
+
+        closeTimePicker();
+        activeTimeInput = input;
+        timePickerPopover = document.createElement('div');
+        timePickerPopover.className = 'jb-time-popover';
+        timePickerPopover.setAttribute('role', 'dialog');
+        timePickerPopover.setAttribute('aria-label', 'Pilih jam');
+        timePickerPopover.innerHTML = `
+            <div class="jb-time-popover-column">
+                <span class="jb-time-popover-label">Jam</span>
+                <div class="jb-time-unit">
+                    <output data-time-value="hour" aria-live="polite"></output>
+                    <span class="jb-time-arrows">
+                        <button type="button" data-time-part="hour" data-time-delta="1" aria-label="Tambah satu jam"><i class="bi bi-chevron-up"></i></button>
+                        <button type="button" data-time-part="hour" data-time-delta="-1" aria-label="Kurangi satu jam"><i class="bi bi-chevron-down"></i></button>
+                    </span>
+                </div>
+            </div>
+            <span class="jb-time-separator" aria-hidden="true">:</span>
+            <div class="jb-time-popover-column">
+                <span class="jb-time-popover-label">Menit</span>
+                <div class="jb-time-unit">
+                    <output data-time-value="minute" aria-live="polite"></output>
+                    <span class="jb-time-arrows">
+                        <button type="button" data-time-part="minute" data-time-delta="1" aria-label="Tambah satu menit"><i class="bi bi-chevron-up"></i></button>
+                        <button type="button" data-time-part="minute" data-time-delta="-1" aria-label="Kurangi satu menit"><i class="bi bi-chevron-down"></i></button>
+                    </span>
+                </div>
+            </div>`;
+        document.body.appendChild(timePickerPopover);
+
+        timePickerPopover.addEventListener('click', function (event) {
+            const button = event.target.closest('[data-time-part]');
+            if (!button || !activeTimeInput) return;
+            event.preventDefault();
+
+            const time = readTimeParts(activeTimeInput);
+            const delta = Number(button.dataset.timeDelta);
+            if (button.dataset.timePart === 'hour') {
+                time.hour = (time.hour + delta + 24) % 24;
+            } else {
+                const minutesInDay = (time.hour * 60 + time.minute + delta + 1440) % 1440;
+                time.hour = Math.floor(minutesInDay / 60);
+                time.minute = minutesInDay % 60;
+            }
+
+            activeTimeInput.value = String(time.hour).padStart(2, '0')
+                + ':' + String(time.minute).padStart(2, '0');
+            activeTimeInput.dispatchEvent(new Event('input', { bubbles: true }));
+            activeTimeInput.dispatchEvent(new Event('change', { bubbles: true }));
+            updateTimePickerDisplay();
+        });
+
+        timePickerPointerHandler = function (event) {
+            const target = event.target instanceof Element ? event.target : null;
+            if (
+                target
+                && (timePickerPopover.contains(target)
+                    || target === activeTimeInput
+                    || target.closest('[data-time-picker-open]'))
+            ) {
+                return;
+            }
+            closeTimePicker();
+        };
+        timePickerKeyHandler = function (event) {
+            if (event.key === 'Escape') closeTimePicker();
+        };
+        timePickerPositionHandler = positionTimePicker;
+        document.addEventListener('pointerdown', timePickerPointerHandler);
+        document.addEventListener('keydown', timePickerKeyHandler);
+        document.addEventListener('scroll', timePickerPositionHandler, true);
+        window.addEventListener('resize', timePickerPositionHandler);
+        updateTimePickerDisplay();
+        positionTimePicker();
+    };
 
     const initializeTimePickers = function (scope) {
         scope.querySelectorAll('.jb-time-picker').forEach(function (input) {
-            if (input._flatpickr) return;
-            if (typeof window.flatpickr === 'function') {
-                let wasEmptyOnOpen = false;
-                let changedWhileOpen = false;
-                window.flatpickr(input, {
-                    allowInput: true,
-                    dateFormat: 'H:i',
-                    disableMobile: true,
-                    enableTime: true,
-                    minuteIncrement: 1,
-                    noCalendar: true,
-                    time_24hr: true,
-                    onOpen: function (_, __, instance) {
-                        wasEmptyOnOpen = instance.input.value === '';
-                        changedWhileOpen = false;
-                        if (wasEmptyOnOpen) {
-                            window.setTimeout(function () {
-                                if (!changedWhileOpen) instance.input.value = '';
-                            }, 100);
-                        }
-                    },
-                    onChange: function () {
-                        changedWhileOpen = true;
-                    },
-                    onReady: function (_, __, instance) {
-                        instance.hourElement.setAttribute('aria-label', 'Jam');
-                        instance.minuteElement.setAttribute('aria-label', 'Menit');
-                    },
-                    onClose: function (_, __, instance) {
-                        if (wasEmptyOnOpen && !changedWhileOpen) instance.input.value = '';
-                    },
-                });
-                return;
-            }
+            if (input.dataset.timePickerReady) return;
+            input.dataset.timePickerReady = 'true';
+            input.addEventListener('focus', function () {
+                openTimePicker(input);
+            });
+            input.addEventListener('click', function () {
+                openTimePicker(input);
+            });
+            input.addEventListener('input', function () {
+                if (activeTimeInput === input) updateTimePickerDisplay();
+            });
+        });
+    };
 
-            console.error('Time picker gagal dimuat; menggunakan input waktu bawaan browser.');
-            input.type = 'time';
+    const syncSlotsFromForm = function () {
+        container.querySelectorAll('[data-slot-row]').forEach(function (row) {
+            const fields = {};
+            row.querySelectorAll('[data-field]').forEach(function (input) {
+                fields[input.dataset.field] = input.value;
+            });
+            if (fields.tanggal) {
+                selectedSlots.set(fields.tanggal, fields);
+            }
         });
     };
 
     const updateNames = function () {
-        const rows = container.querySelectorAll('[data-slot-row]');
-        rows.forEach(function (row, index) {
+        container.querySelectorAll('[data-slot-row]').forEach(function (row, index) {
             row.querySelectorAll('[data-field]').forEach(function (input) {
                 input.name = 'slots[' + index + '][' + input.dataset.field + ']';
             });
-            const remove = row.querySelector('[data-remove-slot]');
-            remove.disabled = rows.length === 1;
         });
     };
 
-    addButton.addEventListener('click', function () {
-        container.appendChild(template.content.cloneNode(true));
+    const renderSlots = function () {
+        closeTimePicker();
+        container.replaceChildren();
+
+        Array.from(selectedSlots.values())
+            .sort(function (a, b) { return a.tanggal.localeCompare(b.tanggal); })
+            .forEach(function (slot) {
+                const row = template.content.firstElementChild.cloneNode(true);
+                const date = parseDate(slot.tanggal);
+                row.dataset.date = slot.tanggal;
+                row.querySelector('[data-slot-date-label]').textContent = date
+                    ? date.getDate() + ' ' + monthNames[date.getMonth()] + ' ' + date.getFullYear()
+                    : slot.tanggal;
+                row.querySelector('[data-slot-weekday]').textContent = date ? weekdayNames[date.getDay()] : '';
+                row.querySelector('[data-field="tanggal"]').value = slot.tanggal;
+                row.querySelector('[data-field="jam_mulai"]').value = slot.jam_mulai || '10:00';
+                row.querySelector('[data-field="jam_selesai"]').value = slot.jam_selesai || '12:00';
+                row.querySelector('[data-field="tempat"]').value = slot.tempat || '';
+                row.querySelector('[data-field="kuota"]').value = String(quota);
+                container.appendChild(row);
+            });
+
         updateNames();
-        initializeTimePickers(container.lastElementChild);
+        initializeTimePickers(container);
+        emptyState.classList.toggle('d-none', selectedSlots.size > 0);
+    };
+
+    const renderCalendar = function () {
+        calendarMonth.textContent = monthNames[calendarView.getMonth()] + ' ' + calendarView.getFullYear();
+        calendarGrid.replaceChildren();
+        const firstDay = new Date(calendarView.getFullYear(), calendarView.getMonth(), 1);
+        const calendarStart = new Date(
+            firstDay.getFullYear(),
+            firstDay.getMonth(),
+            firstDay.getDate() - firstDay.getDay()
+        );
+        const minDateValue = parseDate(minDate);
+        const fragment = document.createDocumentFragment();
+
+        for (let index = 0; index < 42; index++) {
+            const date = new Date(calendarStart.getFullYear(), calendarStart.getMonth(), calendarStart.getDate() + index);
+            const key = dateKey(date);
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.className = 'jb-date-cell';
+            cell.textContent = String(date.getDate());
+            cell.dataset.selectDate = key;
+            cell.setAttribute('aria-label', weekdayNames[date.getDay()] + ', ' + date.getDate() + ' ' + monthNames[date.getMonth()]);
+            cell.setAttribute('aria-pressed', selectedSlots.has(key) ? 'true' : 'false');
+            if (date.getMonth() !== calendarView.getMonth()) cell.classList.add('outside');
+            if (key === minDate) cell.classList.add('today');
+            if (selectedSlots.has(key)) cell.classList.add('selected');
+            if (minDateValue && date < minDateValue) cell.disabled = true;
+            fragment.appendChild(cell);
+        }
+
+        calendarGrid.appendChild(fragment);
+        const earliestMonth = new Date(minDateValue.getFullYear(), minDateValue.getMonth(), 1);
+        previousMonthButton.disabled = calendarView <= earliestMonth;
+    };
+
+    const changeMonth = function (offset) {
+        calendarView = new Date(calendarView.getFullYear(), calendarView.getMonth() + offset, 1);
+        renderCalendar();
+    };
+
+    calendarGrid.addEventListener('click', function (event) {
+        const button = event.target.closest('[data-select-date]');
+        if (!button || button.disabled) return;
+
+        syncSlotsFromForm();
+        const key = button.dataset.selectDate;
+        if (selectedSlots.has(key)) {
+            selectedSlots.delete(key);
+        } else {
+            const draft = selectedSlots.size === 0 && unassignedDraft ? unassignedDraft : {};
+            selectedSlots.set(key, {
+                tanggal: key,
+                jam_mulai: draft.jam_mulai || '10:00',
+                jam_selesai: draft.jam_selesai || '12:00',
+                tempat: draft.tempat || '',
+                kuota: quota,
+            });
+            unassignedDraft = null;
+            const date = parseDate(key);
+            calendarView = new Date(date.getFullYear(), date.getMonth(), 1);
+        }
+
+        formError.classList.add('d-none');
+        renderSlots();
+        renderCalendar();
+    });
+
+    previousMonthButton.addEventListener('click', function () {
+        if (!previousMonthButton.disabled) changeMonth(-1);
+    });
+    nextMonthButton.addEventListener('click', function () {
+        changeMonth(1);
     });
 
     container.addEventListener('click', function (event) {
         const timePickerButton = event.target.closest('[data-time-picker-open]');
         if (timePickerButton) {
             const input = timePickerButton.closest('.jb-time-picker-group').querySelector('.jb-time-picker');
-            if (input._flatpickr) {
-                input._flatpickr.open();
-            } else {
-                input.focus();
-                if (typeof input.showPicker === 'function') {
-                    input.showPicker();
-                }
-            }
+            input.focus();
+            openTimePicker(input);
             return;
         }
 
-        const button = event.target.closest('[data-remove-slot]');
-        if (button && container.querySelectorAll('[data-slot-row]').length > 1) {
-            button.closest('[data-slot-row]').remove();
-            updateNames();
+        const removeButton = event.target.closest('[data-remove-slot]');
+        if (removeButton) {
+            syncSlotsFromForm();
+            selectedSlots.delete(removeButton.closest('[data-slot-row]').dataset.date);
+            renderSlots();
+            renderCalendar();
         }
     });
 
-    updateNames();
-    initializeTimePickers(container);
+    document.querySelectorAll('[data-quota-change]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            syncSlotsFromForm();
+            quota = Math.max(1, Math.min(8, quota + Number(button.dataset.quotaChange)));
+            quotaValue.textContent = String(quota);
+            selectedSlots.forEach(function (slot) { slot.kuota = quota; });
+            container.querySelectorAll('[data-field="kuota"]').forEach(function (input) {
+                input.value = String(quota);
+            });
+        });
+    });
+
+    form.addEventListener('submit', function (event) {
+        syncSlotsFromForm();
+        updateNames();
+        if (selectedSlots.size === 0) {
+            event.preventDefault();
+            formError.textContent = 'Pilih setidaknya satu tanggal bimbingan.';
+            formError.classList.remove('d-none');
+        }
+    });
+
+    const categoryFilter = document.getElementById('jbCategoryFilter');
+    if (categoryFilter) {
+        categoryFilter.addEventListener('change', function () {
+            document.querySelectorAll('.jb-event[data-stage]').forEach(function (item) {
+                item.classList.toggle('d-none', categoryFilter.value !== 'all'
+                    && item.dataset.stage !== 'all'
+                    && item.dataset.stage !== categoryFilter.value);
+            });
+        });
+    }
+
+    quotaValue.textContent = String(quota);
+    renderSlots();
+    renderCalendar();
 
     <?php if ($flash && ($flash['type'] ?? '') === 'danger'): ?>
     const createModal = document.getElementById('modalTambahJadwal');

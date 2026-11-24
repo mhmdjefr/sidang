@@ -6,6 +6,7 @@ $breadcrumb = $breadcrumb ?? null;
 $itemLabel = 'Mahasiswa';
 
 $flash = $flash ?? null;
+$openDetail = !empty($openDetail);
 $mahasiswaList = $mahasiswaList ?? [];
 $search = $search ?? '';
 $sort = $sort ?? '';
@@ -45,7 +46,7 @@ if (is_file($formFile)) {
     <div id="content" class="main-content">
         <div class="d-flex flex-column gap-1">
             <h3 class="mb-0 fw-bold">Daftar Mahasiswa Bimbingan</h3>
-            <p class="small m-0 text-secondary">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
+            <p class="small m-0" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
         </div>
 
         <div class="card border-0 shadow-sm">
@@ -348,6 +349,13 @@ document.addEventListener('DOMContentLoaded', function () {
             anggotaList.textContent = 'Data anggota kelompok tidak dapat ditampilkan.';
         }
     });
+
+    if (<?= $openDetail ? 'true' : 'false' ?>) {
+        var detailButton = modalEl.querySelector('[data-bs-target="#modalDetailMahasiswa"]');
+        if (detailButton) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show(detailButton);
+        }
+    }
 });
 </script>
 

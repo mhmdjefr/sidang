@@ -32,13 +32,31 @@ $progres        = $progres        ?? [];
 $mahasiswaList  = $mahasiswaList  ?? [];
 $totalMahasiswa = (int) ($totalMahasiswa ?? count($mahasiswaList));
 $total          = (int) ($total ?? $totalMahasiswa);
-$perPage        = (int) ($perPage ?? 10);
-$currentPage    = (int) ($currentPage ?? 1);
-$totalPages     = (int) ($totalPages ?? max(1, (int) ceil($total / $perPage)));
-$from           = $from ?? ($total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0);
-$to             = $to   ?? ($total > 0 ? min($total, $from + count($mahasiswaList) - 1) : 0);
-$tahunAjaran    = $tahunAjaran ?? 'Tahun Ajaran: 2026/2027 — Semester Ganjil';
-$siklusTahun    = $siklusTahun ?? '2025/2026';
+$perPage        = max(1, (int) ($perPage ?? 5));
+$totalPages     = max(1, (int) ($totalPages ?? ceil($total / $perPage)));
+$currentPage    = min($totalPages, max(1, (int) ($currentPage ?? 1)));
+$from           = (int) ($from ?? ($total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0));
+$to             = (int) ($to ?? ($total > 0 ? min($total, $from + count($mahasiswaList) - 1) : 0));
+$tahunAjaran    = $tahunAjaran ?? 'Periode akademik aktif belum ditetapkan';
+$siklusTahun    = $siklusTahun ?? 'belum ditetapkan';
+
+if ($totalPages <= 7) {
+    $pageItems = range(1, $totalPages);
+} else {
+    $firstVisiblePage = max(2, $currentPage - 1);
+    $lastVisiblePage = min($totalPages - 1, $currentPage + 1);
+    $pageItems = [1];
+    if ($firstVisiblePage > 2) {
+        $pageItems[] = null;
+    }
+    for ($page = $firstVisiblePage; $page <= $lastVisiblePage; $page++) {
+        $pageItems[] = $page;
+    }
+    if ($lastVisiblePage < $totalPages - 1) {
+        $pageItems[] = null;
+    }
+    $pageItems[] = $totalPages;
+}
 
 // URL halaman pagination, sudah di-escape untuk dipakai di atribut href
 $pageUrl = fn($p) => htmlspecialchars(
@@ -190,7 +208,7 @@ if (is_file($formFile)) {
                     <h5 class="fw-bold mb-0 text-uppercase" style="color: #004684; font-size: 0.95rem; letter-spacing: 0.03em;">
                         DAFTAR MAHASISWA & SIDANG
                     </h5>
-                    <a href="#" class="text-decoration-none fw-semibold small d-inline-flex align-items-center gap-1" style="color: #004684;">
+                    <a href="<?= $e(BASE_URL . '/dosen/mahasiswa-bimbingan') ?>" class="text-decoration-none fw-semibold small d-inline-flex align-items-center gap-1" style="color: #004684;">
                         Lihat Detail <i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i>
                     </a>
                 </div>
@@ -222,6 +240,13 @@ if (is_file($formFile)) {
                             </tr>
                         </thead>
                         <tbody>
+                            <?php if ($mahasiswaList === []): ?>
+                            <tr>
+                                <td colspan="5" class="py-4 text-center text-muted">
+                                    Belum ada mahasiswa bimbingan aktif.
+                                </td>
+                            </tr>
+                            <?php endif; ?>
                             <?php foreach ($mahasiswaList as $m): ?>
                             <tr>
                                 <td class="py-3 px-3" style="border-bottom: 1px solid #f1f5f9;">
@@ -239,14 +264,15 @@ if (is_file($formFile)) {
                                     <?= $e($m['total_bimbingan']) ?>
                                 </td>
                                 <td class="py-3 px-3 text-center" style="border-bottom: 1px solid #f1f5f9;">
-                                    <button type="button"
-                                            class="btn btn-sm rounded-pill px-3 py-1 fw-medium d-inline-flex align-items-center gap-1"
-                                            style="background-color: #e0f2fe; color: #0284c7; border: none; font-size: 0.775rem;">
+                                    <a href="<?= $e(BASE_URL . '/dosen/mahasiswa-bimbingan/' . rawurlencode((string) $m['mahasiswa_id'])) ?>"
+                                       class="btn btn-sm rounded-pill px-3 py-1 fw-medium d-inline-flex align-items-center gap-1"
+                                       style="background-color: #e0f2fe; color: #0284c7; border: none; font-size: 0.775rem;">
                                         <i class="bi bi-eye"></i> Lihat
-                                    </button>
+                                    </a>
                                 </td>
                                 <td class="py-3 px-3 text-center" style="border-bottom: 1px solid #f1f5f9;">
-                                    <a href="#"
+                                    <?php $logbookRoute = (int) $m['has_skripsi'] === 1 ? 'bimbingan-skripsi' : 'bimbingan-proposal'; ?>
+                                    <a href="<?= $e(BASE_URL . '/dosen/' . $logbookRoute . '/' . rawurlencode((string) $m['mahasiswa_id'])) ?>"
                                        class="btn btn-sm text-white rounded-pill px-3 py-1 fw-medium d-inline-flex align-items-center gap-1"
                                        style="background-color: #003b73; border: none; font-size: 0.775rem;">
                                         Logbook <i class="bi bi-chevron-right" style="font-size: 0.65rem;"></i>
@@ -261,42 +287,59 @@ if (is_file($formFile)) {
                 <!-- Table Footer / Pagination -->
                 <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-3 gap-2">
                     <div class="text-muted small" style="font-size: 0.8rem;">
-                        Menampilkan <?= $from ?> - <?= $to ?> dari <?= $totalMahasiswa ?> <?= htmlspecialchars($itemLabel) ?>
+                        Menampilkan <?= $from ?> - <?= $to ?> dari <?= $totalMahasiswa ?> <?= $e($itemLabel) ?>
                     </div>
                     <nav aria-label="Pagination">
                         <ul class="pagination pagination-sm mb-0 gap-1 align-items-center">
                             <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
                                 <?php if ($currentPage <= 1): ?>
-                                    <span class="page-link border-0 text-muted bg-transparent px-2" style="font-size: 0.8rem;">
+                                    <span class="page-link rounded-2 border-0 px-2"
+                                          style="background-color: var(--color-secondary); color: #94a3b8; font-size: 0.8rem;">
                                         Sebelumnya
                                     </span>
                                 <?php else: ?>
-                                    <a class="page-link border-0 text-dark bg-transparent px-2" href="<?= $pageUrl(max(1, $currentPage - 1)) ?>" style="font-size: 0.8rem;">
+                                    <a class="page-link rounded-2 text-dark border px-2 bg-white"
+                                       href="<?= $pageUrl(max(1, $currentPage - 1)) ?>"
+                                       style="border-color: var(--color-border) !important; font-size: 0.8rem;">
                                         Sebelumnya
                                     </a>
                                 <?php endif; ?>
                             </li>
-                            <?php for ($i = 1; $i <= max(1, $totalPages); $i++): ?>
+                            <?php foreach ($pageItems as $i): ?>
+                                <?php if ($i === null): ?>
+                                    <li class="page-item disabled" aria-hidden="true">
+                                        <span class="page-link border-0 bg-transparent px-1">…</span>
+                                    </li>
+                                    <?php continue; ?>
+                                <?php endif; ?>
                                 <li class="page-item <?= $i === $currentPage ? 'active' : '' ?>">
                                     <?php if ($i === $currentPage): ?>
-                                        <span class="page-link rounded-2 px-3 fw-bold"
-                                              style="background-color: #003b73; border-color: #003b73; font-size: 0.8rem;">
+                                        <span class="page-link rounded-2 px-2 fw-bold"
+                                              aria-current="page"
+                                              aria-label="Halaman <?= $i ?>, saat ini"
+                                              style="background-color: var(--primary); border-color: var(--primary); color: #fff; font-size: 0.8rem;">
                                             <?= $i ?>
                                         </span>
                                     <?php else: ?>
-                                        <a class="page-link rounded-2 text-dark border px-3" href="<?= $pageUrl($i) ?>" style="font-size: 0.8rem;">
+                                        <a class="page-link rounded-2 text-dark border px-2 bg-white"
+                                           href="<?= $pageUrl($i) ?>"
+                                           aria-label="Halaman <?= $i ?>"
+                                           style="border-color: var(--color-border) !important; font-size: 0.8rem;">
                                             <?= $i ?>
                                         </a>
                                     <?php endif; ?>
                                 </li>
-                            <?php endfor; ?>
+                            <?php endforeach; ?>
                             <li class="page-item <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
                                 <?php if ($currentPage >= $totalPages): ?>
-                                    <span class="page-link border-0 text-muted bg-transparent px-2" style="font-size: 0.8rem;">
+                                    <span class="page-link rounded-2 border px-2 bg-white text-muted"
+                                          style="border-color: var(--color-border) !important; color: var(--color-text-desc) !important; font-size: 0.8rem;">
                                         Selanjutnya
                                     </span>
                                 <?php else: ?>
-                                    <a class="page-link border-0 text-dark bg-transparent px-2" href="<?= $pageUrl(min($totalPages, $currentPage + 1)) ?>" style="font-size: 0.8rem;">
+                                    <a class="page-link rounded-2 text-dark border px-2 bg-white"
+                                       href="<?= $pageUrl(min($totalPages, $currentPage + 1)) ?>"
+                                       style="border-color: var(--color-border) !important; font-size: 0.8rem;">
                                         Selanjutnya
                                     </a>
                                 <?php endif; ?>
