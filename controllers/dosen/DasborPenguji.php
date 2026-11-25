@@ -29,6 +29,12 @@ class DasborPenguji
             return;
         }
 
+        if ($this->model->getDosenIdByAkunId($akunId) === null) {
+            http_response_code(403);
+            echo '403 - Profil dosen tidak ditemukan';
+            return;
+        }
+
         $today = new DateTimeImmutable('today');
         $weekStart = $today->modify('monday this week');
         $weekEnd = $weekStart->modify('+6 days');

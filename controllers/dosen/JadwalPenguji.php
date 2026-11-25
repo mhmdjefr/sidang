@@ -35,6 +35,12 @@ class JadwalPenguji
             return;
         }
 
+        if ($this->model->getDosenIdByAkunId($akunId) === null) {
+            http_response_code(403);
+            echo '403 - Profil dosen tidak ditemukan';
+            return;
+        }
+
         $today = new DateTimeImmutable('today');
         $month = $_GET['month'] ?? $today->format('Y-m');
         if (!is_string($month) || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
