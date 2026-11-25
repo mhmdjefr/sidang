@@ -11,6 +11,9 @@ final class CreateViews extends AbstractMigration
 {
     public function up(): void
     {
+        // collation koneksi harus sama dengan tabel (utf8mb4_unicode_ci)
+        $this->execute("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
+
         foreach ([
             'v_validasi_nilai_akhir',
             'v_nilai_peserta',

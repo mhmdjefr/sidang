@@ -5,9 +5,13 @@
     --topbar-h: 56px;
     --sidebar-w: 240px;
 
-    /* Tema Warna Utama */
-    --primary: #004684;
     --bs-primary: #004684;
+    --bs-primary-rgb: 0, 70, 132;
+    --bs-link-color: #004684;
+    --bs-link-hover-color: #003763;
+
+    /* Tema Warna Utama */
+    --primary: #004684;    
     --color-primary: var(--primary); 
     --color-secondary: #E8F1FA;
     --color-tertiary: #00A6A6;
@@ -440,6 +444,76 @@ body {
     gap: 0.35rem;
     padding: 0.35em 0.85em !important;
     border-radius: 20px;
+}
+
+.rubrik-modal-dialog {
+    max-width: 660px;
+}
+
+.rubrik-form-accent {
+    width: 4px;
+    height: 32px;
+    border-radius: 4px;
+    background: var(--primary);
+}
+
+.rubrik-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1080;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.72);
+}
+
+.rubrik-confirm-card {
+    width: min(100%, 370px);
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-md);
+}
+
+.rubrik-confirm-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: var(--danger);
+}
+
+.rubrik-confirm-close {
+    color: var(--color-surface);
+    font-size: 1.25rem;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.rubrik-confirm-body {
+    display: flex;
+    gap: 0.85rem;
+    padding: 1.5rem 1.25rem;
+}
+
+.rubrik-confirm-icon {
+    display: grid;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-bg);
+    color: var(--danger);
+    font-size: 1.25rem;
+}
+
+.rubrik-confirm-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0 1.25rem 1.25rem;
 }
 
 /* Pagination */

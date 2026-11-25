@@ -11,6 +11,9 @@ final class CreateFunctions extends AbstractMigration
 {
     public function up(): void
     {
+        // collation koneksi harus sama dengan tabel (utf8mb4_unicode_ci)
+        $this->execute("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
+
         foreach ([
             'fn_tanggal_syarat_terpenuhi',
             'fn_tanggal_layak_skripsi',
@@ -22,7 +25,7 @@ final class CreateFunctions extends AbstractMigration
         }
 
         $this->execute(<<<'SQL'
-CREATE FUNCTION `fn_bimbingan_selesai` (`p_mahasiswa_id` BIGINT UNSIGNED, `p_tahap` VARCHAR(10)) RETURNS INT READS SQL DATA BEGIN
+CREATE FUNCTION `fn_bimbingan_selesai` (`p_mahasiswa_id` BIGINT UNSIGNED, `p_tahap` VARCHAR(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci) RETURNS INT READS SQL DATA BEGIN
     DECLARE v_jumlah INT;
     SELECT COUNT(*) INTO v_jumlah FROM bimbingan
     WHERE mahasiswa_id = p_mahasiswa_id AND tahap = p_tahap AND status = 'selesai';
@@ -31,7 +34,7 @@ END
 SQL);
 
         $this->execute(<<<'SQL'
-CREATE FUNCTION `fn_disetujui_pembimbing` (`p_kelompok_id` BIGINT UNSIGNED, `p_mahasiswa_id` BIGINT UNSIGNED, `p_tahap` VARCHAR(10)) RETURNS TINYINT(1) READS SQL DATA BEGIN
+CREATE FUNCTION `fn_disetujui_pembimbing` (`p_kelompok_id` BIGINT UNSIGNED, `p_mahasiswa_id` BIGINT UNSIGNED, `p_tahap` VARCHAR(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci) RETURNS TINYINT(1) READS SQL DATA BEGIN
     RETURN IF(EXISTS (
         SELECT 1 FROM persetujuan_pembimbing
         WHERE kelompok_id = p_kelompok_id AND mahasiswa_id = p_mahasiswa_id
@@ -72,7 +75,7 @@ END
 SQL);
 
         $this->execute(<<<'SQL'
-CREATE FUNCTION `fn_tanggal_syarat_terpenuhi` (`p_kelompok_id` BIGINT UNSIGNED, `p_mahasiswa_id` BIGINT UNSIGNED, `p_tahap` VARCHAR(10)) RETURNS DATE READS SQL DATA BEGIN
+CREATE FUNCTION `fn_tanggal_syarat_terpenuhi` (`p_kelompok_id` BIGINT UNSIGNED, `p_mahasiswa_id` BIGINT UNSIGNED, `p_tahap` VARCHAR(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci) RETURNS DATE READS SQL DATA BEGIN
     DECLARE v_min INT UNSIGNED;
     DECLARE v_offset INT UNSIGNED;
     DECLARE v_tgl_bimbingan DATE;

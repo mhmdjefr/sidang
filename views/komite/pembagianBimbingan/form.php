@@ -264,7 +264,7 @@ $renderMahasiswa = function ($mahasiswa, $kelompokId, $bolehHapus = false) use (
                 <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/' . $dosenId . '/update') ?>" class="js-pembagian-form d-flex flex-column flex-grow-1">
                     <div class="modal-header px-4 py-3 border-bottom">
                         <div class="d-flex align-items-center gap-3">
-                            <span class="rounded-pill" style="width: 6px; height: 32px;background-color:var(--primary);"></span>
+                            <span class="rounded-pill bg-primary" style="width: 6px; height: 32px;"></span>
                             <div>
                                 <h5 class="fw-bold mb-0" style="color: var(--primary);" id="<?= $e($editId . '-label') ?>">Formulir Edit Bimbingan</h5>
                                 <small class="text-secondary">Sistem SIDANG TIK PNJ &bull; Kelola Data &amp; Penjadwalan Sidang Tugas Akhir</small>

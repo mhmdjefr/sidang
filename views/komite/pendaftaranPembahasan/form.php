@@ -189,7 +189,7 @@ $formatProdiKelas = function ($row) use ($singkatanProdi) {
                             <?php endforeach; ?>
 
                             <?php if (empty($item['dosen'])): ?>
-                                <div class="text-muted small">-</div>
+                                <div class="rounded-2 border bg-light px-3 py-2 text-muted">-</div>
                             <?php endif; ?>
                         </div>
                     </div>

@@ -3,38 +3,61 @@ class PendaftaranSeederComponent extends Seeder
 {
     public function run()
     {
+        $this->truncate('pilihan_dosen');
         $this->truncate('pendaftaran');
 
         $nipAndi = '20390144503122011'; // Dr. Andi Pratama, M.Kom.
+        $nipSiti = '20390144503122022'; // Siti Rahmawati, M.T.
+        $nipRudi = '20390144503122033'; // Rudi Hartono, M.Kom.
 
         $periodeId = $this->idWhere('periode_akademik', [
             'tahun_ajaran' => '2026/2027',
             'semester'     => 'ganjil',
         ]);
-        $dosenId = $this->idOf('dosen', 'nip', $nipAndi);
+        $dosen1 = $this->idOf('dosen', 'nip', $nipAndi);
+        $dosen2 = $this->idOf('dosen', 'nip', $nipSiti);
+        $dosen3 = $this->idOf('dosen', 'nip', $nipRudi);
 
-        // Skema membatasi satu pendaftaran untuk setiap kelompok.
-        $rows = [];
-        foreach ([
+        $daftarKelompok = [
             'Kelompok Demo Pendaftaran 2026',
             'Pendaftaran Individu Alya',
             'Pendaftaran Individu Fajar',
             'Pendaftaran Individu Gita',
             'Pendaftaran Individu Hendra',
-        ] as $namaKelompok) {
-            $rows[] = [
+        ];
+
+        // 1. Simpan data pendaftaran (1 pendaftaran per kelompok)
+        $pendaftaranRows = [];
+        foreach ($daftarKelompok as $namaKelompok) {
+            $pendaftaranRows[] = [
                 'kelompok_id' => $this->idWhere('kelompok', [
                     'periode_akademik_id' => $periodeId,
                     'nama_kelompok'       => $namaKelompok,
                 ]),
-                'pilihan_dosen_id'  => $dosenId,
                 'tanggal_pengajuan' => '2026-11-14 09:00:00',
                 'status'            => 'draft',
                 'catatan_admin'     => null,
             ];
         }
+        $this->insert('pendaftaran', $pendaftaranRows, false);
 
-        $this->insert('pendaftaran', $rows, false);
+        // 2. Setiap kelompok pasti memilih tepat 3 dosen (3 baris di tabel pilihan_dosen)
+        $pilihanDosenRows = [];
+        foreach ($daftarKelompok as $namaKelompok) {
+            $kelompokId = $this->idWhere('kelompok', [
+                'periode_akademik_id' => $periodeId,
+                'nama_kelompok'       => $namaKelompok,
+            ]);
+            $pendaftaranId = $this->idWhere('pendaftaran', ['kelompok_id' => $kelompokId]);
+
+            foreach ([$dosen1, $dosen2, $dosen3] as $dId) {
+                $pilihanDosenRows[] = [
+                    'pendaftaran_id' => $pendaftaranId,
+                    'dosen_id'       => $dId,
+                ];
+            }
+        }
+        $this->insert('pilihan_dosen', $pilihanDosenRows, false);
     }
 }
 

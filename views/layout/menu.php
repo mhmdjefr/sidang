@@ -52,8 +52,8 @@ return [
         ]],
 
         ['label' => 'Manajemen Nilai', 'icon' => 'bi-bar-chart', 'children' => [
-            ['label' => 'Nilai Proposal', 'url' => 'komite/nilai-proposal'],
-            ['label' => 'Nilai Skripsi',  'url' => 'komite/nilai-skripsi'],
+            ['label' => 'Manajemen Rubrik Penilaian Proposal', 'url' => 'komite/rubrik-proposal'],
+            ['label' => 'Manajemen Rubrik Penilaian Skripsi',  'url' => 'komite/rubrik-skripsi'],
         ]],
     ],
 

@@ -11,6 +11,9 @@ final class CreateProcedures extends AbstractMigration
 {
     public function up(): void
     {
+        // collation koneksi harus sama dengan tabel (utf8mb4_unicode_ci)
+        $this->execute("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
+
         foreach ([
             'sp_validasi_periode_sidang',
             'sp_validasi_penilaian',
@@ -68,7 +71,7 @@ END
 SQL);
 
         $this->execute(<<<'SQL'
-CREATE PROCEDURE `sp_validasi_jadwal_bimbingan` (IN `p_id` BIGINT UNSIGNED, IN `p_dosen_id` BIGINT UNSIGNED, IN `p_tanggal` DATE, IN `p_mulai` TIME, IN `p_selesai` TIME, IN `p_status` VARCHAR(20))   BEGIN
+CREATE PROCEDURE `sp_validasi_jadwal_bimbingan` (IN `p_id` BIGINT UNSIGNED, IN `p_dosen_id` BIGINT UNSIGNED, IN `p_tanggal` DATE, IN `p_mulai` TIME, IN `p_selesai` TIME, IN `p_status` VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci)   BEGIN
     IF p_status <> 'dibatalkan' AND EXISTS (
         SELECT 1 FROM jadwal_bimbingan j
         WHERE j.id <> p_id AND j.dosen_id = p_dosen_id AND j.tanggal = p_tanggal
@@ -82,7 +85,7 @@ END
 SQL);
 
         $this->execute(<<<'SQL'
-CREATE PROCEDURE `sp_validasi_jadwal_sidang` (IN `p_id` BIGINT UNSIGNED, IN `p_tanggal` DATE, IN `p_mulai` TIME, IN `p_selesai` TIME, IN `p_lokasi` VARCHAR(150), IN `p_status` VARCHAR(30))   BEGIN
+CREATE PROCEDURE `sp_validasi_jadwal_sidang` (IN `p_id` BIGINT UNSIGNED, IN `p_tanggal` DATE, IN `p_mulai` TIME, IN `p_selesai` TIME, IN `p_lokasi` VARCHAR(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci, IN `p_status` VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci)   BEGIN
     IF p_status <> 'dibatalkan' THEN
         IF EXISTS (
             SELECT 1 FROM sidang s
@@ -114,7 +117,7 @@ SQL);
 CREATE PROCEDURE `sp_validasi_penilaian` (IN `p_sidang_id` BIGINT UNSIGNED, IN `p_peserta_id` BIGINT UNSIGNED, IN `p_kriteria_id` BIGINT UNSIGNED, IN `p_nilai` DECIMAL(5,2))   BEGIN
     DECLARE v_bawah DECIMAL(5,2);
     DECLARE v_atas DECIMAL(5,2);
-    DECLARE v_hadir VARCHAR(20);
+    DECLARE v_hadir VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
     IF fn_sidang_final(p_sidang_id) = 1 THEN
         SIGNAL SQLSTATE '45000'
