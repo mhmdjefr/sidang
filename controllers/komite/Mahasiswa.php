@@ -268,6 +268,17 @@ class Mahasiswa
             return 'Format email tidak valid.';
         }
 
+        $prodiList = $this->model->getProdiList();
+        if (!array_key_exists($data['prodi'], $prodiList)) {
+            return 'Program studi tidak valid.';
+        }
+
+        $kelasByProdi = $this->model->getKelasByProdi();
+        $validKelas   = array_map('strtolower', $kelasByProdi[$data['prodi']] ?? []);
+        if (!in_array(strtolower($data['kelas']), $validKelas, true)) {
+            return 'Kelas tidak sesuai dengan program studi yang dipilih.';
+        }
+
         if (!in_array($data['status'], ['aktif', 'nonaktif'], true)) {
             return 'Status akun tidak valid.';
         }
@@ -279,7 +290,10 @@ class Mahasiswa
     {
         // 1062 = duplicate entry (NIM / email sudah dipakai)
         if (($e->errorInfo[1] ?? null) === 1062) {
-            return 'NIM atau email sudah terdaftar.';
+            $msg = $e->getMessage();
+            if (stripos($msg, 'username') !== false || stripos($msg, 'nim') !== false || stripos($msg, 'email') !== false) {
+                return 'NIM atau email sudah terdaftar.';
+            }
         }
 
         return 'Data gagal disimpan. Periksa kembali isian Anda.';

@@ -6,6 +6,9 @@ class PengajuanSeminarModel
 {
     private $db;
 
+    public const MIN_BIMBINGAN_PROPOSAL = 3;
+    public const STATUS_PENGAJUAN_PROPOSAL = 'pengajuan_proposal';
+
     public function __construct()
     {
         global $conn;
@@ -21,17 +24,84 @@ class PengajuanSeminarModel
         return $id === false ? null : (int) $id;
     }
 
+    /**
+     * Hitung log bimbingan proposal terlaksana setiap mahasiswa bimbingan.
+     * Jika >= 3x terlaksana (tanpa batas maksimal) dan status_mahasiswa masih 'aktif',
+     * perbarui status_mahasiswa menjadi 'pengajuan_proposal'.
+     */
+    public function syncStatusPengajuanProposal($dosenId = null)
+    {
+        $sql = "UPDATE mahasiswa m
+                   SET m.status_mahasiswa = :status_target
+                 WHERE m.status_mahasiswa = 'aktif'
+                   AND (
+                       SELECT COUNT(*)
+                         FROM bimbingan b
+                        WHERE b.mahasiswa_id = m.id
+                          AND b.tahap = 'proposal'
+                          AND (
+                              b.status = 'selesai'
+                              OR EXISTS (
+                                  SELECT 1
+                                    FROM logbook_mahasiswa l
+                                   WHERE l.bimbingan_id = b.id
+                                     AND l.status = 'disetujui'
+                              )
+                          )
+                   ) >= :min_bimbingan";
+        $params = [
+            ':status_target' => self::STATUS_PENGAJUAN_PROPOSAL,
+            ':min_bimbingan' => self::MIN_BIMBINGAN_PROPOSAL,
+        ];
+
+        if ($dosenId !== null) {
+            $sql .= " AND EXISTS (
+                          SELECT 1
+                            FROM dosen_pembimbing_kelompok dpk
+                            JOIN anggota_kelompok ak
+                              ON ak.kelompok_id = dpk.kelompok_id
+                             AND ak.status_konfirmasi = 'disetujui'
+                           WHERE ak.mahasiswa_id = m.id
+                             AND dpk.dosen_id = :dosen_id
+                             AND dpk.status = 'aktif'
+                      )";
+            $params[':dosen_id'] = (int) $dosenId;
+        }
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->execute();
+
+        return $stmt->rowCount();
+    }
+
     private function fromWhere($dosenId = null, $search = '')
     {
-        $sql = " FROM persetujuan_pembimbing pp
-                 JOIN mahasiswa m ON m.id = pp.mahasiswa_id
+        $sql = " FROM mahasiswa m
                  JOIN program_studi ps ON ps.id = m.program_studi_id
                  LEFT JOIN kelas k ON k.id = m.kelas_id
                  LEFT JOIN (
-                     SELECT mahasiswa_id, COUNT(*) AS total_bimbingan
-                       FROM bimbingan
-                      WHERE tahap = 'proposal' AND status = 'selesai'
-                      GROUP BY mahasiswa_id
+                     SELECT ak.mahasiswa_id, MAX(ak.kelompok_id) AS kelompok_id
+                       FROM anggota_kelompok ak
+                      WHERE ak.status_konfirmasi = 'disetujui'
+                      GROUP BY ak.mahasiswa_id
+                 ) ak_mhs ON ak_mhs.mahasiswa_id = m.id
+                 LEFT JOIN (
+                     SELECT b.mahasiswa_id, COUNT(*) AS total_bimbingan
+                       FROM bimbingan b
+                      WHERE b.tahap = 'proposal'
+                        AND (
+                            b.status = 'selesai'
+                            OR EXISTS (
+                                SELECT 1
+                                  FROM logbook_mahasiswa l
+                                 WHERE l.bimbingan_id = b.id
+                                   AND l.status = 'disetujui'
+                            )
+                        )
+                      GROUP BY b.mahasiswa_id
                  ) bg ON bg.mahasiswa_id = m.id
                  LEFT JOIN pembahasan pb ON pb.id = (
                      SELECT pb_terbaru.id
@@ -41,11 +111,28 @@ class PengajuanSeminarModel
                       LIMIT 1
                  )
                  LEFT JOIN topik t ON t.id = pb.topik_id
-                WHERE pp.tahap = 'proposal'";
-        $params = [];
+                 LEFT JOIN persetujuan_pembimbing pp
+                   ON pp.kelompok_id = ak_mhs.kelompok_id
+                  AND pp.mahasiswa_id = m.id
+                  AND pp.tahap = 'proposal'
+                WHERE m.status_mahasiswa = :status_pengajuan
+                  AND COALESCE(bg.total_bimbingan, 0) >= :min_bimbingan";
+        $params = [
+            ':status_pengajuan' => self::STATUS_PENGAJUAN_PROPOSAL,
+            ':min_bimbingan'    => self::MIN_BIMBINGAN_PROPOSAL,
+        ];
 
         if ($dosenId !== null) {
-            $sql .= " AND pp.dosen_id = :dosen_id";
+            $sql .= " AND EXISTS (
+                          SELECT 1
+                            FROM dosen_pembimbing_kelompok dpk
+                            JOIN anggota_kelompok ak2
+                              ON ak2.kelompok_id = dpk.kelompok_id
+                             AND ak2.status_konfirmasi = 'disetujui'
+                           WHERE ak2.mahasiswa_id = m.id
+                             AND dpk.dosen_id = :dosen_id
+                             AND dpk.status = 'aktif'
+                      )";
             $params[':dosen_id'] = (int) $dosenId;
         }
 
@@ -76,15 +163,16 @@ class PengajuanSeminarModel
 
     private function selectColumns()
     {
-        return "SELECT pp.id,
-                       pp.kelompok_id,
-                       pp.mahasiswa_id,
-                       pp.dosen_id,
-                       pp.status,
+        return "SELECT m.id,
+                       m.id AS mahasiswa_id,
+                       ak_mhs.kelompok_id,
+                       pp.id AS persetujuan_id,
+                       COALESCE(pp.status, 'menunggu') AS status,
                        pp.catatan,
                        pp.waktu_keputusan,
                        m.nama,
                        m.nim,
+                       m.status_mahasiswa,
                        ps.kode AS kode_prodi,
                        CONCAT(ps.nama, ' (', ps.kode, ')') AS prodi,
                        COALESCE(k.nama, '-') AS kelas,
@@ -104,7 +192,10 @@ class PengajuanSeminarModel
         [$fromWhere, $params] = $this->fromWhere($dosenId, $search);
 
         $stmt = $this->db->prepare('SELECT COUNT(*)' . $fromWhere);
-        $stmt->execute($params);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->execute();
 
         return (int) $stmt->fetchColumn();
     }
@@ -115,7 +206,7 @@ class PengajuanSeminarModel
 
         $sql = $this->selectColumns()
              . $fromWhere
-             . " ORDER BY (pp.status = 'menunggu') DESC, pp.created_at DESC, m.nama ASC, pp.id DESC"
+             . " ORDER BY (COALESCE(pp.status, 'menunggu') = 'menunggu') DESC, COALESCE(bg.total_bimbingan, 0) DESC, m.nama ASC, m.id ASC"
              . " LIMIT :limit OFFSET :offset";
 
         $stmt = $this->db->prepare($sql);
@@ -135,12 +226,16 @@ class PengajuanSeminarModel
         return $rows;
     }
 
-    public function getById($id, $dosenId = null)
+    public function getById($mahasiswaId, $dosenId = null)
     {
         [$fromWhere, $params] = $this->fromWhere($dosenId, '');
 
-        $stmt = $this->db->prepare($this->selectColumns() . $fromWhere . ' AND pp.id = :id LIMIT 1');
-        $stmt->execute($params + [':id' => (int) $id]);
+        $stmt = $this->db->prepare($this->selectColumns() . $fromWhere . ' AND m.id = :id LIMIT 1');
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->bindValue(':id', (int) $mahasiswaId, PDO::PARAM_INT);
+        $stmt->execute();
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($row === false) {
@@ -151,60 +246,67 @@ class PengajuanSeminarModel
         return $row;
     }
 
-    public function terima($id, $dosenId = null)
+    public function terima($mahasiswaId, $dosenId = null)
     {
-        $row = $this->getById($id, $dosenId);
-        if (!$row || $row['status'] !== 'menunggu') {
-            return false;
-        }
-
-        $sql = "UPDATE persetujuan_pembimbing
-                   SET status = 'disetujui',
-                       catatan = NULL,
-                       waktu_keputusan = NOW()
-                 WHERE id = :id
-                   AND tahap = 'proposal'
-                   AND status = 'menunggu'";
-        $params = [':id' => (int) $id];
-
-        if ($dosenId !== null) {
-            $sql .= " AND dosen_id = :dosen_id";
-            $params[':dosen_id'] = (int) $dosenId;
-        }
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
-
-        return $stmt->rowCount() > 0;
+        return $this->simpanKeputusan($mahasiswaId, 'disetujui', null, $dosenId);
     }
 
-    public function tolak($id, $catatan = '', $dosenId = null)
+    public function tolak($mahasiswaId, $catatan = '', $dosenId = null)
     {
-        $row = $this->getById($id, $dosenId);
+        return $this->simpanKeputusan($mahasiswaId, 'ditolak', $catatan !== '' ? $catatan : null, $dosenId);
+    }
+
+    private function simpanKeputusan($mahasiswaId, $status, $catatan = null, $dosenId = null)
+    {
+        $row = $this->getById($mahasiswaId, $dosenId);
         if (!$row || $row['status'] !== 'menunggu') {
             return false;
         }
 
-        $sql = "UPDATE persetujuan_pembimbing
-                   SET status = 'ditolak',
-                       catatan = :catatan,
-                       waktu_keputusan = NOW()
-                 WHERE id = :id
-                   AND tahap = 'proposal'
-                   AND status = 'menunggu'";
-        $params = [
-            ':catatan' => $catatan !== '' ? $catatan : null,
-            ':id'      => (int) $id,
-        ];
-
-        if ($dosenId !== null) {
-            $sql .= " AND dosen_id = :dosen_id";
-            $params[':dosen_id'] = (int) $dosenId;
+        $kelompokId = !empty($row['kelompok_id']) ? (int) $row['kelompok_id'] : null;
+        if (!$kelompokId) {
+            return false;
         }
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
+        $effectiveDosenId = $dosenId !== null ? (int) $dosenId : $this->getActivePembimbingId($kelompokId);
+        if (!$effectiveDosenId) {
+            return false;
+        }
 
-        return $stmt->rowCount() > 0;
+        $stmt = $this->db->prepare(
+            "INSERT INTO persetujuan_pembimbing
+                (kelompok_id, mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
+             VALUES
+                (:kelompok_id, :mahasiswa_id, 'proposal', :dosen_id, :status, :catatan, NOW())
+             ON DUPLICATE KEY UPDATE
+                dosen_id = VALUES(dosen_id),
+                status = VALUES(status),
+                catatan = VALUES(catatan),
+                waktu_keputusan = NOW()"
+        );
+        $stmt->execute([
+            ':kelompok_id'  => $kelompokId,
+            ':mahasiswa_id' => (int) $mahasiswaId,
+            ':dosen_id'     => $effectiveDosenId,
+            ':status'       => $status,
+            ':catatan'      => $catatan,
+        ]);
+
+        return true;
+    }
+
+    private function getActivePembimbingId($kelompokId)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT dosen_id
+               FROM dosen_pembimbing_kelompok
+              WHERE kelompok_id = ? AND status = 'aktif'
+              ORDER BY id DESC
+              LIMIT 1"
+        );
+        $stmt->execute([(int) $kelompokId]);
+        $id = $stmt->fetchColumn();
+
+        return $id === false ? null : (int) $id;
     }
 }

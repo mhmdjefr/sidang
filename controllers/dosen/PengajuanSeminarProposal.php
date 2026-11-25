@@ -26,6 +26,8 @@ class PengajuanSeminarProposal
             return;
         }
 
+        $this->model->syncStatusPengajuanProposal($dosenId);
+
         $search  = trim((string) ($_GET['q'] ?? ''));
         $perPage = $this->perPage;
 
@@ -58,6 +60,8 @@ class PengajuanSeminarProposal
             return;
         }
 
+        $this->model->syncStatusPengajuanProposal($dosenId);
+
         try {
             $result = $this->model->terima($id, $dosenId);
             if ($result) {
@@ -75,6 +79,8 @@ class PengajuanSeminarProposal
         if ($dosenId === false) {
             return;
         }
+
+        $this->model->syncStatusPengajuanProposal($dosenId);
 
         $alasan = trim((string) ($_POST['alasan_penolakan'] ?? ''));
         if ($alasan === '') {

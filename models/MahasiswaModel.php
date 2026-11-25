@@ -19,7 +19,7 @@ class MahasiswaModel
                        dp.nomor_telepon AS no_hp,
                        ps.kode AS prodi,
                        k.nama AS kelas,
-                       m.status_mahasiswa AS status,
+                       a.status AS status,
                        o.nama AS ortu_nama,
                        o.no_telepon AS ortu_no_hp
                 FROM mahasiswa m
@@ -58,7 +58,7 @@ class MahasiswaModel
                 $params[':filter_kelas'] = $kelas;
             }
         } elseif ($filter === 'aktif' || $filter === 'nonaktif') {
-            $conditions[] = "m.status_mahasiswa = :filter_status";
+            $conditions[] = "a.status = :filter_status";
             $params[':filter_status'] = $filter;
         }
 
@@ -97,7 +97,10 @@ class MahasiswaModel
 
     public function countAktif()
     {
-        $stmt = $this->db->query("SELECT COUNT(*) FROM mahasiswa WHERE status_mahasiswa = 'aktif'");
+        $stmt = $this->db->query("SELECT COUNT(*)
+                                  FROM mahasiswa m
+                                  JOIN akun a ON a.id = m.akun_id
+                                  WHERE a.status = 'aktif'");
         return (int) $stmt->fetchColumn();
     }
 
@@ -152,8 +155,27 @@ class MahasiswaModel
         return "(SELECT k.id FROM kelas k JOIN program_studi p ON p.id = k.program_studi_id WHERE p.kode = ? AND k.nama = ?)";
     }
 
+    // ambil id role; kalau belum ada di tabel role, dibuat dulu
+    private function roleId($nama, $deskripsi)
+    {
+        $stmt = $this->db->prepare("SELECT id FROM role WHERE nama = ?");
+        $stmt->execute([$nama]);
+        $existingId = $stmt->fetchColumn();
+        if ($existingId !== false) {
+            return $existingId;
+        }
+
+        $nextId = (int) $this->db->query("SELECT COALESCE(MAX(id), 0) + 1 FROM role")->fetchColumn();
+        $stmt = $this->db->prepare("INSERT INTO role (id, nama, deskripsi) VALUES (?, ?, ?)");
+        $stmt->execute([$nextId, $nama, $deskripsi]);
+
+        return $nextId;
+    }
+
     public function create($data)
     {
+        $status = in_array($data['status'] ?? '', ['aktif', 'nonaktif'], true) ? $data['status'] : 'aktif';
+
         $this->db->beginTransaction();
 
         try {
@@ -163,14 +185,14 @@ class MahasiswaModel
                 $data['nim'],
                 $data['email'],
                 password_hash($data['nim'], PASSWORD_DEFAULT),
-                $data['status'],
+                $status,
             ]);
             $akunId = $this->db->lastInsertId();
 
-            // 2. mahasiswa
+            // 2. mahasiswa (status_mahasiswa dimulai dari 'aktif' untuk tahap akademik, terpisah dari status akun)
             $stmt = $this->db->prepare("INSERT INTO mahasiswa
                 (akun_id, tipe_profil, nim, nama, program_studi_id, kelas_id, angkatan, status_mahasiswa)
-                VALUES (?, 'mahasiswa', ?, ?, " . $this->prodiIdSql() . ", " . $this->kelasIdSql() . ", ?, ?)");
+                VALUES (?, 'mahasiswa', ?, ?, " . $this->prodiIdSql() . ", " . $this->kelasIdSql() . ", ?, 'aktif')");
             $stmt->execute([
                 $akunId,
                 $data['nim'],
@@ -178,7 +200,6 @@ class MahasiswaModel
                 $data['prodi'],
                 $data['prodi'], $data['kelas'],
                 $this->angkatanDariNim($data['nim']),
-                $data['status'],
             ]);
             $id = $this->db->lastInsertId();
 
@@ -190,13 +211,7 @@ class MahasiswaModel
             $this->simpanOrangTua($id, $data);
 
             // 5. otomatis pasang role mahasiswa ke akun_role
-            $rStmt = $this->db->prepare("SELECT id FROM role WHERE nama = 'mahasiswa'");
-            $rStmt->execute();
-            $roleId = $rStmt->fetchColumn();
-            if (!$roleId) {
-                $this->db->exec("INSERT INTO role (nama, deskripsi) VALUES ('mahasiswa', 'Mahasiswa')");
-                $roleId = $this->db->lastInsertId();
-            }
+            $roleId = $this->roleId('mahasiswa', 'Mahasiswa');
             $link = $this->db->prepare("INSERT IGNORE INTO akun_role (akun_id, role_id) VALUES (?, ?)");
             $link->execute([$akunId, $roleId]);
 
@@ -210,6 +225,8 @@ class MahasiswaModel
 
     public function update($id, $data)
     {
+        $status = in_array($data['status'] ?? '', ['aktif', 'nonaktif'], true) ? $data['status'] : null;
+
         $this->db->beginTransaction();
 
         try {
@@ -217,14 +234,24 @@ class MahasiswaModel
             $stmt->execute([$id]);
             $akunId = $stmt->fetchColumn();
 
-            $stmt = $this->db->prepare("UPDATE akun SET email = ?, status = ? WHERE id = ?");
-            $stmt->execute([$data['email'], $data['status'], $akunId]);
+            if (!$akunId) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            if ($status !== null) {
+                $stmt = $this->db->prepare("UPDATE akun SET username = ?, email = ?, status = ? WHERE id = ?");
+                $stmt->execute([$data['nim'], $data['email'], $status, $akunId]);
+            } else {
+                $stmt = $this->db->prepare("UPDATE akun SET username = ?, email = ? WHERE id = ?");
+                $stmt->execute([$data['nim'], $data['email'], $akunId]);
+            }
 
             $stmt = $this->db->prepare("UPDATE mahasiswa
                 SET nim = ?, nama = ?,
                     program_studi_id = " . $this->prodiIdSql() . ",
                     kelas_id = " . $this->kelasIdSql() . ",
-                    angkatan = ?, status_mahasiswa = ?
+                    angkatan = ?
                 WHERE id = ?");
             $stmt->execute([
                 $data['nim'],
@@ -232,7 +259,6 @@ class MahasiswaModel
                 $data['prodi'],
                 $data['prodi'], $data['kelas'],
                 $this->angkatanDariNim($data['nim']),
-                $data['status'],
                 $id,
             ]);
 
@@ -273,9 +299,6 @@ class MahasiswaModel
                 $this->db->rollBack();
                 return 0;
             }
-
-            $stmtMhs = $this->db->prepare("UPDATE mahasiswa SET status_mahasiswa = ? WHERE id IN ($placeholders)");
-            $stmtMhs->execute(array_merge([$status], $ids));
 
             $stmtAkun = $this->db->prepare(
                 "UPDATE akun a
@@ -375,13 +398,7 @@ class MahasiswaModel
 
         $this->db->beginTransaction();
         try {
-            $rStmt = $this->db->prepare("SELECT id FROM role WHERE nama = 'mahasiswa'");
-            $rStmt->execute();
-            $roleId = $rStmt->fetchColumn();
-            if (!$roleId) {
-                $this->db->exec("INSERT INTO role (nama, deskripsi) VALUES ('mahasiswa', 'Mahasiswa')");
-                $roleId = $this->db->lastInsertId();
-            }
+            $roleId = $this->roleId('mahasiswa', 'Mahasiswa');
 
             foreach ($allMhs as $m) {
                 $nim = trim((string)$m['nim']);
