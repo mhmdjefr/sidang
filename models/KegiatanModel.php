@@ -101,14 +101,21 @@ class KegiatanModel
      */
     public function create($data)
     {
+        // Ambil periode_akademik_id aktif secara otomatis jika tidak dikirim dari form
+        $periodeId = $data['periode_akademik_id'] ?? null;
+        if ($periodeId === null) {
+            $qPeriode = $this->db->query("SELECT id FROM periode_akademik ORDER BY id DESC LIMIT 1");
+            $periodeId = $qPeriode ? ($qPeriode->fetchColumn() ?: 1) : 1;
+        }
+
         $stmt = $this->db->prepare("INSERT INTO {$this->table} (periode_akademik_id, nama, deskripsi, jenis_kegiatan, tanggal_mulai, tanggal_selesai, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
         return $stmt->execute([
-            $data['periode_akademik_id'] ?? null,
-            $data['nama'],
+            $periodeId,
+            $data['nama_kegiatan'] ?? $data['nama'],
             $data['deskripsi'] ?? null,
-            $data['jenis_kegiatan'] ?? null,
-            $data['tanggal_mulai'] ?? null,
-            $data['tanggal_selesai'] ?? null,
+            $data['jenis_kegiatan'] ?? 'umum',
+            $data['mulai'] ?? $data['tanggal_mulai'],
+            $data['selesai'] ?? $data['tanggal_selesai'],
             $data['status'] ?? 'aktif'
         ]);
     }
@@ -118,15 +125,12 @@ class KegiatanModel
      */
     public function update($id, $data)
     {
-        $stmt = $this->db->prepare("UPDATE {$this->table} SET periode_akademik_id = ?, nama = ?, deskripsi = ?, jenis_kegiatan = ?, tanggal_mulai = ?, tanggal_selesai = ?, status = ? WHERE id = ?");
+        $stmt = $this->db->prepare("UPDATE {$this->table} SET nama = ?, deskripsi = ?, tanggal_mulai = ?, tanggal_selesai = ? WHERE id = ?");
         return $stmt->execute([
-            $data['periode_akademik_id'] ?? null,
-            $data['nama'],
+            $data['nama_kegiatan'] ?? $data['nama'],
             $data['deskripsi'] ?? null,
-            $data['jenis_kegiatan'] ?? null,
-            $data['tanggal_mulai'] ?? null,
-            $data['tanggal_selesai'] ?? null,
-            $data['status'] ?? 'aktif',
+            $data['mulai'] ?? $data['tanggal_mulai'],
+            $data['selesai'] ?? $data['tanggal_selesai'],
             $id
         ]);
     }
@@ -136,7 +140,7 @@ class KegiatanModel
      */
     public function delete($id)
     {
-        $stmt = $this->db->prepare("DELETE FROM {$this->table} WHERE id = ?");
-        return $stmt->execute([$id]);
+        $stmt = $this->db->prepare("DELETE FROM jadwal_kegiatan WHERE id = :id");
+        return $stmt->execute(['id' => $id]);
     }
 }

@@ -16,14 +16,15 @@ $columns = [
     'mahasiswa' => 'Mahasiswa',
     'dosen'     => 'Dosen',
     'tanggal'   => 'Tanggal',
-    'judul'     => 'Judul Skripsi',
+    'judul'     => 'Judul',
 ];
 
 $widths = [
-    'mahasiswa' => 22,
-    'dosen'     => 20,
+    'mahasiswa' => 18,
+    'dosen'     => 16,
     'tanggal'   => 14,
-    'judul'     => 24,
+    'jenis_label' => 12,
+    'judul'     => 20,
 ];
 
 // teks kecil di bawah isi sel:  kolom => [kunci data, awalan]
@@ -41,7 +42,7 @@ $sortOptions = [
 ];
 
 $searchPlaceholder = 'Cari nama mahasiswa, nim, atau judul...';
-$itemLabel         = 'pengajuan sidang skripsi';
+$itemLabel         = 'pengajuan sidang';
 $modalFormId       = 'modalForm' . $modalName;      // dipakai form.php sebagai awalan id modal
 
 // ====================================================================
@@ -85,7 +86,7 @@ if (is_file($formFile)) {
 
     <!-- ===================== JUDUL ===================== -->
     <div class="d-flex flex-column gap-1">
-        <h3 class="mb-0 fw-bold">Pengajuan Sidang Skripsi</h3>
+        <h3 class="mb-0 fw-bold">Pengajuan Sidang</h3>
         <p class="small m-0" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
     </div>
 
@@ -195,6 +196,8 @@ if (is_file($formFile)) {
                                             <td class="py-2 <?= $key === $firstKey ? 'fw-semibold' : '' ?>">
                                                 <?php if ($key === 'tanggal'): ?>
                                                     <div class="text-nowrap"><?= htmlspecialchars($formatTanggal($cell)) ?></div>
+                                                <?php elseif ($key === 'jenis_label'): ?>
+                                                    <span class="badge text-bg-light"><?= htmlspecialchars($cell) ?></span>
                                                 <?php else: ?>
                                                     <div class="cell-ellipsis" title="<?= htmlspecialchars($cell) ?>"><?= htmlspecialchars($cell) ?></div>
                                                     <?php if (isset($subText[$key])): ?>

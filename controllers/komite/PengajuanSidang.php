@@ -65,23 +65,62 @@ class PengajuanSidang
     }
 
     // GET /komite/pengajuan-sidang/{id}/jadwalkan
-    // TODO: halaman/form penjadwalan sidang belum dibuat.
-    // Untuk sementara hanya memastikan pengajuannya ada, lalu kembali ke daftar.
     public function jadwalkan($id)
     {
-        if (!ctype_digit((string) $id) || $this->model->getById($id) === null) {
+        $pengajuan = ctype_digit((string) $id) ? $this->model->getById($id) : null;
+        if ($pengajuan === null) {
             http_response_code(404);
             echo '404 - Pengajuan not found';
             return;
         }
 
-        $this->flash('info', 'Fitur penjadwalan sidang belum tersedia.');
-        $this->redirect();
-    }
+        $sidangModel = $this->load->model('Sidang');
+        $dosenList   = $sidangModel->getDosenList();
 
-    // ------------------------------------------------------------------
-    // helper
-    // ------------------------------------------------------------------
+        if (count($dosenList) < 3) {
+            $this->flash('danger', 'Minimal harus ada 3 dosen di sistem untuk penjadwalan otomatis.');
+            $this->redirect();
+        }
+
+        // Ambil pembimbing dari daftar pengajuan untuk menghindari bentrok penguji
+        $pembimbingId = null;
+        foreach ($sidangModel->getApplicationsForScheduling() as $app) {
+            if ((int) $app['id'] === (int) $id) {
+                $pembimbingId = (int) ($app['pembimbing_id'] ?? 0);
+                break;
+            }
+        }
+
+        // Pilih 3 dosen penguji berbeda (prioritaskan selain pembimbing)
+        $kandidat = array_values(array_filter($dosenList, fn($d) => (int) $d['id'] !== $pembimbingId));
+        if (count($kandidat) < 3) {
+            $kandidat = $dosenList;
+        }
+
+        // Gunakan tanggal dari pengajuan (atau besok jika kosong/lewat)
+        $rawTanggal = $pengajuan['tanggal_pengajuan'] ?? $pengajuan['tanggal'] ?? '';
+        $tanggal    = ($rawTanggal && strtotime($rawTanggal) >= strtotime(date('Y-m-d')))
+            ? date('Y-m-d', strtotime($rawTanggal))
+            : date('Y-m-d', strtotime('+1 day'));
+
+        try {
+            $sidangModel->create([
+                'pendaftaran_sidang_id' => (int) $id,
+                'lokasi'                => 'Ruang Sidang 1',
+                'tanggal'               => $tanggal,
+                'jam_mulai'             => '09:00',
+                'jam_selesai'           => '10:00',
+                'penguji1'              => (int) $kandidat[0]['id'],
+                'penguji2'              => (int) $kandidat[1]['id'],
+                'penguji3'              => (int) $kandidat[2]['id'],
+            ]);
+            $this->flash('success', 'Pengajuan berhasil dijadwalkan otomatis.');
+        } catch (Throwable $e) {
+            $this->flash('danger', 'Gagal menjadwalkan sidang: ' . $e->getMessage());
+        }
+
+        $this->redirect('/komite/sidang');
+    }
 
     private function formatTanggal($tgl)
     {
@@ -105,9 +144,9 @@ class PengajuanSidang
         return $flash;
     }
 
-    private function redirect()
+    private function redirect($path = self::BASE_PATH)
     {
-        header('Location: ' . BASE_URL . self::BASE_PATH);
+        header('Location: ' . BASE_URL . $path);
         exit;
     }
 }

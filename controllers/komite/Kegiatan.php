@@ -105,6 +105,23 @@ class Kegiatan
         $this->redirect('success', 'Data kegiatan berhasil diperbarui.');
     }
 
+    public function delete($id)
+    {
+        if ($this->model->getById($id) === null) {
+            http_response_code(404);
+            echo '404 - Kegiatan not found';
+            return;
+        }
+
+        try {
+            $this->model->delete($id);
+        } catch (PDOException $e) {
+            $this->redirect('danger', 'Data kegiatan gagal dihapus.');
+        }
+
+        $this->redirect('success', 'Data kegiatan berhasil dihapus.');
+    }
+
     private function getFormData()
     {
         return [

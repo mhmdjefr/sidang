@@ -31,7 +31,7 @@ class Sidang
         $totalPages  = max(1, (int) ceil($total / $perPage));
         $currentPage = min(max(1, (int) ($_GET['page'] ?? 1)), $totalPages);
 
-        $rows = $this->model->getAll($search, $sort, $currentPage, $perPage);
+        $rows = $this->model->getAll($search, $sort, $perPage, ($currentPage - 1) * $perPage);
 
         // format tanggal untuk tampilan tabel; nilai asli disimpan di tanggal_value (untuk input date di form)
         foreach ($rows as &$row) {
@@ -56,6 +56,9 @@ class Sidang
             'currentPage' => $currentPage,
             'totalPages'  => $totalPages,
             'flash'       => $this->pullFlash(),
+            'applications' => $this->model->getApplicationsForScheduling(),
+            'dosenList'    => $this->model->getDosenList(),
+            'selectedApplicationId' => (int) ($_GET['pendaftaran_sidang_id'] ?? 0),
 
             // data kalender
             'events'      => $this->model->getEventsByMonth($bulan),
@@ -73,8 +76,14 @@ class Sidang
             $this->redirect();
         }
 
-        $this->model->create($data);
-        $this->flash('success', 'Jadwal sidang berhasil ditambahkan.');
+        try {
+            $this->model->create($data);
+            $this->flash('success', 'Jadwal sidang berhasil ditambahkan.');
+        } catch (PDOException $e) {
+            $this->flash('danger', 'Database menolak penjadwalan sidang: ' . $e->getMessage());
+        } catch (RuntimeException $e) {
+            $this->flash('danger', $e->getMessage());
+        }
         $this->redirect();
     }
 
@@ -119,28 +128,38 @@ class Sidang
     private function collectInput(): ?array
     {
         $data = [
-            'nim'      => trim($_POST['nim']           ?? ''),
-            'tempat'   => trim($_POST['tempat']        ?? ''),
-            'tanggal'  => trim($_POST['tanggal_value'] ?? ''),
-            'waktu'    => trim($_POST['waktu']         ?? ''),
-            'judul'    => trim($_POST['judul']         ?? ''),
-            'penguji1' => trim($_POST['penguji1']      ?? ''),
-            'penguji2' => trim($_POST['penguji2']      ?? ''),
-            'penguji3' => trim($_POST['penguji3']      ?? ''),
+            'pendaftaran_sidang_id' => trim($_POST['pendaftaran_sidang_id'] ?? ''),
+            'lokasi' => trim($_POST['lokasi'] ?? ''),
+            'tanggal' => trim($_POST['tanggal'] ?? ''),
+            'jam_mulai' => trim($_POST['jam_mulai'] ?? ''),
+            'jam_selesai' => trim($_POST['jam_selesai'] ?? ''),
+            'penguji1' => trim($_POST['penguji1'] ?? ''),
+            'penguji2' => trim($_POST['penguji2'] ?? ''),
+            'penguji3' => trim($_POST['penguji3'] ?? ''),
         ];
 
-        foreach (['nim', 'tempat', 'tanggal', 'waktu', 'penguji1'] as $wajib) {
+        foreach (['pendaftaran_sidang_id', 'lokasi', 'tanggal', 'jam_mulai', 'jam_selesai', 'penguji1', 'penguji2', 'penguji3'] as $wajib) {
             if ($data[$wajib] === '') {
                 return null;
             }
         }
 
-        // validasi format tanggal (YYYY-MM-DD) dan jam (HH:MM)
-        $d = DateTime::createFromFormat('Y-m-d', $data['tanggal']);
+        if (!ctype_digit($data['pendaftaran_sidang_id']) || !ctype_digit($data['penguji1'])
+            || !ctype_digit($data['penguji2']) || !ctype_digit($data['penguji3'])
+            || count(array_unique([$data['penguji1'], $data['penguji2'], $data['penguji3']])) !== 3) {
+            return null;
+        }
+
+        $d = DateTime::createFromFormat('!Y-m-d', $data['tanggal']);
         if (!$d || $d->format('Y-m-d') !== $data['tanggal']) {
             return null;
         }
-        if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $data['waktu'])) {
+        foreach (['jam_mulai', 'jam_selesai'] as $jam) {
+            if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $data[$jam])) {
+                return null;
+            }
+        }
+        if (strtotime($data['jam_selesai']) <= strtotime($data['jam_mulai'])) {
             return null;
         }
 
