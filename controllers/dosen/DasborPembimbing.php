@@ -55,7 +55,10 @@ class DasborPembimbing
         );
         $period = $this->model->getActiveAcademicPeriod();
         $periodLabel = $period
-            ? 'Tahun Ajaran: ' . $period['tahun_ajaran'] . ' — Semester ' . ucfirst($period['semester'])
+            ? 'T.A. ' . $period['tahun_ajaran'] . ' · Semester ' . ucfirst($period['semester'])
+            : 'Periode akademik aktif belum ditetapkan';
+        $cycleLabel = $period
+            ? 'Semester ' . ucfirst($period['semester']) . ' ' . $period['tahun_ajaran']
             : 'Periode akademik aktif belum ditetapkan';
 
         $progressItems = [
@@ -108,7 +111,7 @@ class DasborPembimbing
             'from' => $totalMahasiswa > 0 ? $offset + 1 : 0,
             'to' => $totalMahasiswa > 0 ? min($totalMahasiswa, $offset + count($mahasiswaList)) : 0,
             'tahunAjaran' => $periodLabel,
-            'siklusTahun' => $period['tahun_ajaran'] ?? 'belum ditetapkan',
+            'siklusLabel' => $cycleLabel,
         ]);
     }
 

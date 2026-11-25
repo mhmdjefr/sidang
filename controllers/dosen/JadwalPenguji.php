@@ -35,6 +35,12 @@ class JadwalPenguji
             return;
         }
 
+        if ($this->model->getDosenIdByAkunId($akunId) === null) {
+            http_response_code(403);
+            echo '403 - Profil dosen tidak ditemukan';
+            return;
+        }
+
         $today = new DateTimeImmutable('today');
         $month = $_GET['month'] ?? $today->format('Y-m');
         if (!is_string($month) || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
@@ -63,6 +69,7 @@ class JadwalPenguji
             $monthStart->format('Y-m-d'),
             $monthEnd->format('Y-m-d')
         );
+        $academicPeriod = $this->load->model('JadwalBimbingan')->getActiveAcademicPeriod();
         $upcoming = $this->model->getUpcoming($akunId, $today->format('Y-m-d'));
         $stats = $this->model->getStats(
             $akunId,
@@ -104,6 +111,9 @@ class JadwalPenguji
             'slug' => 'dosen/jadwal-penguji',
             'menuKey' => 'dosen',
             'hariIni' => $this->formatIndonesianDate($today, $monthNames),
+            'academicPeriodLabel' => $academicPeriod
+                ? 'T.A. ' . $academicPeriod['tahun_ajaran'] . ' · Semester ' . ucfirst($academicPeriod['semester'])
+                : 'Periode akademik aktif belum ditetapkan',
             'month' => $month,
             'monthLabel' => $monthNames[(int) $monthStart->format('n')] . ' ' . $monthStart->format('Y'),
             'previousMonth' => $monthStart->modify('-1 month')->format('Y-m'),

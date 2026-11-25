@@ -39,10 +39,9 @@ if (is_file($formFile)) {
 ?>
 
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Arimo:wght@400;500;600;700&display=swap");
 .main:has(.bp-detail-page) { background:#F8FAFC; }
-.bp-detail-page { --color-text:#000; --color-bg:#F8FAFC; width:100%; min-width:0; margin:0; padding:10px 4px 24px; color:#000; font-family:Arimo,sans-serif; font-size:14px; }
-.bp-detail-title { color: var(--primary); font-size: 24px; font-weight: 700; margin: 0 0 2px; }
+.bp-detail-page { --color-text:#1E293B; --color-bg:#F8FAFC; width:100%; min-width:0; margin:0; padding:10px 4px 24px; color:var(--color-text); font-family:inherit; font-size:14px; }
+.bp-detail-title { color:var(--color-text); font-size:1.75rem; font-weight:700; margin:0 0 2px; }
 .bp-detail-subtitle { color: var(--color-text-desc); font-size: 12px; margin: 0 0 17px; }
 .bp-profile-card, .bp-session-card { background: #fff; border: 1px solid var(--color-secondary); border-radius: 8px; box-shadow: 0 1px 5px rgba(15, 23, 42, .04); }
 .bp-profile-card { padding: 14px 16px; }
@@ -62,7 +61,7 @@ if (is_file($formFile)) {
 .bp-status-line { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
 .bp-status-line strong { font-size: 14px; }
 .bp-status-line span { color: var(--color-text-desc); font-size: 12px; }
-.bp-requirement { color: var(--primary); font-size: 12px; font-weight: 700; margin-top: 4px; }
+.bp-requirement { color: #198754; font-size: 12px; font-weight: 700; margin-top: 4px; }
 .bp-requirement.pending { color: var(--color-text-desc); }
 .bp-requirement.danger { color: var(--danger); }
 .bp-sessions-heading { align-items: center; color: var(--primary); display: flex; justify-content: space-between; margin: 17px 0 9px; }
@@ -76,7 +75,7 @@ if (is_file($formFile)) {
 .bp-session-title h3 { color: var(--primary); font-size: 14px; font-weight: 700; margin: 0; }
 .bp-session-meta { color: var(--color-text-desc); font-size: 12px; margin-top: 2px; }
 .bp-review-badge { background: var(--color-bg); border: 1px solid var(--color-secondary); border-radius: 8px; color: var(--color-text-desc); font-size: 12px; padding: 3px 7px; white-space: nowrap; }
-.bp-review-badge.accepted { background: var(--color-secondary); border-color: var(--color-secondary); color: var(--primary); }
+.bp-review-badge.accepted { background: #EAF7EF; border-color: #198754; color: #198754; }
 .bp-review-badge.rejected { background: var(--color-bg); border-color: var(--danger); color: var(--danger); }
 .bp-summary { background: var(--color-bg); border: 1px solid var(--color-secondary); border-radius: 8px; margin-top: 9px; padding: 9px; }
 .bp-summary label { color: var(--color-text-desc); display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
@@ -84,19 +83,21 @@ if (is_file($formFile)) {
 .bp-session-actions { align-items: center; display: flex; justify-content: space-between; margin-top: 9px; }
 .bp-action-group { display: flex; gap: 8px; }
 .bp-btn-detail, .bp-btn-accept, .bp-btn-reject { border: 0; border-radius: 8px; color: #fff; font-size: 14px; font-weight: 600; min-width: 74px; padding: 6px 10px; }
-.bp-btn-detail, .bp-btn-accept { background: var(--primary); }
+.bp-btn-detail { background: var(--primary); }
+.bp-btn-accept { background: #198754; }
 .bp-btn-reject { background: var(--danger); }
-.bp-btn-detail:hover, .bp-btn-accept:hover { background: var(--primary); }
+.bp-btn-detail:hover { background: var(--primary); }
+.bp-btn-accept:hover { background: #157347; }
 .bp-btn-reject:hover { background: var(--danger); }
-.bp-session-modal { --color-text:#000; --color-bg:#F8FAFC; font-family:Arimo,sans-serif; }
+.bp-session-modal { --color-text:#1E293B; --color-bg:#F8FAFC; font-family:inherit; }
 .bp-session-modal .modal-dialog { max-width: min(828px, calc(100vw - 1rem)); }
-.bp-session-modal .modal-content { background:var(--primary); border: 0; border-radius: 8px; padding:8px; }
-.bp-session-modal .modal-header,.bp-session-modal .modal-footer { background:var(--primary); border: 0; color:#fff; }
+.bp-session-modal .modal-content { background:#fff; border:1px solid var(--color-secondary); border-radius:12px; overflow:hidden; }
+.bp-session-modal .modal-header,.bp-session-modal .modal-footer { background:#fff; border-color:var(--color-secondary); color:var(--color-text); }
 .bp-session-modal .modal-header { padding: 17px 20px 10px; }
-.bp-session-modal .modal-body { background:#fff; border-radius:8px; color:#000; padding: 7px 20px 15px; }
-.bp-session-modal .btn-close { filter:brightness(0) invert(1); }
-.bp-modal-title { border-left: 4px solid #fff; color: #fff; font-size: 18px; font-weight: 700; line-height: 1.3; padding-left: 9px; }
-.bp-modal-subtitle { color: #fff; font-size: 12px; margin: 2px 0 0 13px; }
+.bp-session-modal .modal-body { background:#fff; color:var(--color-text); padding: 12px 20px 15px; }
+.bp-session-modal .btn-close { filter:none; }
+.bp-modal-title { border-left: 4px solid var(--primary); color: var(--primary); font-size: 18px; font-weight: 700; line-height: 1.3; padding-left: 9px; }
+.bp-modal-subtitle { color: var(--color-text-desc); font-size: 12px; margin: 2px 0 0 13px; }
 .bp-modal-section { border: 1px solid var(--color-secondary); border-radius: 8px; margin-bottom: 9px; padding: 11px; }
 .bp-modal-section h4 { border-bottom: 1px solid var(--color-secondary); color: var(--primary); font-size: 12px; font-weight: 700; margin: 0 0 8px; padding-bottom: 7px; }
 .bp-modal-grid { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -166,10 +167,10 @@ if (is_file($formFile)) {
                 <div class="bp-overline mb-1">STATUS</div>
                 <div class="bp-status-line">
                     <strong>Bimbingan <?= $e($bimbinganLabel) ?></strong>
-                    <span>(<?= $e($approvedSessions) ?> logbook disetujui · <?= $e($totalSessions) ?> tercatat)</span>
+                    <span>(<?= $e($approvedSessions) ?> Pertemuan Terlaksana)</span>
                 </div>
                 <div class="bp-requirement <?= $e($student['status_type'] ?? (strpos($student['status'], 'Belum') === 0 ? 'pending' : 'success')) ?>">
-                    <i class="bi bi-circle-fill me-1" style="font-size:.48rem"></i><?= $e($student['status']) ?>
+                    <i class="bi <?= ($student['status_type'] ?? '') === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill' ?> me-1"></i><?= $e($student['status']) ?>
                 </div>
             </div>
         </div>
@@ -202,7 +203,7 @@ if (is_file($formFile)) {
                 <span class="bp-review-badge <?= $e($statusClass) ?>"><?= $e($entry['status']) ?></span>
             </div>
             <div class="bp-summary">
-                <label>Materi Pembahasan:</label>
+                <label>Catatan Perbaikan:</label>
                 <p><?= $e($entry['ringkasan']) ?></p>
             </div>
             <div class="bp-session-actions">
@@ -252,7 +253,7 @@ if (is_file($formFile)) {
                         </section>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-outline-danger btn-sm px-3" data-bs-dismiss="modal">Tutup</button>
+                        <button type="button" class="btn btn-outline-primary btn-sm px-3" data-bs-dismiss="modal">Tutup</button>
                         <?php if ($entry['status'] === 'Menunggu Review'): ?>
                             <div class="bp-action-group">
                                 <form method="post" action="<?= $e(BASE_URL) ?>/dosen/<?= $e($routeSlug) ?>/<?= $e($student['id']) ?>/reject">

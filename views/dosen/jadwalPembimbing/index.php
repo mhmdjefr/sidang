@@ -31,51 +31,52 @@ $initialSlotsJson = json_encode(
 ?>
 
 <style>
-    @import url("https://fonts.googleapis.com/css2?family=Arimo:wght@400;500;600;700&display=swap");
-
-    .main:has(.jb-page) { background:#F8FAFC; }
-    .jb-page { color:#000;width:100%;margin:0;padding:10px 4px 24px;font-family:Arimo,sans-serif;font-size:14px; }
+    .jb-page { color:var(--color-text,#1E293B);width:100%;margin:0;padding:10px 4px 24px;font-family:inherit;font-size:14px; }
     .jb-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.75rem; }
-    .jb-heading h1 { color:var(--color-text,#1E293B);font-family:'Plus Jakarta Sans','Inter',sans-serif;font-size:calc(1.3rem + .6vw);font-weight:700;line-height:1.2;margin:0 0 .35rem; }
-    .jb-heading .jb-muted { color:var(--color-text-desc,#64748B);font-family:'Plus Jakarta Sans','Inter',sans-serif;font-size:14px; }
-    .jb-muted { color:#64748B;font-size:12px; }
-    .jb-period { background:#EAF3FD;border-radius:6px;color:#004684;font-size:11px;padding:5px 10px;white-space:nowrap; }
-    .jb-toolbar { display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem; }
-    .jb-today { display:flex;align-items:center;gap:.55rem;color:#111827;font-size:13px;font-weight:700; }
-    .jb-today-label { background:#00A6A6;border-radius:7px;color:#fff;padding:6px 10px; }
+    .jb-period { background:var(--color-secondary,#E8F1FA);border-radius:999px;color:var(--primary,#004684);font-size:0.8125rem;font-weight:500;padding:0.5rem 0.75rem;white-space:nowrap; }
+    .jb-toolbar { display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.25rem; }
+    .jb-today { display:flex;align-items:center;gap:.55rem;color:var(--color-text,#1E293B);font-size:13px;font-weight:700; }
+    .jb-today-label { background:var(--color-tertiary,#00A6A6);border-radius:7px;color:#fff;padding:6px 10px;white-space:nowrap; }
     .jb-stats { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-bottom:1.25rem; }
-    .jb-card { background:#fff;border:1px solid #E8F1FA;border-radius:8px;box-shadow:0 1px 5px rgba(15,23,42,.04); }
-    .jb-stat { padding:1rem 1.15rem; }
-    .jb-stat span { display:block;color:#64748B;font-size:12px; }
-    .jb-stat span:first-child { color:#004684;font-weight:700;letter-spacing:.04em;text-transform:uppercase; }
-    .jb-stat strong { display:block;color:#111827;font-size:24px;line-height:1.2;margin:.25rem 0; }
+    .jb-card { background:#fff;border:1px solid var(--color-border,#E2E8F0);border-radius:var(--radius-md,10px);box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,.05)); }
+    .jb-stat { display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:1rem 1.15rem; }
+    .jb-stat > div span { display:block;color:var(--color-text-desc,#64748B);font-size:12px; }
+    .jb-stat > div span:first-child { color:var(--primary,#004684);font-weight:700;letter-spacing:.04em;text-transform:uppercase; }
+    .jb-stat strong { display:block;color:var(--color-text,#1E293B);font-size:24px;line-height:1.2;margin:.25rem 0; }
+    .jb-stat-icon { align-items:center;background:var(--color-secondary,#E8F1FA);border-radius:10px;color:var(--primary,#004684);display:inline-flex;flex:0 0 44px;height:44px;justify-content:center; }
     .jb-layout { display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,.8fr);gap:1.1rem; }
     .jb-calendar { padding:1rem 1.15rem 1.2rem; }
-    .jb-calendar-head { display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:1rem; }
-    .jb-calendar-head h2,.jb-upcoming h2 { color:#004684;font-size:18px;font-weight:700;margin:0; }
+    .jb-calendar-head { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem; }
+    .jb-calendar-head h2,.jb-upcoming h2 { color:var(--primary,#004684);font-size:18px;font-weight:700;margin:0; }
+    .jb-calendar-controls { display:flex;align-items:center;flex-wrap:wrap;gap:.75rem;justify-content:flex-end; }
     .jb-month-control { display:flex;align-items:center;gap:.8rem; }
-    .jb-month-control a { display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid #E8F1FA;border-radius:8px;color:#004684;background:#F8FAFC;text-decoration:none; }
-    .jb-month-control strong { min-width:130px;text-align:center; }
+    .jb-month-control a { display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--primary,#004684);background:var(--bg-input,#F8FAFC);text-decoration:none; }
+    .jb-month-control strong { color:var(--color-text,#1E293B);min-width:130px;text-align:center; }
     .jb-weekdays,.jb-days { display:grid;grid-template-columns:repeat(7,minmax(0,1fr)); }
-    .jb-weekdays div { text-align:center;color:#004684;font-size:12px;font-weight:700;padding:8px 0; }
-    .jb-day { min-height:112px;padding:.45rem;border-top:1px solid #E8F1FA;border-right:1px solid #E8F1FA;overflow:hidden; }
+    .jb-weekdays div { text-align:center;color:var(--primary,#004684);font-size:12px;font-weight:700;padding:8px 0; }
+    .jb-weekdays div:last-child { color:var(--danger,#DC3545); }
+    .jb-day { min-height:112px;padding:.45rem;border-top:1px solid var(--color-border,#E2E8F0);border-right:1px solid var(--color-border,#E2E8F0);overflow:hidden; }
     .jb-day:nth-child(7n) { border-right:0; }
-    .jb-day-number { display:flex;align-items:center;justify-content:center;width:27px;height:27px;border-radius:8px;font-size:14px;margin-bottom:.3rem; }
-    .jb-day.outside .jb-day-number { color:#64748B; }
-    .jb-day.today .jb-day-number { background:#004684;color:#fff;font-weight:700; }
-    .jb-event { display:block;width:100%;text-align:left;border:1px solid #E8F1FA;border-left:3px solid #004684;border-radius:8px;padding:.32rem .4rem;margin:.22rem 0;background:#E8F1FA;color:#004684;font-size:12px;line-height:1.25;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-    .jb-event.proposal { border-left-color:#00A6A6;background:#E8F8F7;color:#087F8C; }
+    .jb-day-number { display:flex;align-items:center;justify-content:center;width:27px;height:27px;border-radius:8px;color:var(--color-text,#1E293B);font-size:14px;margin-bottom:.3rem; }
+    .jb-day.outside { background:var(--bg-input,#F8FAFC); }
+    .jb-day.outside .jb-day-number { color:var(--color-text-desc,#64748B); }
+    .jb-day:nth-child(7n):not(.outside):not(.today) .jb-day-number { color:var(--danger,#DC3545); }
+    .jb-day.today .jb-day-number { background:var(--primary,#004684);color:#fff;font-weight:700; }
+    .jb-event { display:block;width:100%;text-align:left;border:1px solid var(--color-secondary,#E8F1FA);border-left:3px solid var(--primary,#004684);border-radius:8px;padding:.32rem .4rem;margin:.22rem 0;background:var(--color-secondary,#E8F1FA);color:var(--primary,#004684);font-size:12px;line-height:1.25;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+    .jb-event.proposal { border-left-color:var(--color-tertiary,#00A6A6);background:#E8F8F7;color:#087F8C; }
     .jb-event.skripsi { border-left-color:#F59E0B;background:#FFF7E8;color:#B45309; }
-    .jb-event.penuh { border-color:#DC3545;background:#F8FAFC;color:#DC3545; }
-    .jb-event.dibatalkan { border-color:#DC3545;background:#F8FAFC;color:#DC3545; }
-    .jb-category { min-width:155px;height:34px;border:1px solid #E8F1FA;border-radius:8px;color:#475569;font-size:12px; }
+    .jb-event.penuh { border-color:var(--danger,#DC3545);background:var(--bg-input,#F8FAFC);color:var(--danger,#DC3545); }
+    .jb-event.dibatalkan { border-color:var(--danger,#DC3545);background:var(--bg-input,#F8FAFC);color:var(--danger,#DC3545); }
+    .jb-category { width:auto;min-width:165px;height:34px;border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--color-text,#1E293B);font-size:12px; }
     .jb-upcoming { padding:1rem; }
-    .jb-upcoming-item { padding:.85rem 0;border-bottom:1px solid #E8F1FA; }
+    .jb-overline { color:var(--color-text-desc,#64748B);font-size:12px;font-weight:700;margin-bottom:.25rem; }
+    .jb-upcoming h2 { margin:0 0 .75rem; }
+    .jb-upcoming-item { padding:.85rem 0;border-bottom:1px solid var(--color-border,#E2E8F0); }
     .jb-upcoming-item:last-child { border-bottom:0; }
-    .jb-upcoming-item strong { display:block;font-size:14px; }
-    .jb-upcoming-item p { margin:.25rem 0;color:#64748B;font-size:12px; }
+    .jb-upcoming-item strong { display:block;color:var(--color-text,#1E293B);font-size:14px; }
+    .jb-upcoming-item p { margin:.25rem 0;color:var(--color-text-desc,#64748B);font-size:12px; }
     .jb-upcoming-item button { margin-top:.4rem; }
-    .jb-empty { padding:1rem;color:#64748B;background:#F8FAFC;border:1px solid #E8F1FA;border-radius:8px;font-size:14px; }
+    .jb-empty { padding:1rem;color:var(--color-text-desc,#64748B);background:var(--bg-input,#F8FAFC);border:1px solid var(--color-border,#E2E8F0);border-radius:8px;font-size:14px; }
     .jb-booking { border:1px solid #E8F1FA;border-radius:8px;padding:.75rem;margin:.5rem 0; }
     .jb-booking strong { display:block;font-size:14px; }
     .jb-booking small { color:#64748B;font-size:12px; }
@@ -142,15 +143,15 @@ $initialSlotsJson = json_encode(
     .jb-time-arrows button:last-child { border-radius:0 0 7px 0;border-top:0; }
     .jb-time-arrows button:hover { background:#EAF3FD; }
     .jb-time-separator { color:#004684;font-size:20px;font-weight:700;padding-bottom:15px; }
-    .jb-modal { font-family:Arimo,sans-serif; }
-    .jb-modal .form-control,.jb-modal .form-select { border:1px solid #E8F1FA;border-radius:8px;color:#000;font-family:Arimo,sans-serif;font-size:14px; }
+    .jb-modal { font-family:inherit; }
+    .jb-modal .form-control,.jb-modal .form-select { border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--color-text,#1E293B);font-family:inherit;font-size:14px; }
     .jb-modal .jb-slot-card .form-control { font-size:11px;min-height:30px;padding:4px 6px; }
     .jb-modal .input-group > .form-control { border-radius:8px 0 0 8px; }
     .jb-modal .input-group > .jb-time-picker-trigger { border-radius:0 8px 8px 0; }
     .jb-modal .btn { border-radius:8px; }
-    .jb-page .btn-primary,.jb-modal .btn-primary { background:#004684;border-color:#004684;color:#fff; }
-    .jb-page .btn-outline-primary { border-color:#004684;color:#004684; }
-    .jb-page .btn-outline-primary:hover { background:#004684;color:#fff; }
+    .jb-page .btn-primary,.jb-modal .btn-primary { background:var(--primary,#004684);border-color:var(--primary,#004684);color:#fff; }
+    .jb-page .btn-outline-primary { border-color:var(--primary,#004684);color:var(--primary,#004684); }
+    .jb-page .btn-outline-primary:hover { background:var(--primary,#004684);color:#fff; }
     .jb-page .btn { border-radius:8px; }
     @media(max-width:900px) { .jb-layout { grid-template-columns:1fr; } }
     @media(max-width:650px) {
@@ -160,6 +161,8 @@ $initialSlotsJson = json_encode(
         .jb-heading { flex-direction:column; }
         .jb-period { align-self:flex-start; }
         .jb-toolbar { align-items:flex-start;flex-direction:column; }
+        .jb-calendar-controls { width:100%;justify-content:space-between; }
+        .jb-category { flex:1 1 auto; }
         .jb-modal-grid { grid-template-columns:1fr; }
         .jb-slot-list { max-height:190px; }
     }
@@ -167,9 +170,9 @@ $initialSlotsJson = json_encode(
 
 <main class="jb-page">
     <div class="jb-heading">
-        <div>
-            <h1>Jadwal Pembimbing</h1>
-            <div class="jb-muted">Atur slot bimbingan dan pantau mahasiswa yang telah memesan jadwal.</div>
+        <div class="d-flex flex-column gap-1">
+            <h3 class="mb-0 fw-bold">Jadwal Pembimbing</h3>
+            <p class="small m-0" style="color: var(--color-text-desc);">Atur slot bimbingan dan pantau mahasiswa yang telah memesan jadwal.</p>
         </div>
         <span class="jb-period"><?= $e($academicPeriodLabel) ?></span>
     </div>
@@ -192,35 +195,47 @@ $initialSlotsJson = json_encode(
 
     <div class="jb-stats">
         <div class="jb-card jb-stat">
-            <span>Jadwal Bimbingan Minggu Ini</span>
-            <strong><?= (int) $stats['total_slot'] ?></strong>
-            <span>Sesi bimbingan yang dijadwalkan minggu ini</span>
+            <div>
+                <span>Jadwal Bimbingan Minggu Ini</span>
+                <strong><?= (int) $stats['total_slot'] ?></strong>
+                <span>Sesi bimbingan yang dijadwalkan minggu ini</span>
+            </div>
+            <div class="jb-stat-icon" aria-hidden="true"><i class="bi bi-calendar-event fs-5"></i></div>
         </div>
         <div class="jb-card jb-stat">
-            <span>Bimbingan Terjadwal</span>
-            <strong><?= (int) $stats['total_pemesanan'] ?></strong>
-            <span>Pemesanan mahasiswa pada minggu ini</span>
+            <div>
+                <span>Bimbingan Terjadwal</span>
+                <strong><?= (int) $stats['total_pemesanan'] ?></strong>
+                <span>Pemesanan mahasiswa pada minggu ini</span>
+            </div>
+            <div class="jb-stat-icon" aria-hidden="true"><i class="bi bi-people fs-5"></i></div>
         </div>
         <div class="jb-card jb-stat">
-            <span>Slot Bimbingan Terbuka</span>
-            <strong><?= (int) $stats['slot_tersedia'] ?></strong>
-            <span>Slot aktif yang masih memiliki kuota</span>
+            <div>
+                <span>Slot Bimbingan Terbuka</span>
+                <strong><?= (int) $stats['slot_tersedia'] ?></strong>
+                <span>Slot aktif yang masih memiliki kuota</span>
+            </div>
+            <div class="jb-stat-icon" aria-hidden="true"><i class="bi bi-calendar-check fs-5"></i></div>
         </div>
     </div>
 
     <div class="jb-layout">
         <section class="jb-card jb-calendar">
             <div class="jb-calendar-head">
-                <div class="jb-month-control">
-                    <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $previousMonth) ?>" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
-                    <strong><?= $e($monthLabel) ?></strong>
-                    <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $nextMonth) ?>" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
+                <h2>Kalender Bimbingan</h2>
+                <div class="jb-calendar-controls">
+                    <div class="jb-month-control">
+                        <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $previousMonth) ?>" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
+                        <strong><?= $e($monthLabel) ?></strong>
+                        <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $nextMonth) ?>" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
+                    </div>
+                    <select class="form-select jb-category" id="jbCategoryFilter" aria-label="Pilih kategori jadwal">
+                        <option value="all">Pilih Kategori</option>
+                        <option value="proposal">Bimbingan Proposal</option>
+                        <option value="skripsi">Bimbingan Skripsi</option>
+                    </select>
                 </div>
-                <select class="form-select jb-category" id="jbCategoryFilter" aria-label="Pilih kategori jadwal">
-                    <option value="all">Pilih Kategori</option>
-                    <option value="proposal">Bimbingan Proposal</option>
-                    <option value="skripsi">Bimbingan Skripsi</option>
-                </select>
             </div>
             <div class="jb-weekdays">
                 <?php foreach ($dayNames as $dayName): ?>
