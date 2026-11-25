@@ -38,7 +38,7 @@ $currentPage    = min($totalPages, max(1, (int) ($currentPage ?? 1)));
 $from           = (int) ($from ?? ($total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0));
 $to             = (int) ($to ?? ($total > 0 ? min($total, $from + count($mahasiswaList) - 1) : 0));
 $tahunAjaran    = $tahunAjaran ?? 'Periode akademik aktif belum ditetapkan';
-$siklusTahun    = $siklusTahun ?? 'belum ditetapkan';
+$siklusLabel    = $siklusLabel ?? 'Periode akademik aktif belum ditetapkan';
 
 if ($totalPages <= 7) {
     $pageItems = range(1, $totalPages);
@@ -169,7 +169,7 @@ if (is_file($formFile)) {
                     Progres Kelulusan Mahasiswa
                 </h5>
                 <div class="text-muted small mb-3" style="font-size: 0.8rem;">
-                    Pemantauan mahasiswa pada siklus Semester Ganjil <?= $e($siklusTahun) ?>
+                    Pemantauan mahasiswa pada siklus <?= $e($siklusLabel) ?>
                 </div>
 
                 <div class="row g-3">

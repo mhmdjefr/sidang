@@ -73,7 +73,7 @@ class JadwalPembimbing
             'menuKey' => 'dosen',
             'hariIni' => $this->formatIndonesianDate($today, $monthNames),
             'academicPeriodLabel' => $academicPeriod
-                ? 'T.A. ' . $academicPeriod['tahun_ajaran'] . ' ' . ucfirst($academicPeriod['semester'])
+                ? 'T.A. ' . $academicPeriod['tahun_ajaran'] . ' · Semester ' . ucfirst($academicPeriod['semester'])
                 : 'Periode akademik aktif belum ditetapkan',
             'month' => $month,
             'monthLabel' => $monthNames[(int) $monthStart->format('n')] . ' ' . $monthStart->format('Y'),

@@ -12,6 +12,7 @@ $upcoming = $upcoming ?? [];
 $modalEvents = $modalEvents ?? [];
 $calendarDays = $calendarDays ?? [];
 $weekdays = $weekdays ?? ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+$academicPeriodLabel = $academicPeriodLabel ?? 'Periode akademik aktif belum ditetapkan';
 
 $e = fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 $monthUrl = fn($monthValue) => $e(
@@ -19,49 +20,57 @@ $monthUrl = fn($monthValue) => $e(
 );
 $dateLabel = function ($value) {
     $date = new DateTimeImmutable($value);
+    $weekdays = [
+        1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis',
+        5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu',
+    ];
     $months = [
         1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
         5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
         9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
     ];
 
-    return $date->format('j') . ' ' . $months[(int) $date->format('n')] . ' ' . $date->format('Y');
+    return $weekdays[(int) $date->format('N')] . ', '
+        . $date->format('j') . ' ' . $months[(int) $date->format('n')] . ' ' . $date->format('Y');
 };
 
 require_once __DIR__ . '/../../layout/header.php';
 ?>
 
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Arimo:wght@400;500;600;700&display=swap");
 .main:has(.jp-page) { background:#F8FAFC; }
-.jp-page { color:#000;width:100%;margin:0;padding:10px 4px 24px;font-family:Arimo,sans-serif;font-size:14px; }
+.jp-page { color:var(--color-text,#1E293B);width:100%;margin:0;padding:10px 4px 24px;font-family:inherit;font-size:14px; }
 .jp-heading { align-items:flex-start;display:flex;justify-content:space-between;gap:1rem;margin-bottom:.75rem; }
 .jp-title { color:var(--color-text,#1E293B);font-family:'Plus Jakarta Sans','Inter',sans-serif;font-size:calc(1.3rem + .6vw);font-weight:700;line-height:1.2;margin:0 0 .35rem; }
 .jp-subtitle { color:var(--color-text-desc,#64748B);font-family:'Plus Jakarta Sans','Inter',sans-serif;font-size:14px;margin:0; }
-.jp-today { align-items:center;color:#111827;display:flex;font-size:13px;font-weight:700;gap:.55rem; }
+.jp-heading-meta { align-items:flex-end;display:flex;flex-direction:column;gap:.45rem; }
+.jp-period { background:#eaf3fd;border-radius:999px;color:#004684;font-size:.8125rem;font-weight:500;padding:.5rem .75rem;white-space:nowrap; }
+.jp-today { align-items:center;color:var(--color-text,#1E293B);display:flex;font-size:13px;font-weight:700;gap:.55rem; }
 .jp-today-label { background:#00A6A6;border-radius:7px;color:#fff;flex:0 0 auto;padding:6px 10px;white-space:nowrap; }
-.jp-date { background:#E8F1FA;border:1px solid #E8F1FA;border-radius:8px;color:#004684;font-size:12px;font-weight:700;padding:8px 12px;white-space:nowrap; }
-.jp-card { background:#fff;border:1px solid #E8F1FA;border-radius:8px;box-shadow:0 1px 5px rgba(15,23,42,.04); }
+.jp-date { background:#eaf3fd;border:0;border-radius:999px;color:#004684;font-size:12px;font-weight:600;padding:6px 10px;white-space:nowrap; }
+.jp-card { background:#fff;border:1px solid var(--color-border,#E2E8F0);border-radius:var(--radius-md,10px);box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,.05)); }
 .jp-stats { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-bottom:1.25rem; }
 .jp-stat { padding:1rem 1.15rem; }
 .jp-stat span { color:#64748B;display:block;font-size:12px; }
 .jp-stat span:first-child { color:#004684;font-weight:700;letter-spacing:.04em;text-transform:uppercase; }
-.jp-stat strong { color:#111827;display:block;font-size:24px;line-height:1.2;margin:.25rem 0; }
+.jp-stat strong { color:var(--color-text,#1E293B);display:block;font-size:24px;line-height:1.2;margin:.25rem 0; }
 .jp-layout { display:grid;gap:1.1rem;grid-template-columns:minmax(0,1.8fr) minmax(270px,.8fr); }
 .jp-calendar-card { padding:1rem 1.15rem 1.2rem; }
 .jp-calendar-head { align-items:center;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-bottom:1rem; }
 .jp-calendar-heading,.jp-upcoming h2 { color:#004684;font-size:18px;font-weight:700;margin:0; }
 .jp-calendar-controls { align-items:center;display:flex;flex-wrap:wrap;gap:.8rem;justify-content:flex-end; }
 .jp-calendar-title { align-items:center;display:flex;gap:.8rem; }
-.jp-calendar-title strong { color:#000;font-size:14px;font-weight:700;line-height:1.5;min-width:130px;text-align:center; }
+.jp-calendar-title strong { color:var(--color-text,#1E293B);font-size:14px;font-weight:700;line-height:1.5;min-width:130px;text-align:center; }
 .jp-month-nav { align-items:center;background:#F8FAFC;border:1px solid #E8F1FA;border-radius:8px;color:#004684;display:inline-flex;height:34px;justify-content:center;text-decoration:none;width:34px; }
 .jp-weekdays,.jp-days { display:grid;grid-template-columns:repeat(7,minmax(0,1fr)); }
 .jp-weekdays div { color:#004684;font-size:12px;font-weight:700;padding:8px 0;text-align:center; }
 .jp-day { background:#fff;border:0;border-right:1px solid #E8F1FA;border-top:1px solid #E8F1FA;min-height:112px;overflow:hidden;padding:.45rem; }
 .jp-day:nth-child(7n) { border-right:0; }
 .jp-day.outside { background:#F8FAFC; }
-.jp-day-number { align-items:center;color:#000;display:inline-flex;font-size:14px;height:27px;justify-content:center;margin-bottom:.3rem;width:27px; }
+.jp-day-number { align-items:center;color:var(--color-text,#1E293B);display:inline-flex;font-size:14px;height:27px;justify-content:center;margin-bottom:.3rem;width:27px; }
 .jp-day.outside .jp-day-number { color:#64748B; }
+.jp-weekdays div:last-child { color:#DC3545; }
+.jp-day:nth-child(7n):not(.outside):not(.today) .jp-day-number { color:#DC3545; }
 .jp-day.today .jp-day-number { background:#004684;border-radius:8px;color:#fff;font-weight:700; }
 .jp-event { background:#E8F1FA;border:1px solid #E8F1FA;border-left:3px solid #004684;border-radius:8px;color:#004684;cursor:pointer;display:block;font-size:12px;line-height:1.25;margin:.22rem 0;max-width:100%;overflow:hidden;padding:.32rem .4rem;text-align:left;text-overflow:ellipsis;white-space:nowrap;width:100%; }
 .jp-event.proposal { background:#E8F1FA;border-left-color:#004684;color:#004684; }
@@ -74,31 +83,32 @@ require_once __DIR__ . '/../../layout/header.php';
 .jp-overline { color:#64748B;font-size:12px;font-weight:700;margin-bottom:.25rem; }
 .jp-upcoming h2 { margin:0 0 .75rem; }
 .jp-upcoming-item { background:#fff;border:1px solid #E8F1FA;border-radius:8px;margin:.65rem 0;padding:.75rem; }
-.jp-upcoming-time,.jp-upcoming-name { color:#000;font-size:14px;font-weight:700; }
+.jp-upcoming-date { color:var(--color-text,#1E293B);font-size:14px;font-weight:700;margin-bottom:.45rem; }
+.jp-upcoming-time,.jp-upcoming-name { color:var(--color-text,#1E293B);font-size:14px;font-weight:700; }
 .jp-upcoming-name { margin-top:.25rem; }
 .jp-upcoming-meta { color:#64748B;font-size:12px;margin-top:.25rem; }
-.jp-upcoming-title { background:#F8FAFC;border:1px solid #E8F1FA;border-radius:8px;color:#000;font-size:14px;line-height:1.4;margin-top:.5rem;padding:.6rem;overflow:hidden;text-overflow:ellipsis; }
+.jp-upcoming-title { background:#F8FAFC;border:1px solid #E8F1FA;border-radius:8px;color:var(--color-text,#1E293B);font-size:14px;line-height:1.4;margin-top:.5rem;padding:.6rem;overflow:hidden;text-overflow:ellipsis; }
 .jp-empty { background:#F8FAFC;border:1px solid #E8F1FA;border-radius:8px;color:#64748B;font-size:14px;padding:1rem; }
-.jp-modal { font-family:Arimo,sans-serif; }
+.jp-modal { font-family:inherit; }
 .jp-modal .modal-dialog { max-width:min(828px,calc(100vw - 1rem)); }
-.jp-modal .modal-content { background:#fff;border:1px solid #E2E8F0;border-radius:12px;box-shadow:0 18px 48px rgba(15,23,42,.2);overflow:hidden; }
-.jp-modal .modal-header { align-items:flex-start;background:#fff;border:0;border-bottom:1px solid #E8F1FA;color:#111827;padding:14px 18px; }
+.jp-modal .modal-content { background:#fff;border:1px solid var(--color-border,#E2E8F0);border-radius:12px;box-shadow:0 18px 48px rgba(15,23,42,.2);overflow:hidden; }
+.jp-modal .modal-header { align-items:flex-start;background:#fff;border:0;border-bottom:1px solid #E8F1FA;color:var(--color-text,#1E293B);padding:14px 18px; }
 .jp-modal .modal-footer { background:#fff;border:0;border-top:1px solid #E8F1FA; }
-.jp-modal .modal-title { color:#111827;font-size:16px;font-weight:700; }
+.jp-modal .modal-title { color:var(--color-text,#1E293B);font-size:16px;font-weight:700; }
 .jp-modal .modal-header .text-muted { color:#64748B!important; }
 .jp-modal .btn-close { filter:none; }
-.jp-modal .modal-body { background:#fff;border-radius:0;color:#000;max-height:80vh;overflow-y:auto;padding:14px 18px; }
+.jp-modal .modal-body { background:#fff;border-radius:0;color:var(--color-text,#1E293B);max-height:80vh;overflow-y:auto;padding:14px 18px; }
 .jp-modal .btn { border-radius:8px; }
 .jp-detail-section { background:#fff;border:1px solid #E8F1FA;border-radius:8px;margin-bottom:12px;padding:14px; }
 .jp-detail-section:last-child { margin-bottom:0; }
 .jp-detail-section h3 { color:#004684;font-size:12px;font-weight:700;margin:0 0 10px; }
 .jp-detail-grid { display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr)); }
 .jp-detail-field label { color:#64748B;display:block;font-size:12px;margin-bottom:4px; }
-.jp-detail-field div { background:#F8FAFC;border:1px solid #E8F1FA;border-radius:8px;color:#000;font-size:14px;line-height:1.45;min-height:36px;overflow-wrap:anywhere;padding:8px 12px; }
+.jp-detail-field div { background:#F8FAFC;border:1px solid #E8F1FA;border-radius:8px;color:var(--color-text,#1E293B);font-size:14px;line-height:1.45;min-height:36px;overflow-wrap:anywhere;padding:8px 12px; }
 .jp-person { align-items:center;background:#F8FAFC;border:1px solid #E8F1FA;border-radius:8px;display:flex;gap:10px;margin-bottom:8px;padding:10px 14px; }
 .jp-person:last-child { margin-bottom:0; }
 .jp-person-initial { align-items:center;background:#004684;border-radius:8px;color:#fff;display:inline-flex;flex:0 0 28px;font-size:12px;height:28px;justify-content:center; }
-.jp-person-name { color:#000;font-size:14px;font-weight:600; }
+.jp-person-name { color:var(--color-text,#1E293B);font-size:14px;font-weight:600; }
 .jp-person-meta { color:#64748B;font-size:12px;margin-top:2px; }
 .jp-status { border-radius:8px;display:inline-block;font-size:12px;font-weight:600;padding:5px 12px; }
 .jp-status.terjadwal,.jp-status.selesai { background:#E8F1FA;color:#004684; }
@@ -111,6 +121,7 @@ require_once __DIR__ . '/../../layout/header.php';
 @media (max-width: 900px) { .jp-layout { grid-template-columns: 1fr; } }
 @media (max-width: 650px) {
     .jp-heading { flex-direction: column; }
+    .jp-heading-meta { align-items:flex-start; }
     .jp-stats { grid-template-columns: 1fr; gap: .65rem; }
     .jp-day { min-height: 78px; padding: .25rem; }
     .jp-event { font-size: .65rem; padding: .25rem; }
@@ -124,9 +135,12 @@ require_once __DIR__ . '/../../layout/header.php';
             <h1 class="jp-title">Jadwal Penguji</h1>
             <p class="jp-subtitle">Agenda seminar proposal dan sidang skripsi yang menugaskan Anda sebagai penguji.</p>
         </div>
-        <div class="jp-today">
-            <span class="jp-today-label">Hari Ini</span>
-            <span><?= $e($hariIni) ?></span>
+        <div class="jp-heading-meta">
+            <span class="jp-period"><?= $e($academicPeriodLabel) ?></span>
+            <div class="jp-today">
+                <span class="jp-today-label">Hari Ini</span>
+                <span><?= $e($hariIni) ?></span>
+            </div>
         </div>
     </div>
 
@@ -196,13 +210,14 @@ require_once __DIR__ . '/../../layout/header.php';
             <?php else: ?>
                 <?php foreach ($upcoming as $event): ?>
                     <article class="jp-upcoming-item">
+                        <div class="jp-upcoming-date"><?= $e($dateLabel($event['tanggal'])) ?></div>
                         <div class="d-flex justify-content-between align-items-center gap-2">
                             <span class="jp-upcoming-time"><?= $e($event['jam_mulai']) ?>–<?= $e($event['jam_selesai']) ?></span>
                             <span class="badge jp-date"><?= $e($event['jenis_label']) ?></span>
                         </div>
                         <div class="jp-upcoming-name"><?= $e($event['peserta'][0]['nama'] ?? 'Peserta sidang') ?></div>
                         <div class="jp-upcoming-meta">
-                            <?= $e($dateLabel($event['tanggal'])) ?> · <?= $e($event['peran_label']) ?>
+                            <?= $e($event['peran_label']) ?>
                         </div>
                         <div class="jp-upcoming-title"><?= $e($event['judul'] ?: 'Judul belum tersedia') ?></div>
                         <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-bs-toggle="modal" data-bs-target="#sidangDetail<?= $e($event['id']) ?>">

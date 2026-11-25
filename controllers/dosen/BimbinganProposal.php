@@ -27,25 +27,6 @@ class BimbinganProposal
 
         $search = trim(is_string($_GET['q'] ?? null) ? $_GET['q'] : '');
         $sort = is_string($_GET['sort'] ?? null) ? $_GET['sort'] : '';
-        $today = new DateTimeImmutable('today');
-        $month = $_GET['month'] ?? $today->format('Y-m');
-        if (!is_string($month) || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
-            http_response_code(400);
-            echo '400 - Format bulan harus YYYY-MM';
-            return;
-        }
-
-        $monthStart = DateTimeImmutable::createFromFormat('!Y-m-d', $month . '-01');
-        $dateErrors = DateTimeImmutable::getLastErrors();
-        if (
-            $monthStart === false
-            || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))
-        ) {
-            http_response_code(400);
-            echo '400 - Bulan tidak valid';
-            return;
-        }
-
         $pageNumber = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
         $pageNumber = $pageNumber !== false && $pageNumber > 0 ? $pageNumber : 1;
         $pageSize = 10;
@@ -62,48 +43,7 @@ class BimbinganProposal
             $offset
         );
 
-        $monthEnd = $monthStart->modify('last day of this month');
-        $agendaBimbingan = $this->jadwalModel->getBookedSlotsByStage(
-            $dosenId,
-            $pageConfig['tahap'],
-            $monthStart->format('Y-m-d'),
-            $monthEnd->format('Y-m-d')
-        );
-        $agendaTerdekat = $this->jadwalModel->getUpcomingBookedSlotsByStage(
-            $dosenId,
-            $pageConfig['tahap'],
-            $today->format('Y-m-d')
-        );
-
-        $weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-        $monthNames = [
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
-        ];
-        $agendaByDate = [];
-        $modalAgenda = [];
-        foreach (array_merge($agendaBimbingan, $agendaTerdekat) as $agenda) {
-            $modalAgenda[$agenda['id']] = $agenda;
-        }
-        foreach ($agendaBimbingan as $agenda) {
-            $agendaByDate[$agenda['tanggal']][] = $agenda;
-        }
-
-        $calendarStart = $monthStart->modify('-' . ((int) $monthStart->format('N') - 1) . ' days');
-        $calendarDays = [];
-        for ($offsetDay = 0; $offsetDay < 42; $offsetDay++) {
-            $date = $calendarStart->modify('+' . $offsetDay . ' days');
-            $dateKey = $date->format('Y-m-d');
-            $calendarDays[] = [
-                'date' => $dateKey,
-                'day' => $date->format('j'),
-                'is_current_month' => $date->format('Y-m') === $month,
-                'is_today' => $dateKey === $today->format('Y-m-d'),
-                'agendas' => $agendaByDate[$dateKey] ?? [],
-            ];
-        }
-
+        $academicPeriod = $this->jadwalModel->getActiveAcademicPeriod();
         $flashKey = $this->flashKey($pageConfig['tahap']);
         $flash = $_SESSION[$flashKey] ?? null;
         unset($_SESSION[$flashKey]);
@@ -112,19 +52,15 @@ class BimbinganProposal
             'slug' => 'dosen/' . $pageConfig['route'],
             'menuKey' => 'dosen',
             'pageConfig' => $pageConfig,
+            'flash' => $flash,
+            'academicPeriodLabel' => $academicPeriod
+                ? 'T.A. ' . $academicPeriod['tahun_ajaran'] . ' · Semester ' . ucfirst($academicPeriod['semester'])
+                : 'Periode akademik aktif belum ditetapkan',
             'dataList' => $dataList,
             'search' => $search,
             'sort' => $sort,
             'page' => $pageNumber,
             'totalPages' => $totalPages,
-            'month' => $month,
-            'monthLabel' => $monthNames[(int) $monthStart->format('n')] . ' ' . $monthStart->format('Y'),
-            'previousMonth' => $monthStart->modify('-1 month')->format('Y-m'),
-            'nextMonth' => $monthStart->modify('+1 month')->format('Y-m'),
-            'weekdays' => $weekdays,
-            'calendarDays' => $calendarDays,
-            'agendaTerdekat' => $agendaTerdekat,
-            'modalAgenda' => array_values($modalAgenda),
             'pageTitle' => $pageConfig['title'],
             'bimbinganLabel' => $pageConfig['label'],
             'routeSlug' => $pageConfig['route'],
@@ -166,9 +102,13 @@ class BimbinganProposal
             static fn($entry) => $entry['status_raw'] === 'disetujui'
         ));
         $minimumSessions = $this->model->getMinimumSessions($pageConfig['tahap']);
+        $requirementLabel = $pageConfig['tahap'] === 'proposal'
+            ? 'Seminar Proposal'
+            : 'Sidang Skripsi';
         $student['status'] = $minimumSessions === null
             ? 'Aturan minimal bimbingan ' . $pageConfig['label'] . ' belum diatur'
-            : $approvedCount . ' dari ' . $minimumSessions . ' logbook disetujui';
+            : (($approvedCount >= $minimumSessions ? 'Memenuhi' : 'Belum Memenuhi')
+                . ' Syarat ' . $requirementLabel);
         $student['status_type'] = $minimumSessions !== null && $approvedCount >= $minimumSessions
             ? 'success'
             : 'pending';

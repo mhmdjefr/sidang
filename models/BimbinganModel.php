@@ -435,19 +435,38 @@ class BimbinganModel
             'disetujui' => 'Disetujui',
             'ditolak' => 'Ditolak',
         ];
+        $weekdayNames = [
+            1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis',
+            5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu',
+        ];
+        $monthNames = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $shortMonthNames = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
+            5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
+            9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
         $logbooks = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $index => $row) {
             $scheduledAt = new DateTimeImmutable($row['tanggal_jadwal']);
             $status = strtolower((string) $row['status']);
             $timeRange = $row['jam_mulai'] . ' - ' . $row['jam_selesai'] . ' WIB';
             $location = $row['tempat'] ?: 'Lokasi belum ditentukan';
+            $dayName = $weekdayNames[(int) $scheduledAt->format('N')];
+            $monthNumber = (int) $scheduledAt->format('n');
+            $year = $scheduledAt->format('Y');
+            $day = $scheduledAt->format('j');
+            $fullDate = $dayName . ', ' . $day . ' ' . $monthNames[$monthNumber] . ' ' . $year;
 
             $logbooks[] = [
                 'id' => (int) $row['id'],
                 'no' => $index + 1,
-                'tanggal' => $scheduledAt->format('d/m/Y'),
-                'tanggal_pendek' => $scheduledAt->format('d M Y'),
-                'tanggal_jadwal' => $scheduledAt->format('d/m/Y'),
+                'tanggal' => $fullDate,
+                'tanggal_pendek' => $dayName . ', ' . $day . ' ' . $shortMonthNames[$monthNumber] . ' ' . $year,
+                'tanggal_jadwal' => $fullDate,
                 'tempat' => $location,
                 'waktu' => $timeRange,
                 'ruang' => $location,

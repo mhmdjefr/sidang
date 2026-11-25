@@ -39,7 +39,7 @@ $initialSlotsJson = json_encode(
     .jb-heading h1 { color:var(--color-text,#1E293B);font-family:'Plus Jakarta Sans','Inter',sans-serif;font-size:calc(1.3rem + .6vw);font-weight:700;line-height:1.2;margin:0 0 .35rem; }
     .jb-heading .jb-muted { color:var(--color-text-desc,#64748B);font-family:'Plus Jakarta Sans','Inter',sans-serif;font-size:14px; }
     .jb-muted { color:#64748B;font-size:12px; }
-    .jb-period { background:#EAF3FD;border-radius:6px;color:#004684;font-size:11px;padding:5px 10px;white-space:nowrap; }
+    .jb-period { background:#eaf3fd;border-radius:999px;color:#004684;font-size:0.8125rem;font-weight:500;padding:0.5rem 0.75rem;white-space:nowrap; }
     .jb-toolbar { display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem; }
     .jb-today { display:flex;align-items:center;gap:.55rem;color:#111827;font-size:13px;font-weight:700; }
     .jb-today-label { background:#00A6A6;border-radius:7px;color:#fff;padding:6px 10px; }
