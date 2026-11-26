@@ -426,8 +426,7 @@ $renderMahasiswa = function ($mahasiswa, $kelompokId, $bolehHapus = false) use (
                     <!-- Header -->
                     <div class="modal-header px-4 py-3 border-bottom">
                         <div class="d-flex align-items-center gap-3">
-                            <span class="rounded-pill"
-                                  style="width:6px;height:32px;background:var(--primary);"></span>
+                            <span class="rounded-pill bg-primary" style="width: 6px; height: 32px;"></span>
                             <div>
                                 <h5 class="fw-bold mb-0"
                                     id="<?= $e($editId . '-label') ?>"

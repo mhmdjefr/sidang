@@ -27,7 +27,7 @@ class SidangModel
     }
 
     /**
-     * Mengambil data sidang skripsi dengan pencarian, sort, dan pagination
+     * Mengambil satu baris untuk setiap jadwal proposal atau skripsi.
      */
     public function getAll($search = '', $sort = '', $limit = 10, $offset = 0)
     {
@@ -37,27 +37,22 @@ class SidangModel
 
         $stmt = $this->db->prepare(
             "SELECT s.id,
+                    s.pendaftaran_sidang_id,
+                    s.jenis_sidang,
                     m.nama AS mahasiswa,
                     m.nim,
                     s.lokasi AS tempat,
                     s.tanggal,
                     s.jam_mulai AS waktu,
+                    s.jam_selesai,
                     pb.sub_judul,
+                    d1.id AS penguji1_id,
                     d1.nama AS penguji1,
+                    d2.id AS penguji2_id,
                     d2.nama AS penguji2,
+                    d3.id AS penguji3_id,
                     d3.nama AS penguji3
-               FROM {$this->table} s
-               JOIN peserta_sidang ps ON ps.sidang_id = s.id
-               JOIN mahasiswa m ON m.id = ps.mahasiswa_id
-               LEFT JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
-               LEFT JOIN pendaftaran_pembahasan pp ON pp.pendaftaran_id = pds.pendaftaran_id AND pp.mahasiswa_id = m.id
-               LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
-               LEFT JOIN penguji_sidang pj1 ON pj1.sidang_id = s.id AND pj1.peran_penguji = 'penguji_1'
-               LEFT JOIN dosen d1 ON d1.id = pj1.dosen_id
-               LEFT JOIN penguji_sidang pj2 ON pj2.sidang_id = s.id AND pj2.peran_penguji = 'penguji_2'
-               LEFT JOIN dosen d2 ON d2.id = pj2.dosen_id
-               LEFT JOIN penguji_sidang pj3 ON pj3.sidang_id = s.id AND pj3.peran_penguji = 'penguji_3'
-               LEFT JOIN dosen d3 ON d3.id = pj3.dosen_id
+            " . $this->scheduleFrom() . "
               WHERE $where
            ORDER BY $order
               LIMIT :limit OFFSET :offset"
@@ -82,16 +77,8 @@ class SidangModel
         $where  = $this->buildWhere($search, $params);
 
         $stmt = $this->db->prepare(
-            "SELECT COUNT(*)
-               FROM {$this->table} s
-               JOIN peserta_sidang ps ON ps.sidang_id = s.id
-               JOIN mahasiswa m ON m.id = ps.mahasiswa_id
-               LEFT JOIN penguji_sidang pj1 ON pj1.sidang_id = s.id AND pj1.peran_penguji = 'penguji_1'
-               LEFT JOIN dosen d1 ON d1.id = pj1.dosen_id
-               LEFT JOIN penguji_sidang pj2 ON pj2.sidang_id = s.id AND pj2.peran_penguji = 'penguji_2'
-               LEFT JOIN dosen d2 ON d2.id = pj2.dosen_id
-               LEFT JOIN penguji_sidang pj3 ON pj3.sidang_id = s.id AND pj3.peran_penguji = 'penguji_3'
-               LEFT JOIN dosen d3 ON d3.id = pj3.dosen_id
+            "SELECT COUNT(DISTINCT s.id)"
+            . $this->scheduleFrom() . "
               WHERE $where"
         );
         $stmt->execute($params);
@@ -106,26 +93,20 @@ class SidangModel
     {
         $stmt = $this->db->prepare(
             "SELECT s.*,
+                    s.pendaftaran_sidang_id,
+                    s.jenis_sidang,
                     s.lokasi AS tempat,
                     s.jam_mulai AS waktu,
                     m.nama AS mahasiswa,
                     m.nim,
                     pb.sub_judul,
+                    d1.id AS penguji1_id,
                     d1.nama AS penguji1,
+                    d2.id AS penguji2_id,
                     d2.nama AS penguji2,
+                    d3.id AS penguji3_id,
                     d3.nama AS penguji3
-               FROM {$this->table} s
-               JOIN peserta_sidang ps ON ps.sidang_id = s.id
-               JOIN mahasiswa m ON m.id = ps.mahasiswa_id
-               LEFT JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
-               LEFT JOIN pendaftaran_pembahasan pp ON pp.pendaftaran_id = pds.pendaftaran_id AND pp.mahasiswa_id = m.id
-               LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
-               LEFT JOIN penguji_sidang pj1 ON pj1.sidang_id = s.id AND pj1.peran_penguji = 'penguji_1'
-               LEFT JOIN dosen d1 ON d1.id = pj1.dosen_id
-               LEFT JOIN penguji_sidang pj2 ON pj2.sidang_id = s.id AND pj2.peran_penguji = 'penguji_2'
-               LEFT JOIN dosen d2 ON d2.id = pj2.dosen_id
-               LEFT JOIN penguji_sidang pj3 ON pj3.sidang_id = s.id AND pj3.peran_penguji = 'penguji_3'
-               LEFT JOIN dosen d3 ON d3.id = pj3.dosen_id
+            " . $this->scheduleFrom() . "
               WHERE s.id = ?
               LIMIT 1"
         );
@@ -139,100 +120,127 @@ class SidangModel
      */
     public function create($data)
     {
+        $pendaftaranSidangId = (int) ($data['pendaftaran_sidang_id'] ?? 0);
+        $stmt = $this->db->prepare(
+            "SELECT ps.id, ps.kelompok_id, ps.jenis_sidang, kel.periode_akademik_id
+               FROM pendaftaran_sidang ps
+               JOIN pendaftaran p ON p.id = ps.pendaftaran_id AND p.kelompok_id = ps.kelompok_id
+               JOIN kelompok kel ON kel.id = ps.kelompok_id
+              WHERE ps.id = ? AND ps.status = 'diajukan' AND p.status = 'diterima'
+                AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = ps.id)
+              LIMIT 1"
+        );
+        $stmt->execute([$pendaftaranSidangId]);
+        $application = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$application) {
+            throw new RuntimeException('Pengajuan sidang tidak ditemukan, belum diterima, atau sudah dijadwalkan.');
+        }
+
+        $pengujiIds = array_map('intval', [
+            $data['penguji1'] ?? 0,
+            $data['penguji2'] ?? 0,
+            $data['penguji3'] ?? 0,
+        ]);
+        if (in_array(0, $pengujiIds, true) || count(array_unique($pengujiIds)) !== 3) {
+            throw new RuntimeException('Pilih tiga dosen penguji yang berbeda.');
+        }
+
+        $stmt = $this->db->prepare(
+            "SELECT id FROM versi_kriteria
+              WHERE periode_akademik_id = ? AND jenis_sidang = ? AND status = 'aktif'
+              LIMIT 1"
+        );
+        $stmt->execute([$application['periode_akademik_id'], $application['jenis_sidang']]);
+        $versiId = $stmt->fetchColumn();
+        if ($versiId === false) {
+            throw new RuntimeException('Rubrik aktif untuk jenis sidang dan periode ini belum tersedia.');
+        }
+
+        $stmt = $this->db->prepare(
+            "SELECT mahasiswa_id FROM anggota_kelompok
+              WHERE kelompok_id = ? AND status_konfirmasi = 'disetujui'
+              ORDER BY (peran = 'ketua') DESC, id ASC"
+        );
+        $stmt->execute([$application['kelompok_id']]);
+        $mahasiswaIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        if (!$mahasiswaIds) {
+            throw new RuntimeException('Pengajuan tidak memiliki peserta yang sudah disetujui.');
+        }
+
+        
         $this->db->beginTransaction();
         try {
-            $jenis = $data['jenis_sidang'] ?? ($data['jenis'] ?? 'skripsi');
-            $jamMulai = $data['jam_mulai'] ?? $data['waktu'];
-            $jamSelesai = $data['jam_selesai'] ?? date('H:i:s', strtotime($jamMulai . ' +1 hour'));
-            $lokasi = $data['lokasi'] ?? $data['tempat'];
-
-            // Cari periode akademik aktif jika tidak dikirim dari form
-            $periodeId = $data['periode_akademik_id'] ?? null;
-            if (!$periodeId) {
-                $qPeriode = $this->db->query("SELECT id FROM periode_akademik WHERE status = 'aktif' ORDER BY id DESC LIMIT 1");
-                $periodeId = $qPeriode->fetchColumn();
-            }
-
-            // Cari versi kriteria aktif jika tidak dikirim dari form
-            $versiId = $data['versi_kriteria_id'] ?? null;
-            if (!$versiId) {
-                $qVersi = $this->db->prepare("SELECT id FROM versi_kriteria WHERE periode_akademik_id = ? AND jenis_sidang = ? AND status = 'aktif' LIMIT 1");
-                $qVersi->execute([$periodeId, $jenis]);
-                $versiId = $qVersi->fetchColumn();
-            }
-
-            // Cari mahasiswa & pendaftaran_sidang berdasarkan NIM jika ID belum tersedia
-            $mahasiswaId = $data['mahasiswa_id'] ?? null;
-            $kelompokId = $data['kelompok_id'] ?? null;
-            $pendaftaranSidangId = $data['pendaftaran_sidang_id'] ?? null;
-
-            if (!$mahasiswaId && !empty($data['nim'])) {
-                $qMhs = $this->db->prepare(
-                    "SELECT m.id AS mahasiswa_id, ak.kelompok_id, pds.id AS pendaftaran_sidang_id
-                       FROM mahasiswa m
-                       JOIN anggota_kelompok ak ON ak.mahasiswa_id = m.id AND ak.status_konfirmasi = 'disetujui'
-                       JOIN pendaftaran_sidang pds ON pds.kelompok_id = ak.kelompok_id AND pds.jenis_sidang = ?
-                      WHERE m.nim = ?
-                   ORDER BY pds.id DESC LIMIT 1"
-                );
-                $qMhs->execute([$jenis, $data['nim']]);
-                $info = $qMhs->fetch(PDO::FETCH_ASSOC);
-                if ($info) {
-                    $mahasiswaId = $info['mahasiswa_id'];
-                    $kelompokId = $kelompokId ?? $info['kelompok_id'];
-                    $pendaftaranSidangId = $pendaftaranSidangId ?? $info['pendaftaran_sidang_id'];
-                }
-            }
-
             $stmt = $this->db->prepare(
-                "INSERT INTO {$this->table}
+                "INSERT INTO sidang
                  (pendaftaran_sidang_id, kelompok_id, jenis_sidang, versi_kriteria_id, periode_akademik_id, tanggal, jam_mulai, jam_selesai, lokasi)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
             );
             $stmt->execute([
-                $pendaftaranSidangId,
-                $kelompokId,
-                $jenis,
+                $application['id'],
+                $application['kelompok_id'],
+                $application['jenis_sidang'],
                 $versiId,
-                $periodeId,
+                $application['periode_akademik_id'],
                 $data['tanggal'],
-                $jamMulai,
-                $jamSelesai,
-                $lokasi,
+                $data['jam_mulai'],
+                $data['jam_selesai'],
+                $data['lokasi'],
             ]);
 
             $sidangId = $this->db->lastInsertId();
-
-            if ($mahasiswaId && $kelompokId) {
-                $stmtPeserta = $this->db->prepare(
-                    "INSERT INTO peserta_sidang (sidang_id, kelompok_id, mahasiswa_id) VALUES (?, ?, ?)"
-                );
-                $stmtPeserta->execute([$sidangId, $kelompokId, $mahasiswaId]);
+            $stmtPeserta = $this->db->prepare(
+                'INSERT INTO peserta_sidang (sidang_id, kelompok_id, mahasiswa_id) VALUES (?, ?, ?)'
+            );
+            foreach ($mahasiswaIds as $mahasiswaId) {
+                $stmtPeserta->execute([$sidangId, $application['kelompok_id'], $mahasiswaId]);
             }
 
-            $pengujiList = [
-                'penguji_1' => $data['penguji1'] ?? null,
-                'penguji_2' => $data['penguji2'] ?? null,
-                'penguji_3' => $data['penguji3'] ?? null,
-            ];
             $stmtPenguji = $this->db->prepare(
                 "INSERT INTO penguji_sidang (sidang_id, dosen_id, peran_penguji) VALUES (?, ?, ?)"
             );
-            foreach ($pengujiList as $peran => $dosenVal) {
-                if (!empty($dosenVal)) {
-                    $dosenId = is_numeric($dosenVal) ? $dosenVal : $this->findDosenIdByName($dosenVal);
-                    if ($dosenId) {
-                        $stmtPenguji->execute([$sidangId, $dosenId, $peran]);
-                    }
-                }
+            foreach ($pengujiIds as $index => $dosenId) {
+                $stmtPenguji->execute([$sidangId, $dosenId, 'penguji_' . ($index + 1)]);
             }
 
             $this->db->commit();
-            return true;
-        } catch (Exception $e) {
-            $this->db->rollBack();
+            return $sidangId;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $e;
         }
+    }
+
+    public function getApplicationsForScheduling()
+    {
+        $stmt = $this->db->query(
+            "SELECT pds.id, pds.jenis_sidang, pds.tanggal_pengajuan,
+                    m.nama AS mahasiswa, m.nim,
+                    (SELECT dpk.dosen_id FROM dosen_pembimbing_kelompok dpk
+                      WHERE dpk.kelompok_id = pds.kelompok_id AND dpk.status = 'aktif'
+                      ORDER BY dpk.id ASC LIMIT 1) AS pembimbing_id
+               FROM pendaftaran_sidang pds
+               JOIN pendaftaran p ON p.id = pds.pendaftaran_id AND p.kelompok_id = pds.kelompok_id
+               JOIN anggota_kelompok ak ON ak.id = (
+                      SELECT ak2.id FROM anggota_kelompok ak2
+                       WHERE ak2.kelompok_id = pds.kelompok_id
+                         AND ak2.status_konfirmasi = 'disetujui'
+                       ORDER BY (ak2.peran = 'ketua') DESC, ak2.id ASC
+                       LIMIT 1)
+               JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+              WHERE pds.status = 'diajukan' AND p.status = 'diterima'
+                AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id)
+           ORDER BY pds.tanggal_pengajuan, pds.id"
+        );
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getDosenList()
+    {
+        return $this->db->query('SELECT id, nama, nip FROM dosen ORDER BY nama')
+            ->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
@@ -324,9 +332,7 @@ class SidangModel
                     TIME_FORMAT(s.jam_mulai, '%H:%i') AS jam,
                     SUBSTRING_INDEX(m.nama, ' ', 1) AS nama,
                     s.jenis_sidang AS jenis
-               FROM {$this->table} s
-               JOIN peserta_sidang ps ON ps.sidang_id = s.id
-               JOIN mahasiswa m ON m.id = ps.mahasiswa_id
+            " . $this->scheduleFrom() . "
               WHERE s.tanggal BETWEEN ? AND ?
            ORDER BY s.tanggal, s.jam_mulai"
         );
@@ -345,19 +351,24 @@ class SidangModel
                     s.tanggal,
                     CONCAT(TIME_FORMAT(s.jam_mulai, '%H:%i'), ' - ',
                            TIME_FORMAT(s.jam_selesai, '%H:%i')) AS jam,
+                    TIME_FORMAT(s.jam_mulai, '%H:%i') AS waktu,
                     s.jenis_sidang AS jenis,
+                    s.jenis_sidang,
                     m.nama,
+                    m.nama AS mahasiswa,
                     m.nim,
                     pr.nama AS prodi,
                     pb.sub_judul,
-                    s.lokasi AS ruang
-               FROM {$this->table} s
-               JOIN peserta_sidang ps ON ps.sidang_id = s.id
-               JOIN mahasiswa m ON m.id = ps.mahasiswa_id
+                    pb.sub_judul AS judul,
+                    s.lokasi AS ruang,
+                    s.lokasi AS tempat,
+                    dp.nama AS pembimbing,
+                    dp.nip AS pembimbing_nip,
+                    d1.id AS penguji1_id,
+                    d2.id AS penguji2_id,
+                    d3.id AS penguji3_id
+            " . $this->scheduleFrom() . "
                JOIN program_studi pr ON pr.id = m.program_studi_id
-               LEFT JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
-               LEFT JOIN pendaftaran_pembahasan pp ON pp.pendaftaran_id = pds.pendaftaran_id AND pp.mahasiswa_id = m.id
-               LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
               WHERE s.tanggal = (SELECT MIN(tanggal) FROM {$this->table} WHERE tanggal >= CURDATE())
            ORDER BY s.jam_mulai"
         );
@@ -396,12 +407,37 @@ class SidangModel
     // helper
     // ------------------------------------------------------------------
 
-    /**
-     * Kondisi WHERE: hanya sidang skripsi + pencarian nama mahasiswa / NIM / dosen penguji
-     */
+    private function scheduleFrom()
+    {
+        return " FROM {$this->table} s
+                 JOIN peserta_sidang ps ON ps.id = (
+                        SELECT ps2.id FROM peserta_sidang ps2
+                        JOIN anggota_kelompok ak
+                          ON ak.kelompok_id = ps2.kelompok_id
+                         AND ak.mahasiswa_id = ps2.mahasiswa_id
+                         WHERE ps2.sidang_id = s.id
+                         ORDER BY (ak.peran = 'ketua') DESC, ak.id ASC
+                         LIMIT 1)
+                 JOIN mahasiswa m ON m.id = ps.mahasiswa_id
+                 LEFT JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
+                 LEFT JOIN pendaftaran_pembahasan pp
+                   ON pp.pendaftaran_id = pds.pendaftaran_id AND pp.mahasiswa_id = m.id
+                 LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
+                 LEFT JOIN dosen_pembimbing_kelompok dpk
+                   ON dpk.id = (SELECT dpk2.id FROM dosen_pembimbing_kelompok dpk2 WHERE dpk2.kelompok_id = s.kelompok_id AND dpk2.status = 'aktif' ORDER BY dpk2.id ASC LIMIT 1)
+                 LEFT JOIN dosen dp ON dp.id = dpk.dosen_id
+                 LEFT JOIN penguji_sidang pj1 ON pj1.sidang_id = s.id AND pj1.peran_penguji = 'penguji_1'
+                 LEFT JOIN dosen d1 ON d1.id = pj1.dosen_id
+                 LEFT JOIN penguji_sidang pj2 ON pj2.sidang_id = s.id AND pj2.peran_penguji = 'penguji_2'
+                 LEFT JOIN dosen d2 ON d2.id = pj2.dosen_id
+                 LEFT JOIN penguji_sidang pj3 ON pj3.sidang_id = s.id AND pj3.peran_penguji = 'penguji_3'
+                 LEFT JOIN dosen d3 ON d3.id = pj3.dosen_id";
+    }
+
+    /** Filter daftar sidang berdasarkan jenis, mahasiswa, NIM, atau penguji. */
     private function buildWhere($search, array &$params)
     {
-        $where = "s.jenis_sidang = 'skripsi'";
+        $where = "s.jenis_sidang IN ('proposal', 'skripsi')";
 
         if ($search !== null && $search !== '') {
             $where .= ' AND (m.nama LIKE :q1 OR m.nim LIKE :q2
@@ -417,7 +453,7 @@ class SidangModel
 
     private function findDosenIdByName($nama)
     {
-        $stmt = $this->db->prepare("SELECT id FROM dosen WHERE nama = ? LIMIT 1");
+        $stmt = $this->db->prepare('SELECT id FROM dosen WHERE nama = ? LIMIT 1');
         $stmt->execute([$nama]);
         return $stmt->fetchColumn() ?: null;
     }

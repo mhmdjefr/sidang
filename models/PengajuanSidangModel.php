@@ -6,9 +6,6 @@ class PengajuanSidangModel
 {
     private $db;
 
-    // jenis sidang yang ditampilkan di halaman ini
-    private const JENIS = 'skripsi';
-
     // kunci sort harus sama dengan sortOptions di view & SORT_ALLOW di controller
     private $orderMap = [
         'tanggal_asc'  => 'ps.tanggal_pengajuan ASC, ps.id ASC',
@@ -37,22 +34,29 @@ class PengajuanSidangModel
                          ORDER BY (ak2.peran = 'ketua') DESC, ak2.id ASC
                          LIMIT 1)
                  JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+                 JOIN pendaftaran p
+                   ON p.id = ps.pendaftaran_id
+                  AND p.kelompok_id = ps.kelompok_id
+                  AND p.status = 'diterima'
                  JOIN program_studi prodi ON prodi.id = m.program_studi_id
                  LEFT JOIN kelas kls ON kls.id = m.kelas_id
-                 LEFT JOIN dosen_pembimbing_kelompok dpk ON dpk.kelompok_id = ps.kelompok_id AND dpk.status = 'aktif'
+                 LEFT JOIN dosen_pembimbing_kelompok dpk ON dpk.id = (
+                        SELECT dpk2.id FROM dosen_pembimbing_kelompok dpk2
+                         WHERE dpk2.kelompok_id = ps.kelompok_id AND dpk2.status = 'aktif'
+                         ORDER BY dpk2.id ASC LIMIT 1)
                  LEFT JOIN dosen d ON d.id = dpk.dosen_id
                  LEFT JOIN pendaftaran_pembahasan pp ON pp.pendaftaran_id = ps.pendaftaran_id AND pp.mahasiswa_id = m.id
                  LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
                  LEFT JOIN topik t ON t.id = pb.topik_id
-                WHERE ps.jenis_sidang = :jenis
+                WHERE ps.jenis_sidang IN ('proposal', 'skripsi')
                   AND ps.status = 'diajukan'
                   AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = ps.id)";
-        $params = [':jenis' => self::JENIS];
+        $params = [];
 
         if ($search !== null && $search !== '') {
             $like = '%' . $search . '%';
-            $sql .= " AND (m.nama LIKE :q1 OR m.nim LIKE :q2 OR pb.sub_judul LIKE :q3 OR d.nama LIKE :q4)";
-            $params += [':q1' => $like, ':q2' => $like, ':q3' => $like, ':q4' => $like];
+            $sql .= " AND (m.nama LIKE :q1 OR m.nim LIKE :q2 OR pb.judul LIKE :q3 OR pb.sub_judul LIKE :q4 OR d.nama LIKE :q5)";
+            $params += [':q1' => $like, ':q2' => $like, ':q3' => $like, ':q4' => $like, ':q5' => $like];
         }
 
         return [$sql, $params];
@@ -62,7 +66,7 @@ class PengajuanSidangModel
     {
         [$from, $params] = $this->fromWhere($search);
 
-        $stmt = $this->db->prepare('SELECT COUNT(*)' . $from);
+        $stmt = $this->db->prepare('SELECT COUNT(DISTINCT ps.id)' . $from);
         $stmt->execute($params);
 
         return (int) $stmt->fetchColumn();
@@ -80,6 +84,8 @@ class PengajuanSidangModel
         $stmt = $this->db->prepare(
             "SELECT ps.id,
                     ps.kelompok_id,
+                    ps.jenis_sidang,
+                    ps.status,
                     ps.tanggal_pengajuan AS tanggal,
                     m.id   AS mahasiswa_id,
                     m.nama AS mahasiswa,
@@ -89,7 +95,7 @@ class PengajuanSidangModel
                     d.nama AS dosen_nama,
                     d.nip  AS dosen_nip,
                     pb.id  AS pembahasan_id,
-                    pb.sub_judul,
+                    pb.judul,
                     pb.sub_judul,
                     pb.abstrak,
                     pb.studi_kasus,
@@ -112,6 +118,8 @@ class PengajuanSidangModel
         $referensi = $this->getReferensi(array_filter(array_column($rows, 'pembahasan_id')));
 
         foreach ($rows as &$row) {
+            $row['jenis_label'] = $row['jenis_sidang'] === 'proposal' ? 'Proposal' : 'Skripsi';
+
             // anggota lain di kelompok (mahasiswa utama tidak diulang)
             $row['anggota'] = array_values(array_filter(
                 $anggota[$row['kelompok_id']] ?? [],
@@ -138,7 +146,10 @@ class PengajuanSidangModel
     {
         [$from, $params] = $this->fromWhere('');
 
-        $stmt = $this->db->prepare('SELECT ps.id, ps.kelompok_id, m.nama AS mahasiswa' . $from . ' AND ps.id = :id');
+        $stmt = $this->db->prepare(
+            'SELECT ps.id, ps.kelompok_id, ps.jenis_sidang, ps.status, m.nama AS mahasiswa'
+            . $from . ' AND ps.id = :id'
+        );
         $stmt->execute($params + [':id' => (int) $id]);
 
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;

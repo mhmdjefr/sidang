@@ -36,7 +36,7 @@ class AkunSeederComponent extends Seeder
 
         $rows = [];
 
-        foreach (['001', '002', '003'] as $kode) {
+        foreach (['001', '002', '003', '004'] as $kode) {
             $username = 'demo.dosen' . $kode;
             $rows[] = [
                 'username'    => $username,
@@ -82,7 +82,7 @@ class AkunRoleSeederComponent extends Seeder
             ];
         }
 
-        foreach (['001', '002', '003'] as $kode) {
+        foreach (['001', '002', '003', '004'] as $kode) {
             $rows[] = [
                 'akun_id' => $this->idOf('akun', 'username', 'demo.dosen' . $kode),
                 'role_id' => $dosenRoleId,

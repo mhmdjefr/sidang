@@ -42,7 +42,6 @@ class ManajemenSkripsiModel
             SELECT
                 p.id,
                 p.kelompok_id,
-                p.pilihan_dosen_id,
                 p.status AS status_pendaftaran,
                 p.catatan_admin,
 
@@ -160,7 +159,7 @@ class ManajemenSkripsiModel
 
         foreach ($rows as &$row) {
             $row['anggota']   = $this->getAnggota($row);
-            $row['dosen']     = $this->getDosenPilihan($row['kelompok_id']);
+            $row['dosen']     = $this->getDosenPilihan($row['id'], $row['kelompok_id']);
             $row['referensi'] = $this->getReferensi($row['pembahasan_id']);
         }
         unset($row);
@@ -180,7 +179,7 @@ class ManajemenSkripsiModel
         if (!$row) return null;
 
         $row['anggota']   = $this->getAnggota($row);
-        $row['dosen']     = $this->getDosenPilihan($row['kelompok_id']);
+        $row['dosen']     = $this->getDosenPilihan($row['id'], $row['kelompok_id']);
         $row['referensi'] = $this->getReferensi($row['pembahasan_id']);
 
         return $row;
@@ -228,22 +227,23 @@ class ManajemenSkripsiModel
     }
 
     // ================================================================
-    // DOSEN PILIHAN: Diambil langsung dari tabel pendaftaran
-    // (1 mahasiswa/kelompok memiliki 3 baris pendaftaran untuk 3 dosen pilihan)
+    // DOSEN PILIHAN: Diambil dari tabel pilihan_dosen
+    // (1 mahasiswa/kelompok memiliki 3 baris di tabel pilihan_dosen)
     // ================================================================
-    private function getDosenPilihan($kelompokId)
+    private function getDosenPilihan($pendaftaranId, $kelompokId = null)
     {
-        if (!$kelompokId) return [];
+        if (!$pendaftaranId && !$kelompokId) return [];
 
         $sql = "
             SELECT d.id, d.nama, d.nip
-            FROM pendaftaran p
-            JOIN dosen d ON d.id = p.pilihan_dosen_id
-            WHERE p.kelompok_id = ? AND p.pilihan_dosen_id IS NOT NULL
-            ORDER BY p.id ASC
+            FROM pilihan_dosen pd
+            JOIN dosen d ON d.id = pd.dosen_id
+            JOIN pendaftaran p ON p.id = pd.pendaftaran_id
+            WHERE pd.pendaftaran_id = ? OR p.kelompok_id = ?
+            ORDER BY pd.id ASC
         ";
         $stmt = $this->conn->prepare($sql);
-        $stmt->execute([$kelompokId]);
+        $stmt->execute([$pendaftaranId, $kelompokId ?? $pendaftaranId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     // ================================================================

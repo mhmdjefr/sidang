@@ -24,8 +24,41 @@ class MahasiswaBimbingan
             return;
         }
 
-        $search = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
-        $sort = isset($_GET['sort']) && is_string($_GET['sort']) ? $_GET['sort'] : '';
+        $this->renderIndex($dosenId);
+    }
+
+    public function detail($id)
+    {
+        $dosenId = $this->requireDosenId();
+        if ($dosenId === null) {
+            return;
+        }
+
+        $mahasiswaId = filter_var($id, FILTER_VALIDATE_INT);
+        if ($mahasiswaId === false || $mahasiswaId === null || $mahasiswaId < 1) {
+            http_response_code(404);
+            echo '404 - Mahasiswa bimbingan tidak ditemukan';
+            return;
+        }
+
+        $nim = $this->model->getStudentNimById($dosenId, $mahasiswaId);
+        if ($nim === null) {
+            http_response_code(404);
+            echo '404 - Mahasiswa bimbingan tidak ditemukan';
+            return;
+        }
+
+        $this->renderIndex($dosenId, $nim, true);
+    }
+
+    private function renderIndex($dosenId, $searchOverride = null, $openDetail = false)
+    {
+        $search = $searchOverride !== null
+            ? $searchOverride
+            : (isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '');
+        $sort = $searchOverride !== null
+            ? ''
+            : (isset($_GET['sort']) && is_string($_GET['sort']) ? $_GET['sort'] : '');
         if (!in_array($sort, ['nama_asc', 'nama_desc', 'proposal_first', 'skripsi_first'], true)) {
             $sort = '';
         }
@@ -99,6 +132,7 @@ class MahasiswaBimbingan
             'totalPages'     => $totalPages,
             'from'           => $totalMahasiswa > 0 ? $offset + 1 : 0,
             'to'             => $totalMahasiswa > 0 ? min($totalMahasiswa, $offset + count($mahasiswaList)) : 0,
+            'openDetail'     => $openDetail,
         ]);
     }
 

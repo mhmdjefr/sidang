@@ -53,6 +53,12 @@ class DosenSeederComponent extends Seeder
                 'nip'         => '20390144503122033',
                 'nama'        => 'Rudi Hartono, M.Kom.',
             ],
+            [
+                'akun_id'     => $this->idOf('akun', 'username', 'demo.dosen004'),
+                'tipe_profil' => 'dosen',
+                'nip'         => '20390144503122044',
+                'nama'        => 'Maya Kusuma, M.Kom.',
+            ],
         ], false);
     }
 }

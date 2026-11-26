@@ -13,65 +13,109 @@ class DasborPembimbing
             session_start();
         }
 
-        $this->load  = new Loader();
-        $this->model = $this->load->model('Dasbor');
+        $this->load = new Loader();
+        $this->model = $this->load->model('MahasiswaBimbingan');
     }
 
     public function index()
     {
-        $dosen = $this->requireDosen();
-        if ($dosen === null) {
+        $dosenId = $this->requireDosenId();
+        if ($dosenId === null) {
             return;
         }
 
-        $dosenId = (int) $dosen['id'];
-        $stats   = $this->model->getDosenDashboardStats($dosenId);
-        $totalMahasiswa = (int) $stats['mahasiswa_bimbingan'];
-
-        $progres = $this->model->getDosenProgressStats($dosenId, $totalMahasiswa);
-
         $requestedPage = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
-        $currentPage   = $requestedPage === false ? 1 : max(1, (int) $requestedPage);
-        $totalPages    = max(1, (int) ceil($totalMahasiswa / self::PER_PAGE));
-        $currentPage   = min($currentPage, $totalPages);
-        $offset        = ($currentPage - 1) * self::PER_PAGE;
+        $currentPage = $requestedPage === false ? 1 : max(1, (int) $requestedPage);
+        $totalMahasiswa = $this->model->countStudents($dosenId);
+        $totalPages = max(1, (int) ceil($totalMahasiswa / self::PER_PAGE));
+        $currentPage = min($currentPage, $totalPages);
+        $offset = ($currentPage - 1) * self::PER_PAGE;
+        $mahasiswaList = $this->model->getStudents(
+            $dosenId,
+            '',
+            '',
+            self::PER_PAGE,
+            $offset
+        );
 
-        $mahasiswaList = $this->model->getDosenSupervisedStudentsPage($dosenId, self::PER_PAGE, $offset);
+        foreach ($mahasiswaList as &$mahasiswa) {
+            $mahasiswa['prodi_kelas'] = $mahasiswa['kode_prodi'] . ' - '
+                . ($mahasiswa['kelas'] !== '' ? strtoupper($mahasiswa['kelas']) : 'KELAS BELUM TERSEDIA');
+            $mahasiswa['total_bimbingan'] = $mahasiswa['total_selesai'] . ' Terlaksana';
+        }
+        unset($mahasiswa);
 
-        $periode = $this->model->getActivePeriode();
-        if ($periode !== null) {
-            $semesterLabel = ucfirst((string) $periode['semester']);
-            $tahunAjaran   = 'Tahun Ajaran: ' . $periode['tahun_ajaran'] . ' — Semester ' . $semesterLabel;
-            $siklusLabel   = 'Semester ' . $semesterLabel . ' ' . $periode['tahun_ajaran'];
-        } else {
-            $tahunAjaran = 'Periode Akademik Belum Aktif';
-            $siklusLabel = '-';
+        $today = new DateTimeImmutable('today');
+        $weekStart = $today->modify('monday this week');
+        $weekEnd = $weekStart->modify('+6 days');
+        $summary = $this->model->getDashboardSummary(
+            $dosenId,
+            $weekStart->format('Y-m-d'),
+            $weekEnd->format('Y-m-d')
+        );
+        $period = $this->model->getActiveAcademicPeriod();
+        $periodLabel = $period
+            ? 'T.A. ' . $period['tahun_ajaran'] . ' · Semester ' . ucfirst($period['semester'])
+            : 'Periode akademik aktif belum ditetapkan';
+        $cycleLabel = $period
+            ? 'Semester ' . ucfirst($period['semester']) . ' ' . $period['tahun_ajaran']
+            : 'Periode akademik aktif belum ditetapkan';
+
+        $progressItems = [
+            [
+                'title' => 'Pengajuan Topik',
+                'count' => $summary['topik_diajukan'],
+                'description' => $summary['topik_diajukan'] . ' dari ' . $totalMahasiswa . ' mahasiswa memiliki topik',
+            ],
+            [
+                'title' => 'Seminar Proposal',
+                'count' => $summary['sempro_lulus'],
+                'description' => $summary['sempro_lulus'] . ' mahasiswa telah lulus seminar proposal',
+            ],
+            [
+                'title' => 'Bimbingan dan Draf',
+                'count' => $summary['bimbingan_skripsi_selesai'],
+                'description' => $summary['bimbingan_skripsi_selesai'] . ' mahasiswa memiliki bimbingan skripsi selesai',
+            ],
+            [
+                'title' => 'Siap Sidang Skripsi',
+                'count' => $summary['siap_sidang'],
+                'description' => $summary['siap_sidang'] . ' mahasiswa memenuhi syarat sidang skripsi',
+            ],
+        ];
+        $progres = [];
+        foreach ($progressItems as $item) {
+            $item['percentage'] = $totalMahasiswa > 0
+                ? (int) round($item['count'] * 100 / $totalMahasiswa)
+                : 0;
+            $item['bar_color'] = '#00A6A6';
+            $item['text_color'] = '#059669';
+            $progres[] = $item;
         }
 
-        $flash = $_SESSION['flash'] ?? null;
-        unset($_SESSION['flash']);
-
         $this->load->view('views/dosen/dasborPembimbing/index.php', [
-            'slug'           => 'dosen/dasbor-pembimbing',
-            'menuKey'        => 'dosen',
-            'dosenNama'      => $dosen['nama'] ?? 'Dosen Pembimbing',
-            'stats'          => $stats,
-            'progres'        => $progres,
-            'mahasiswaList'  => $mahasiswaList,
+            'slug' => 'dosen/dasbor-pembimbing',
+            'menuKey' => 'dosen',
+            'stats' => [
+                'mahasiswa_bimbingan' => $summary['total_mahasiswa'],
+                'lulus_skripsi' => $summary['lulus_skripsi'],
+                'menunggu_log' => $summary['menunggu_log'],
+                'jadwal_minggu_ini' => $summary['jadwal_minggu_ini'] . ' Sesi',
+            ],
+            'progres' => $progres,
+            'mahasiswaList' => $mahasiswaList,
             'totalMahasiswa' => $totalMahasiswa,
-            'total'          => $totalMahasiswa,
-            'perPage'        => self::PER_PAGE,
-            'currentPage'    => $currentPage,
-            'totalPages'     => $totalPages,
-            'from'           => $totalMahasiswa > 0 ? $offset + 1 : 0,
-            'to'             => $totalMahasiswa > 0 ? min($totalMahasiswa, $offset + count($mahasiswaList)) : 0,
-            'tahunAjaran'    => $tahunAjaran,
-            'siklusLabel'    => $siklusLabel,
-            'flash'          => $flash,
+            'perPage' => self::PER_PAGE,
+            'currentPage' => $currentPage,
+            'totalPages' => $totalPages,
+            'from' => $totalMahasiswa > 0 ? $offset + 1 : 0,
+            'to' => $totalMahasiswa > 0 ? min($totalMahasiswa, $offset + count($mahasiswaList)) : 0,
+            'tahunAjaran' => $periodLabel,
+            'siklusLabel' => $cycleLabel,
         ]);
     }
 
-    private function requireDosen()
+    private function requireDosenId()
     {
         $akunId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
         if ($akunId === false || $akunId === null || $akunId < 1) {
@@ -85,13 +129,13 @@ class DasborPembimbing
             return null;
         }
 
-        $dosen = $this->model->getDosenByAkunId($akunId);
-        if ($dosen === null) {
+        $dosenId = $this->model->getDosenIdByAkunId($akunId);
+        if ($dosenId === null) {
             http_response_code(403);
             echo '403 - Profil dosen tidak ditemukan';
             return null;
         }
 
-        return $dosen;
+        return $dosenId;
     }
 }

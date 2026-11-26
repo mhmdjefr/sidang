@@ -6,6 +6,7 @@ $breadcrumb = $breadcrumb ?? null;
 $itemLabel = 'Mahasiswa';
 
 $flash = $flash ?? null;
+$openDetail = !empty($openDetail);
 $mahasiswaList = $mahasiswaList ?? [];
 $search = $search ?? '';
 $sort = $sort ?? '';
@@ -43,15 +44,17 @@ if (is_file($formFile)) {
     <?php endif; ?>
 
     <div id="content" class="main-content">
-        <div class="d-flex flex-column gap-1">
-            <h3 class="mb-0 fw-bold">Daftar Mahasiswa Bimbingan</h3>
-            <p class="small m-0 text-secondary">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
+        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+            <div class="d-flex flex-column gap-1">
+                <h3 class="mb-0 fw-bold">Daftar Mahasiswa Bimbingan</h3>
+                <p class="small m-0" style="color:var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
+            </div>
         </div>
 
         <div class="card border-0 shadow-sm">
             <div class="card-body p-3">
                 <form method="GET" action="<?= $e(BASE_URL . '/' . $slug) ?>"
-                      class="d-flex flex-wrap align-items-center gap-3 pb-3 border-bottom" role="search">
+                      class="d-flex flex-wrap align-items-stretch gap-3 gap-lg-5 pb-3 border-bottom" role="search">
                     <div class="flex-grow-1">
                         <input type="search" name="q" id="searchInput"
                                class="form-control input-sidang"
@@ -348,6 +351,13 @@ document.addEventListener('DOMContentLoaded', function () {
             anggotaList.textContent = 'Data anggota kelompok tidak dapat ditampilkan.';
         }
     });
+
+    if (<?= $openDetail ? 'true' : 'false' ?>) {
+        var detailButton = modalEl.querySelector('[data-bs-target="#modalDetailMahasiswa"]');
+        if (detailButton) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show(detailButton);
+        }
+    }
 });
 </script>
 

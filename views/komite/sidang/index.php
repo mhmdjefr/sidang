@@ -14,6 +14,7 @@ $rows = $rows ?? [];
 // ====================================================================
 $columns = [
     'mahasiswa' => 'Mahasiswa',
+    'jenis_sidang' => 'Jenis',
     'tempat'    => 'Tempat',
     'tanggal'   => 'Tanggal',
     'penguji1'  => 'Penguji 1',
@@ -22,12 +23,13 @@ $columns = [
 ];
 
 $widths = [
-    'mahasiswa' => 20,
-    'tempat'    => 16,
+    'mahasiswa' => 18,
+    'jenis_sidang' => 10,
+    'tempat'    => 15,
     'tanggal'   => 14,
-    'penguji1'  => 13,
-    'penguji2'  => 13,
-    'penguji3'  => 14,
+    'penguji1'  => 12,
+    'penguji2'  => 12,
+    'penguji3'  => 12,
 ];
 
 // teks kecil di bawah isi sel:  kolom => [kunci data, awalan, akhiran]
@@ -36,8 +38,11 @@ $subText = [
     'tanggal'   => ['key' => 'waktu', 'prefix' => 'Pukul ', 'suffix' => ' WIB'],
 ];
 
-// kunci yang dikirim ke modal (name input di form.php harus sama)
-$formFields = array_merge(array_keys($columns), ['nim', 'waktu', 'judul']);
+$formFields = [
+    'pendaftaran_sidang_id', 'lokasi', 'tanggal', 'jam_mulai', 'jam_selesai',
+    'penguji1', 'penguji2', 'penguji3', 'mahasiswa', 'nim', 'jenis_sidang',
+    'pembimbing', 'pembimbing_nip',
+];
 
 $sortOptions = [
     'tanggal_asc'  => 'Tanggal (Terdekat)',
@@ -47,8 +52,10 @@ $sortOptions = [
 ];
 
 $searchPlaceholder = 'Cari nama mahasiswa, nim, atau dosen...';
-$itemLabel         = 'sidang skripsi';
+$itemLabel         = 'sidang';
 $modalFormId       = 'modalForm' . $modalName;
+$applications      = $applications ?? [];
+$selectedApplicationId = !empty($selectedApplicationId) ? (string) $selectedApplicationId : '';
 
 // ====================================================================
 // DATA DARI CONTROLLER
@@ -119,7 +126,7 @@ if (is_file($formFile)) {
 
     <!-- ===================== JUDUL ===================== -->
     <div class="d-flex flex-column gap-1">
-        <h3 class="mb-0 fw-bold">Manajemen Sidang Skripsi</h3>
+        <h3 class="mb-0 fw-bold">Manajemen Sidang</h3>
         <p class="small m-0" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
     </div>
 
@@ -187,6 +194,7 @@ if (is_file($formFile)) {
                 <div class="d-flex justify-content-end pt-4 pb-3">
                     <button type="button" class="btn btn-sidang px-3 d-flex align-items-center gap-2"
                             style="border-radius: 8px; font-size: 14px;"
+                            <?= empty($applications) ? 'disabled title="Belum ada pengajuan yang dapat dijadwalkan."' : '' ?>
                             data-mode="add" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
                         <i class="bi bi-plus-lg"></i> Tambah Data
                     </button>
@@ -204,6 +212,7 @@ if (is_file($formFile)) {
                             <p class="mt-3 mb-3 text-muted">Belum ada <?= htmlspecialchars($itemLabel) ?>.</p>
                             <button type="button" class="btn btn-sidang btn-sm px-3"
                                     style="border-radius: 8px; font-size: 14px;"
+                                    <?= empty($applications) ? 'disabled title="Belum ada pengajuan yang dapat dijadwalkan."' : '' ?>
                                     data-mode="add" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
                                 <i class="bi bi-plus-lg"></i> Tambah Data
                             </button>
@@ -228,7 +237,15 @@ if (is_file($formFile)) {
                                 </thead>
                                 <tbody>
                                 <?php foreach ($rows as $row): ?>
-                                    <?php $rowData = array_intersect_key($row, array_flip(array_merge(['id'], $formFields))); ?>
+                                    <?php
+                                    $rowData = array_intersect_key($row, array_flip(array_merge(['id'], $formFields)));
+                                    $rowData['tanggal'] = $row['tanggal_value'] ?? '';
+                                    $rowData['lokasi'] = $row['tempat'] ?? '';
+                                    $rowData['jam_mulai'] = $row['waktu'] ?? '';
+                                    foreach (['penguji1', 'penguji2', 'penguji3'] as $penguji) {
+                                        $rowData[$penguji] = $row[$penguji . '_id'] ?? '';
+                                    }
+                                    ?>
                                     <tr data-row="<?= htmlspecialchars(json_encode($rowData, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>">
 
                                         <?php foreach ($columns as $key => $label): ?>
@@ -393,7 +410,23 @@ if (is_file($formFile)) {
 
                             <div class="d-flex flex-column gap-3">
                                 <?php foreach ($upcoming as $u): ?>
-                                    <div class="agenda-card">
+                                    <?php
+                                    $uRow = [
+                                        'id'             => $u['id'] ?? '',
+                                        'mahasiswa'      => $u['mahasiswa'] ?? $u['nama'] ?? '',
+                                        'nim'            => $u['nim'] ?? '',
+                                        'jenis_sidang'   => $u['jenis_sidang'] ?? $u['jenis'] ?? '',
+                                        'lokasi'         => $u['tempat'] ?? $u['ruang'] ?? '',
+                                        'tanggal'        => $u['tanggal'] ?? '',
+                                        'jam_mulai'      => $u['waktu'] ?? '',
+                                        'pembimbing'     => $u['pembimbing'] ?? '',
+                                        'pembimbing_nip' => $u['pembimbing_nip'] ?? '',
+                                        'penguji1'       => $u['penguji1_id'] ?? '',
+                                        'penguji2'       => $u['penguji2_id'] ?? '',
+                                        'penguji3'       => $u['penguji3_id'] ?? '',
+                                    ];
+                                    ?>
+                                    <div class="agenda-card" data-row="<?= htmlspecialchars(json_encode($uRow, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>">
                                         <div class="d-flex justify-content-between align-items-center mb-2">
                                             <span class="small text-muted"><i class="bi bi-clock"></i> <?= htmlspecialchars($u['jam']) ?> WIB</span>
                                             <span class="tag-jenis <?= htmlspecialchars($u['jenis']) ?>">
@@ -403,11 +436,15 @@ if (is_file($formFile)) {
                                         <div class="fw-bold"><?= htmlspecialchars($u['nama']) ?></div>
                                         <div class="small text-muted mb-2">NIM: <?= htmlspecialchars($u['nim']) ?> | <?= htmlspecialchars($u['prodi']) ?></div>
                                         <div class="small p-2 mb-2 rounded" style="background: #f6f8fa; font-style: italic;">
-                                            "<?= htmlspecialchars($u['judul']) ?>"
+                                            "<?= htmlspecialchars($u['judul'] ?? '') ?>"
                                         </div>
                                         <div class="small mb-2"><i class="bi bi-geo-alt"></i> <?= htmlspecialchars($u['ruang']) ?></div>
-                                        <a href="<?= BASE_URL ?>/<?= $slug ?>/<?= urlencode((string) ($u['id'] ?? '')) ?>"
-                                           class="btn btn-sidang btn-sm w-100" style="border-radius: 8px; font-size: 14px;">Lihat Detail</a>
+                                        <button type="button"
+                                                class="btn btn-sidang btn-sm w-100"
+                                                style="border-radius: 8px; font-size: 14px;"
+                                                data-mode="detail" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
+                                            Lihat Detail
+                                        </button>
                                     </div>
                                 <?php endforeach; ?>
                             </div>
@@ -454,13 +491,15 @@ if (is_file($formFile)) {
                 var mode     = (btn && btn.dataset.mode) || 'add';   // add | detail
                 var isDetail = mode === 'detail';
                 var row      = null;
+                var applicationDetail = modalEl.querySelector('#field-pendaftaran-sidang-detail');
 
                 form.reset();
 
                 if (mode === 'add') {
                     form.action = baseUrl + '/<?= $slug ?>/store';
+                    if (applicationDetail) applicationDetail.value = '';
                 } else {
-                    row = JSON.parse(btn.closest('tr').dataset.row);
+                    row = JSON.parse(btn.closest('[data-row]').dataset.row);
                     Object.keys(row).forEach(function (key) {
                         var val = (row[key] === null ? '' : row[key]);
                         form.querySelectorAll('[name="' + key + '"]').forEach(function (field) {
@@ -468,6 +507,26 @@ if (is_file($formFile)) {
                             else field.value = val;
                         });
                     });
+                    if (applicationDetail) {
+                        applicationDetail.value = row.mahasiswa + ' (' + row.nim + ') - '
+                            + String(row.jenis_sidang || '').charAt(0).toUpperCase()
+                            + String(row.jenis_sidang || '').slice(1);
+                    }
+
+                    var setVal = function (id, val) {
+                        var el = modalEl.querySelector(id);
+                        if (el) el.value = val;
+                    };
+                    setVal('#detail-lokasi', row.lokasi || '-');
+                    setVal('#detail-tanggal', row.tanggal ? row.tanggal.split('-').reverse().join('/') : '-');
+                    setVal('#detail-waktu', row.jam_mulai ? (row.jam_mulai + ' WIB') : '-');
+                    setVal('#detail-pembimbing', row.pembimbing ? (row.pembimbing + (row.pembimbing_nip ? ' (NIP: ' + row.pembimbing_nip + ')' : '')) : '-');
+                    ['penguji2', 'penguji3'].forEach(function (p) {
+                        var sel = modalEl.querySelector('#field-' + p);
+                        setVal('#detail-' + p, (sel && sel.selectedIndex > 0) ? sel.options[sel.selectedIndex].text : '-');
+                    });
+
+                    form.action = '';
                     form.action = '';
                 }
 
@@ -495,8 +554,21 @@ if (is_file($formFile)) {
 
                 modalEl.dispatchEvent(new CustomEvent('form:filled', { detail: { mode: mode, row: row } }));
             });
+
+            var selectedApplicationId = <?= json_encode($selectedApplicationId) ?>;
+            if (selectedApplicationId) {
+                window.addEventListener('load', function () {
+                    if (!window.bootstrap || !window.bootstrap.Modal) return;
+                    var applicationSelect = modalEl.querySelector('[name="pendaftaran_sidang_id"]');
+                    if (applicationSelect) applicationSelect.value = selectedApplicationId;
+                    window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+                    if (window.history && window.history.replaceState) {
+                        window.history.replaceState({}, document.title, window.location.pathname);
+                    }
+                }, { once: true });
+            }
         }
     })();
 </script>
-
 <?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>

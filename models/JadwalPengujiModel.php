@@ -12,6 +12,18 @@ class JadwalPengujiModel
         $this->db = $conn;
     }
 
+    /**
+     * Ambil ID dosen berdasarkan akun yang sedang login.
+     */
+    public function getDosenIdByAkunId($akunId)
+    {
+        $stmt = $this->db->prepare('SELECT id FROM dosen WHERE akun_id = :akun_id LIMIT 1');
+        $stmt->execute([':akun_id' => (int) $akunId]);
+        $dosenId = $stmt->fetchColumn();
+
+        return $dosenId === false ? null : (int) $dosenId;
+    }
+
     public function getStats($akunId, $tanggalMulai, $tanggalSelesai)
     {
         $stmt = $this->db->prepare(

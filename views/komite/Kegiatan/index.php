@@ -202,24 +202,8 @@ if (is_file($formFile)) {
                     </form>
 
                     <!-- ===================== PILIH SEMUA, UBAH STATUS & TOMBOL TAMBAH ===================== -->
-                    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap pt-4 pb-3">
-                        <div class="form-check mb-0">
-                            <input class="form-check-input" type="checkbox" id="checkAll">
-                            <label class="form-check-label" for="checkAll">Pilih Semua</label>
-                        </div>
-
-                        <div class="d-flex gap-2">
-                            <div class="dropdown">
-                                <button class="btn btn-sidang-outline dropdown-toggle" style="font-size: 14px;" type="button"
-                                        data-bs-toggle="dropdown" aria-expanded="false">
-                                    Ubah Status
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><a class="dropdown-item" href="#">Jadikan Aktif</a></li>
-                                    <li><a class="dropdown-item" href="#">Jadikan Nonaktif</a></li>
-                                </ul>
-                            </div>
-
+                    <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap pt-4 pb-3">
+                        <div class="d-flex gap-2">  
                             <button type="button" class="btn btn-sidang" style="font-size: 14px;"
                                     data-mode="add" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
                                 <i class="bi bi-plus"></i> Tambah Data
@@ -247,14 +231,13 @@ if (is_file($formFile)) {
                     <?php else: ?>
 
                         <!-- ===================== TABEL ===================== -->
-                        <div class="border rounded overflow-hidden">
+                       <div class="border rounded overflow-hidden">
                             <div class="table-responsive">
                                 <table class="table tbl-sidang table-hover align-middle mb-0">
                                     <thead>
                                     <tr>
-                                        <th class="py-2" style="width: 40px;"></th>
-                                        <?php foreach ($columns as $label): ?>
-                                            <th class="py-2"><?= htmlspecialchars($label) ?></th>
+                                        <?php foreach ($columns as $index => $label): ?>
+                                            <th class="py-2 <?= $index === 0 ? 'ps-3' : '' ?>"><?= htmlspecialchars($label) ?></th>
                                         <?php endforeach; ?>
                                         <th class="py-2 text-center">Detail</th>
                                         <th class="py-2 text-center">Aksi</th>
@@ -268,9 +251,7 @@ if (is_file($formFile)) {
                                         ?>
                                         <tr data-row="<?= htmlspecialchars(json_encode($rowData, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>">
 
-                                            <td class="py-2">
-                                                <input class="form-check-input row-check" type="checkbox" name="ids[]" value="<?= htmlspecialchars($row['id']) ?>">
-                                            </td>
+                                            
 
                                             <?php foreach ($columns as $key => $label): ?>
                                                 <?php $cell = (string) ($row[$key] ?? ''); ?>
@@ -307,9 +288,9 @@ if (is_file($formFile)) {
                                                     Edit
                                                 </button>
                                                 <button type="button" class="btn btn-hapus btn-sm px-2"
-                                                        data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
+                                                        data-bs-toggle="modal" data-bs-target="#modalKonfirmasiHapus">
                                                     Hapus
-                                                </button>
+                                                </button> 
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -408,6 +389,37 @@ if (is_file($formFile)) {
 
         </div>
     </div>
+
+    <!-- ===================== Confirmation Dialog ===================== -->
+            <div class="modal fade" id="modalKonfirmasiHapus" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 overflow-hidden">
+            <div class="modal-header text-white" style="background-color: #004684;">
+                <h5 class="modal-title fw-semibold">Konfirmasi</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" 
+                        style="filter: brightness(0) invert(1); opacity: 1;"></button>
+            </div>
+            <form id="formKonfirmasiHapus" action="" method="POST">
+                <div class="modal-body p-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" 
+                             style="width: 48px; height: 48px; background-color: #E8F1FA; color: #004684;">
+                            <i class="bi bi-exclamation-triangle fs-4"></i>
+                        </div>
+                        <div>
+                            <p class="mb-1 fw-semibold fs-6 text-dark">Apakah Anda yakin ingin menghapus data kegiatan ini?</p>
+                            <small class="text-muted">Anda tidak dapat membatalkan tindakan ini.</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                    <button type="submit" class="btn text-white px-4" style="background-color: #004684;">YA</button>
+                    <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">TIDAK</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
     <script>
         (function () {
@@ -640,6 +652,18 @@ if (is_file($formFile)) {
                     list.appendChild(card);
                 });
             }
+                    // logic hapus
+                    document.querySelectorAll('.btn-hapus').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const tr = this.closest('tr');
+                    const rowData = JSON.parse(tr.getAttribute('data-row'));
+                    
+                    const formHapus = document.getElementById('formKonfirmasiHapus');
+                    if (formHapus && rowData && rowData.id) {
+                        formHapus.action = '<?= BASE_URL ?>/komite/kegiatan/' + encodeURIComponent(rowData.id) + '/delete';
+                    }
+                });
+            });
 
             document.getElementById('calPrev').addEventListener('click', function () {
                 view.setMonth(view.getMonth() - 1);

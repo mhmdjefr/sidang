@@ -11,6 +11,9 @@ final class CreateTriggers extends AbstractMigration
 {
     public function up(): void
     {
+        // collation koneksi + variabel trigger harus sama dengan tabel (utf8mb4_unicode_ci)
+        $this->execute("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
+
         $this->dropTriggers();
 
         $this->execute(<<<'SQL'
@@ -43,7 +46,7 @@ SQL);
 CREATE TRIGGER `trg_bimbingan_bi` BEFORE INSERT ON `bimbingan` FOR EACH ROW BEGIN
     DECLARE v_kuota INT UNSIGNED;
     DECLARE v_dosen BIGINT UNSIGNED;
-    DECLARE v_status VARCHAR(20);
+    DECLARE v_status VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
     -- FOR UPDATE: kunci baris jadwal agar kuota aman dari race condition.
     -- Akibatnya INSERT bimbingan harus memakai id jadwal sebagai parameter/literal,
@@ -232,7 +235,7 @@ SQL);
         $this->execute(<<<'SQL'
 CREATE TRIGGER `trg_pendaftaran_sidang_bi` BEFORE INSERT ON `pendaftaran_sidang` FOR EACH ROW BEGIN
     DECLARE v_layak DATE;
-    DECLARE v_pesan VARCHAR(255);
+    DECLARE v_pesan VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
     IF (SELECT status FROM pendaftaran WHERE id = NEW.pendaftaran_id) <> 'diterima' THEN
         SIGNAL SQLSTATE '45000'
@@ -412,7 +415,7 @@ SQL);
 
         $this->execute(<<<'SQL'
 CREATE TRIGGER `trg_peserta_sidang_bi` BEFORE INSERT ON `peserta_sidang` FOR EACH ROW BEGIN
-    DECLARE v_jenis VARCHAR(30);
+    DECLARE v_jenis VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
     DECLARE v_tanggal DATE;
     DECLARE v_min TINYINT UNSIGNED;
     DECLARE v_layak DATE;

@@ -1,381 +1,278 @@
 <?php
-// ====================================================================
-// PENGATURAN HALAMAN INI
-// ====================================================================
-$slug      = $slug      ?? 'dosen/dasbor-penguji';
-$up        = '../..';   // views/dosen/dasborPenguji/ -> views/
-
-$menuKey   = $menuKey   ?? 'dosen';
-$itemLabel = 'Mahasiswa';
-
-// ====================================================================
-// DATA DARI CONTROLLER (semua punya nilai bawaan yang aman)
-// ====================================================================
-$flash = $flash ?? null;
-
+$slug = $slug ?? 'dosen/dasbor-penguji';
+$up = '../..';
+$menuKey = $menuKey ?? 'dosen';
 $stats = array_merge([
-    'total_diuji'      => 0,
-    'sempro_count'     => 0,
-    'skripsi_count'    => 0,
-    'perlu_penilaian'  => 0,
-    'jadwal_minggu_ini' => '0 Sesi',
-    'sempro_minggu'    => 0,
-    'skripsi_minggu'   => 0,
+    'agenda_minggu_ini' => 0,
+    'seminar_proposal' => 0,
+    'sidang_skripsi' => 0,
 ], $stats ?? []);
-
-$dosenNama   = $dosenNama   ?? 'Dosen Penguji';
-$progres     = $progres     ?? [];
-$sidangList  = $sidangList  ?? [];
-$total       = (int) ($total ?? count($sidangList));
-$perPage     = (int) ($perPage ?? 5);
-$currentPage = (int) ($currentPage ?? 1);
-$totalPages  = (int) ($totalPages ?? max(1, (int) ceil($total / $perPage)));
-$from        = $from ?? ($total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0);
-$to          = $to   ?? ($total > 0 ? min($total, $from + count($sidangList) - 1) : 0);
-$tahunAjaran = $tahunAjaran ?? 'Periode Akademik Belum Aktif';
-
-// URL halaman pagination
-$pageUrl = fn($p) => htmlspecialchars(
-    BASE_URL . '/' . $slug . '?' . http_build_query(array_filter(['page' => $p]))
-);
-
-$e = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
-
-// Peta warna badge status
-$statusBadgeMap = [
-    'Belum Dinilai'  => ['bg' => '#FEF3C7', 'color' => '#D97706'],
-    'Menunggu Revisi' => ['bg' => '#EDE9FE', 'color' => '#7C3AED'],
-    'Revisi Perlu ACC' => ['bg' => '#DBEAFE', 'color' => '#1D4ED8'],
-    'Selesai & Lulus' => ['bg' => '#D1FAE5', 'color' => '#059669'],
-    'Tidak Lulus'    => ['bg' => '#FEE2E2', 'color' => '#DC2626'],
+$upcoming = $upcoming ?? [];
+$academicPeriodLabel = $academicPeriodLabel ?? 'Periode akademik aktif belum ditetapkan';
+$e = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$weekdays = [
+    1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis',
+    5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu',
 ];
+$months = [
+    1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+    5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+    9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+];
+$formatTanggal = static function ($value) use ($weekdays, $months) {
+    $date = new DateTimeImmutable($value);
+    return $weekdays[(int) $date->format('N')] . ', '
+        . $date->format('j') . ' '
+        . $months[(int) $date->format('n')] . ' '
+        . $date->format('Y');
+};
+$jadwalUrl = BASE_URL . '/dosen/jadwal-penguji?month=' . date('Y-m');
 
 require_once __DIR__ . '/' . $up . '/layout/header.php';
-
-$formFile = __DIR__ . '/form.php';
-if (is_file($formFile)) {
-    require $formFile;
-}
 ?>
 
-    <div class="d-flex flex-column gap-4">
-
-        <?php if (!empty($flash['message'])): ?>
-            <div class="alert alert-<?= htmlspecialchars($flash['type'] ?? 'success') ?> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
-                <?= htmlspecialchars($flash['message']) ?>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+<div class="d-flex flex-column gap-4">
+    <div id="content" class="main-content">
+        <!-- Header: Title & Academic Year -->
+        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+            <div class="d-flex flex-column gap-1">
+                <h3 class="mb-0 fw-bold">Dasbor Penguji</h3>
+                <p class="small m-0" style="color: var(--color-text-desc);">
+                    Ringkasan agenda seminar proposal dan sidang skripsi yang menugaskan Anda sebagai penguji.
+                </p>
             </div>
-        <?php endif; ?>
+            <span class="badge px-3 py-2 fw-medium rounded-pill"
+                  style="background-color: var(--color-secondary); color: var(--primary); font-size: 0.8125rem;">
+                <?= $e($academicPeriodLabel) ?>
+            </span>
+        </div>
 
-        <div id="content" class="main-content">
-
-            <!-- Header: Welcome & Academic Year -->
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-                <h3 class="fw-bold mb-0 text-dark" style="font-size: 1.5rem; letter-spacing: -0.01em;">
-                    Selamat Datang, Dosen Penguji
-                </h3>
-                <span class="badge px-3 py-2 fw-medium rounded-pill"
-                      style="background-color: #eaf3fd; color: #004684; font-size: 0.8125rem;">
-                    <?= $e($tahunAjaran) ?>
-                </span>
-            </div>
-
-            <!-- Row: 3 Summary Cards -->
-            <div class="row g-3 mb-4">
-
-                <!-- Card 1: Total Mahasiswa Diuji -->
-                <div class="col-12 col-md-4">
-                    <div class="card border-0 shadow-sm rounded-4 p-4 h-100 bg-white">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div>
-                                <div class="fw-bold text-uppercase mb-1"
-                                     style="font-size: 0.75rem; letter-spacing: 0.04em; color: #004684;">
-                                    TOTAL MAHASISWA DIUJI
-                                </div>
-                                <div class="fw-bold my-1"
-                                     style="font-size: 2.25rem; line-height: 1.1; color: #0f172a;">
-                                    <?= $e($stats['total_diuji']) ?>
-                                </div>
-                                <div class="text-muted small mt-1" style="font-size: 0.8rem;">
-                                    <?= $e($stats['sempro_count']) ?> Sempro,
-                                    <?= $e($stats['skripsi_count']) ?> Skripsi
-                                </div>
+        <!-- Row: 3 Summary Cards -->
+        <section class="row g-3" aria-label="Ringkasan agenda penguji">
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm p-4 h-100 bg-white">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-bold text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 0.04em; color: var(--primary);">
+                                AGENDA MINGGU INI
                             </div>
-                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                                 style="width: 44px; height: 44px; background-color: #e0f2fe; color: #0284c7;">
-                                <i class="bi bi-mortarboard fs-5"></i>
+                            <div class="fw-bold my-1" style="font-size: 2.25rem; line-height: 1.1; color: var(--color-text);">
+                                <?= $e($stats['agenda_minggu_ini']) ?>
+                            </div>
+                            <div class="small mt-1" style="font-size: 0.8rem; color: var(--color-text-desc);">
+                                Sidang yang menugaskan Anda sebagai penguji
                             </div>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Card 2: Perlu Penilaian / Revisi -->
-                <div class="col-12 col-md-4">
-                    <div class="card border-0 shadow-sm rounded-4 p-4 h-100 bg-white">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div>
-                                <div class="fw-bold text-uppercase mb-1"
-                                     style="font-size: 0.75rem; letter-spacing: 0.04em; color: #004684;">
-                                    PERLU PENILAIAN / REVISI
-                                </div>
-                                <div class="fw-bold my-1"
-                                     style="font-size: 2.25rem; line-height: 1.1; color: #0f172a;">
-                                    <?= $e($stats['perlu_penilaian']) ?>
-                                </div>
-                                <div class="text-muted small mt-1" style="font-size: 0.8rem;">
-                                    <?= $e($stats['perlu_penilaian']) ?> Mahasiswa menunggu persetujuan
-                                </div>
-                            </div>
-                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                                 style="width: 44px; height: 44px; background-color: #fef3c7; color: #d97706;">
-                                <i class="bi bi-clipboard-check fs-5"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Card 3: Jadwal Sidang Minggu Ini -->
-                <div class="col-12 col-md-4">
-                    <div class="card border-0 shadow-sm rounded-4 p-4 h-100 bg-white">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div>
-                                <div class="fw-bold text-uppercase mb-1"
-                                     style="font-size: 0.75rem; letter-spacing: 0.04em; color: #004684;">
-                                    JADWAL SIDANG MINGGU INI
-                                </div>
-                                <div class="fw-bold my-1"
-                                     style="font-size: 2.25rem; line-height: 1.1; color: #0f172a;">
-                                    <?= $e($stats['jadwal_minggu_ini']) ?>
-                                </div>
-                                <div class="text-muted small mt-1" style="font-size: 0.8rem;">
-                                    <?= $e($stats['sempro_minggu']) ?> Sesi Sempro,
-                                    <?= $e($stats['skripsi_minggu']) ?> Sesi Skripsi
-                                </div>
-                            </div>
-                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
-                                 style="width: 44px; height: 44px; background-color: #e0f2fe; color: #0284c7;">
-                                <i class="bi bi-calendar-event fs-5"></i>
-                            </div>
+                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width: 44px; height: 44px; background-color: var(--color-secondary); color: var(--primary);">
+                            <i class="bi bi-calendar-event fs-5"></i>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Section: Progres Kelulusan Mahasiswa -->
-            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-                <h5 class="fw-bold mb-3" style="color: #0f172a; font-size: 1.05rem;">
-                    Progres Kelulusan Mahasiswa
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm p-4 h-100 bg-white">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-bold text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 0.04em; color: var(--primary);">
+                                SEMINAR PROPOSAL
+                            </div>
+                            <div class="fw-bold my-1" style="font-size: 2.25rem; line-height: 1.1; color: var(--color-text);">
+                                <?= $e($stats['seminar_proposal']) ?>
+                            </div>
+                            <div class="small mt-1" style="font-size: 0.8rem; color: var(--color-text-desc);">
+                                Agenda seminar proposal minggu ini
+                            </div>
+                        </div>
+                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width: 44px; height: 44px; background-color: var(--color-secondary); color: var(--primary);">
+                            <i class="bi bi-easel fs-5"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm p-4 h-100 bg-white">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-bold text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 0.04em; color: var(--primary);">
+                                SIDANG SKRIPSI
+                            </div>
+                            <div class="fw-bold my-1" style="font-size: 2.25rem; line-height: 1.1; color: var(--color-text);">
+                                <?= $e($stats['sidang_skripsi']) ?>
+                            </div>
+                            <div class="small mt-1" style="font-size: 0.8rem; color: var(--color-text-desc);">
+                                Agenda sidang skripsi minggu ini
+                            </div>
+                        </div>
+                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width: 44px; height: 44px; background-color: var(--color-secondary); color: var(--primary);">
+                            <i class="bi bi-mortarboard fs-5"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Jadwal Penguji Terdekat -->
+        <section class="card border-0 shadow-sm p-4 bg-white">
+            <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-3">
+                <h5 class="fw-bold mb-0 text-uppercase" style="color: var(--primary); font-size: 0.95rem; letter-spacing: 0.03em;">
+                    JADWAL PENGUJI TERDEKAT
                 </h5>
+                <a href="<?= $e($jadwalUrl) ?>" class="text-decoration-none fw-semibold small d-inline-flex align-items-center gap-1" style="color: var(--primary);">
+                    Lihat Semua Jadwal <i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i>
+                </a>
+            </div>
 
-                <?php if (empty($progres)): ?>
-                    <p class="text-muted small mb-0">Belum ada data progres kelulusan.</p>
-                <?php else: ?>
-                <div class="row g-3">
-                    <?php foreach ($progres as $item): ?>
-                    <div class="col-12 col-sm-6 col-xl-3">
-                        <div class="border rounded-3 p-3 h-100 bg-white" style="border-color: #e2e8f0 !important;">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span class="fw-semibold text-dark" style="font-size: 0.8125rem;">
-                                    <?= $e($item['title']) ?>
-                                </span>
-                                <span class="fw-bold" style="color: <?= $item['bar_color'] ?>; font-size: 0.8125rem;">
-                                    <?= (int) $item['percentage'] ?>%
-                                </span>
-                            </div>
-                            <div class="progress mb-2" style="height: 6px; background-color: #e2e8f0; border-radius: 999px;">
-                                <div class="progress-bar"
-                                     role="progressbar"
-                                     style="width: <?= (int) $item['percentage'] ?>%; background-color: <?= $item['bar_color'] ?>; border-radius: 999px;"
-                                     aria-valuenow="<?= (int) $item['percentage'] ?>"
-                                     aria-valuemin="0"
-                                     aria-valuemax="100">
+            <?php if (!$upcoming): ?>
+                <div class="text-center p-5 border rounded-3" style="border-color: var(--color-border) !important; color: var(--color-text-desc);">
+                    Belum ada sidang mendatang yang ditugaskan kepada Anda.
+                </div>
+            <?php else: ?>
+                <div class="d-flex flex-column gap-2">
+                    <?php foreach ($upcoming as $event): ?>
+                        <?php
+                        $dateLabel = $formatTanggal($event['tanggal']);
+                        $studentNames = array_map(
+                            static fn($participant) => $participant['nama'],
+                            $event['peserta']
+                        );
+                        $modalId = 'modalPengujiSidang' . (int) $event['id'];
+                        ?>
+                        <article class="border rounded-3 p-3" style="border-color: var(--color-border) !important;">
+                            <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                                <div>
+                                    <div class="fw-semibold" style="color: var(--color-text);"><?= $e($dateLabel) ?></div>
+                                    <div class="small mt-1" style="color: var(--color-text-desc);">
+                                        <?= $e($event['jam_mulai']) ?>–<?= $e($event['jam_selesai']) ?> WIB
+                                        · <?= $e($event['peran_label']) ?>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge rounded-pill px-3 py-2 fw-medium" style="background-color: var(--color-secondary); color: var(--primary);">
+                                        <?= $e($event['jenis_label']) ?>
+                                    </span>
+                                    <button type="button"
+                                            class="btn btn-sm rounded-pill px-3 py-1 fw-medium d-inline-flex align-items-center gap-1"
+                                            style="background-color: var(--color-secondary); color: var(--primary); border: none; font-size: 0.775rem;"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#<?= $e($modalId) ?>">
+                                        <i class="bi bi-eye"></i> Lihat
+                                    </button>
                                 </div>
                             </div>
-                            <div class="text-muted" style="font-size: 0.75rem;">
-                                <?= $e($item['description']) ?>
+                            <div class="fw-semibold mt-2" style="color: var(--color-text);">
+                                <?= $e(implode(', ', $studentNames)) ?>
                             </div>
-                        </div>
-                    </div>
+                            <div class="small mt-1" style="color: var(--color-text-desc);">
+                                <?= $e($event['judul'] ?: 'Judul belum tersedia') ?>
+                                · <?= $e($event['lokasi'] ?: 'Lokasi belum ditentukan') ?>
+                            </div>
+                        </article>
                     <?php endforeach; ?>
                 </div>
-                <?php endif; ?>
-            </div>
+            <?php endif; ?>
+        </section>
+    </div>
+</div>
 
-            <!-- Section: JADWAL & PENILAIAN SIDANG MAHASISWA (Table Card) -->
-            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="fw-bold mb-0 text-uppercase"
-                        style="color: #004684; font-size: 0.95rem; letter-spacing: 0.03em;">
-                        JADWAL &amp; PENILAIAN SIDANG MAHASISWA
-                    </h5>
-                    <a href="<?= $e(BASE_URL . '/dosen/jadwal-penguji') ?>"
-                       class="text-decoration-none fw-semibold small d-inline-flex align-items-center gap-1"
-                       style="color: #004684;">
-                        Lihat Detail <i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i>
-                    </a>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0" style="border-collapse: separate; border-spacing: 0;">
-                        <thead style="background-color: #eef5fc;">
-                            <tr>
-                                <th class="py-3 px-3 fw-bold small text-uppercase border-0 rounded-start"
-                                    style="color: #004684; font-size: 0.75rem; letter-spacing: 0.05em;">
-                                    NAMA &amp; NIM
-                                </th>
-                                <th class="py-3 px-3 fw-bold small text-uppercase border-0"
-                                    style="color: #004684; font-size: 0.75rem; letter-spacing: 0.05em;">
-                                    PRODI &amp; KELAS
-                                </th>
-                                <th class="py-3 px-3 fw-bold small text-uppercase border-0"
-                                    style="color: #004684; font-size: 0.75rem; letter-spacing: 0.05em;">
-                                    TIPE &amp; JADWAL SIDANG
-                                </th>
-                                <th class="py-3 px-3 fw-bold small text-uppercase border-0 text-center"
-                                    style="color: #004684; font-size: 0.75rem; letter-spacing: 0.05em;">
-                                    STATUS
-                                </th>
-                                <th class="py-3 px-3 fw-bold small text-uppercase border-0 text-center rounded-end"
-                                    style="color: #004684; font-size: 0.75rem; letter-spacing: 0.05em;">
-                                    AKSI
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (empty($sidangList)): ?>
-                            <tr>
-                                <td colspan="5" class="py-4 text-center text-muted small">
-                                    Belum ada jadwal sidang yang ditugaskan.
-                                </td>
-                            </tr>
-                            <?php else: ?>
-                            <?php foreach ($sidangList as $row): ?>
-                            <?php
-                                $labelSidang = ucfirst((string) ($row['jenis_sidang'] ?? ''));
-                                $tglFormatted = '';
-                                if (!empty($row['tanggal'])) {
-                                    $tgl = DateTime::createFromFormat('Y-m-d', $row['tanggal']);
-                                    $tglFormatted = $tgl ? $tgl->format('d M Y') : $row['tanggal'];
-                                }
-                                $jamRange = '';
-                                if (!empty($row['jam_mulai']) && !empty($row['jam_selesai'])) {
-                                    $jamRange = $row['jam_mulai'] . ' - ' . $row['jam_selesai'] . ' WIB';
-                                }
-                                $lokasi = !empty($row['lokasi']) ? $row['lokasi'] : '';
-
-                                $statusLabel = $row['status_label'] ?? 'Belum Dinilai';
-                                $badge = $statusBadgeMap[$statusLabel] ?? ['bg' => '#F3F4F6', 'color' => '#6B7280'];
-                                $aksiLabel = $row['aksi_label'] ?? 'Lihat';
-                                $aksiRoute = $row['aksi_route'] ?? '#';
-                            ?>
-                            <tr>
-                                <td class="py-3 px-3" style="border-bottom: 1px solid #f1f5f9;">
-                                    <div class="fw-bold text-dark" style="font-size: 0.875rem;">
-                                        <?= $e($row['nama']) ?>
-                                    </div>
-                                    <div class="text-muted" style="font-size: 0.75rem;">
-                                        NIM: <?= $e($row['nim']) ?>
-                                    </div>
-                                </td>
-                                <td class="py-3 px-3" style="border-bottom: 1px solid #f1f5f9;">
-                                    <div class="fw-medium text-dark" style="font-size: 0.8125rem;">
-                                        <?= $e($row['prodi_kelas']) ?>
-                                    </div>
-                                </td>
-                                <td class="py-3 px-3" style="border-bottom: 1px solid #f1f5f9;">
-                                    <div class="fw-semibold text-dark" style="font-size: 0.8125rem;">
-                                        <?= $e($labelSidang) ?>
-                                        <?php if ($tglFormatted): ?>
-                                            &mdash; <?= $e($tglFormatted) ?>
-                                        <?php endif; ?>
-                                    </div>
-                                    <?php if ($lokasi || $jamRange): ?>
-                                    <div class="text-muted" style="font-size: 0.75rem;">
-                                        <?php if ($lokasi): ?><?= $e($lokasi) ?><?php endif; ?>
-                                        <?php if ($lokasi && $jamRange): ?>, <?php endif; ?>
-                                        <?php if ($jamRange): ?><?= $e($jamRange) ?><?php endif; ?>
-                                    </div>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="py-3 px-3 text-center" style="border-bottom: 1px solid #f1f5f9;">
-                                    <span class="badge rounded-pill px-3 py-1 fw-semibold"
-                                          style="background-color: <?= $badge['bg'] ?>; color: <?= $badge['color'] ?>; font-size: 0.75rem;">
-                                        <?= $e($statusLabel) ?>
-                                    </span>
-                                </td>
-                                <td class="py-3 px-3 text-center" style="border-bottom: 1px solid #f1f5f9;">
-                                    <a href="<?= $e(BASE_URL . '/' . $aksiRoute) ?>"
-                                       class="btn btn-sm text-white rounded-pill px-3 py-1 fw-medium d-inline-flex align-items-center gap-1"
-                                       style="background-color: #003b73; border: none; font-size: 0.775rem;">
-                                        <?= $e($aksiLabel) ?>
-                                        <i class="bi bi-chevron-right" style="font-size: 0.65rem;"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Table Footer / Pagination -->
-                <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-3 gap-2">
-                    <div class="text-muted small" style="font-size: 0.8rem;">
-                        Menampilkan <?= (int) $from ?> - <?= (int) $to ?> dari <?= (int) $total ?> <?= htmlspecialchars($itemLabel) ?>
+<?php foreach ($upcoming as $event): ?>
+    <?php
+    $modalId = 'modalPengujiSidang' . (int) $event['id'];
+    $dateLabel = $formatTanggal($event['tanggal']);
+    ?>
+    <div class="modal fade" id="<?= $e($modalId) ?>" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow overflow-hidden">
+                <div class="modal-header px-4 py-3 border-0" style="background-color: var(--primary);">
+                    <div class="text-white">
+                        <h5 class="modal-title fw-bold mb-1">
+                            <?= $e($event['jenis_label']) ?>
+                        </h5>
+                        <div class="small opacity-75">
+                            <?= $e($dateLabel) ?> · <?= $e($event['jam_mulai']) ?>–<?= $e($event['jam_selesai']) ?> WIB
+                        </div>
                     </div>
-                    <nav aria-label="Pagination">
-                        <ul class="pagination pagination-sm mb-0 gap-1 align-items-center">
-                            <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                                <?php if ($currentPage <= 1): ?>
-                                    <span class="page-link border-0 text-muted bg-transparent px-2" style="font-size: 0.8rem;">
-                                        Sebelumnya
-                                    </span>
-                                <?php else: ?>
-                                    <a class="page-link border-0 text-dark bg-transparent px-2"
-                                       href="<?= $pageUrl(max(1, $currentPage - 1)) ?>"
-                                       style="font-size: 0.8rem;">
-                                        Sebelumnya
-                                    </a>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body p-4 d-flex flex-column gap-3">
+                    <div class="border rounded-3 p-3" style="border-color: var(--color-border) !important;">
+                        <div class="fw-bold text-uppercase mb-2" style="font-size: 0.75rem; color: var(--primary); letter-spacing: 0.04em;">
+                            Informasi Sidang
+                        </div>
+                        <div class="row g-2 small">
+                            <div class="col-12 col-sm-4">
+                                <div style="color: var(--color-text-desc);">Peran Anda</div>
+                                <div class="fw-semibold" style="color: var(--color-text);"><?= $e($event['peran_label']) ?></div>
+                            </div>
+                            <div class="col-12 col-sm-4">
+                                <div style="color: var(--color-text-desc);">Status</div>
+                                <div class="fw-semibold" style="color: var(--color-text);"><?= $e($event['status_label']) ?></div>
+                            </div>
+                            <div class="col-12 col-sm-4">
+                                <div style="color: var(--color-text-desc);">Lokasi</div>
+                                <div class="fw-semibold" style="color: var(--color-text);"><?= $e($event['lokasi'] ?: 'Lokasi belum ditentukan') ?></div>
+                            </div>
+                            <div class="col-12 mt-2">
+                                <div style="color: var(--color-text-desc);">Judul</div>
+                                <div class="fw-semibold" style="color: var(--color-text);"><?= $e($event['judul'] ?: 'Judul belum tersedia') ?></div>
+                                <?php if (!empty($event['sub_judul'])): ?>
+                                    <div class="mt-1" style="color: var(--color-text-desc);"><?= $e($event['sub_judul']) ?></div>
                                 <?php endif; ?>
-                            </li>
-                            <?php for ($i = 1; $i <= max(1, $totalPages); $i++): ?>
-                                <li class="page-item <?= $i === $currentPage ? 'active' : '' ?>">
-                                    <?php if ($i === $currentPage): ?>
-                                        <span class="page-link rounded-2 px-3 fw-bold"
-                                              style="background-color: #003b73; border-color: #003b73; font-size: 0.8rem;">
-                                            <?= $i ?>
-                                        </span>
-                                    <?php else: ?>
-                                        <a class="page-link rounded-2 text-dark border px-3"
-                                           href="<?= $pageUrl($i) ?>"
-                                           style="font-size: 0.8rem;">
-                                            <?= $i ?>
-                                        </a>
-                                    <?php endif; ?>
-                                </li>
-                            <?php endfor; ?>
-                            <li class="page-item <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
-                                <?php if ($currentPage >= $totalPages): ?>
-                                    <span class="page-link border-0 text-muted bg-transparent px-2" style="font-size: 0.8rem;">
-                                        Selanjutnya
-                                    </span>
-                                <?php else: ?>
-                                    <a class="page-link border-0 text-dark bg-transparent px-2"
-                                       href="<?= $pageUrl(min($totalPages, $currentPage + 1)) ?>"
-                                       style="font-size: 0.8rem;">
-                                        Selanjutnya
-                                    </a>
-                                <?php endif; ?>
-                            </li>
-                        </ul>
-                    </nav>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border rounded-3 p-3" style="border-color: var(--color-border) !important;">
+                        <div class="fw-bold text-uppercase mb-2" style="font-size: 0.75rem; color: var(--primary); letter-spacing: 0.04em;">
+                            Peserta Sidang
+                        </div>
+                        <?php if (empty($event['peserta'])): ?>
+                            <div class="small" style="color: var(--color-text-desc);">Data peserta belum tersedia.</div>
+                        <?php else: ?>
+                            <div class="d-flex flex-column gap-2">
+                                <?php foreach ($event['peserta'] as $participant): ?>
+                                    <div class="p-2 rounded-3" style="background-color: var(--bg-input);">
+                                        <div class="fw-semibold small" style="color: var(--color-text);"><?= $e($participant['nama']) ?></div>
+                                        <div style="font-size: 0.75rem; color: var(--color-text-desc);">
+                                            NIM <?= $e($participant['nim']) ?> · <?= $e($participant['program_studi']) ?> · <?= $e($participant['kelas'] ?: 'Kelas belum tersedia') ?>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="border rounded-3 p-3" style="border-color: var(--color-border) !important;">
+                        <div class="fw-bold text-uppercase mb-2" style="font-size: 0.75rem; color: var(--primary); letter-spacing: 0.04em;">
+                            Dewan Penguji
+                        </div>
+                        <?php if (empty($event['dewan_penguji'])): ?>
+                            <div class="small" style="color: var(--color-text-desc);">Data dewan penguji belum tersedia.</div>
+                        <?php else: ?>
+                            <div class="d-flex flex-column gap-2">
+                                <?php foreach ($event['dewan_penguji'] as $examiner): ?>
+                                    <div class="d-flex justify-content-between align-items-center p-2 rounded-3 small" style="background-color: var(--bg-input);">
+                                        <span class="fw-semibold" style="color: var(--color-text);"><?= $e($examiner['nama']) ?></span>
+                                        <span style="color: var(--color-text-desc);"><?= $e($examiner['peran']) ?></span>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <a href="<?= $e($jadwalUrl) ?>" class="btn btn-sm rounded-pill px-3 fw-medium" style="background-color: var(--color-secondary); color: var(--primary);">
+                        Buka Jadwal Penguji
+                    </a>
+                    <button type="button" class="btn btn-sm btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Tutup</button>
                 </div>
             </div>
-
         </div>
     </div>
-
-    <script>
-    </script>
+<?php endforeach; ?>
 
 <?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>

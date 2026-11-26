@@ -28,6 +28,31 @@ class MahasiswaBimbinganModel
         return $id === false ? null : (int) $id;
     }
 
+    public function getStudentNimById($dosenId, $mahasiswaId)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT m.nim
+               FROM mahasiswa m
+               JOIN anggota_kelompok ak
+                 ON ak.mahasiswa_id = m.id
+                AND ak.status_konfirmasi = 'disetujui'
+               JOIN dosen_pembimbing_kelompok dpk
+                 ON dpk.kelompok_id = ak.kelompok_id
+                AND dpk.dosen_id = :dosen_id
+                AND dpk.status = 'aktif'
+              WHERE m.id = :mahasiswa_id
+                AND m.status_mahasiswa = 'aktif'
+              LIMIT 1"
+        );
+        $stmt->execute([
+            ':dosen_id' => (int) $dosenId,
+            ':mahasiswa_id' => (int) $mahasiswaId,
+        ]);
+        $nim = $stmt->fetchColumn();
+
+        return $nim === false ? null : (string) $nim;
+    }
+
     public function countStudents($dosenId, $search = '')
     {
         [$fromWhere, $params] = $this->fromWhere($dosenId, $search);
@@ -56,6 +81,7 @@ class MahasiswaBimbinganModel
                     COALESCE(bg.has_skripsi, 0) AS has_skripsi,
                     COALESCE(bg.proposal_selesai, 0) AS proposal_selesai,
                     COALESCE(bg.skripsi_selesai, 0) AS skripsi_selesai,
+                    COALESCE(bg.total_selesai, 0) AS total_selesai,
                     aturan.minimal_bimbingan
                {$fromWhere}
               ORDER BY {$orderBy}
@@ -68,7 +94,107 @@ class MahasiswaBimbinganModel
         $stmt->bindValue(':offset', max(0, (int) $offset), PDO::PARAM_INT);
         $stmt->execute();
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($students as &$student) {
+            $student['total_selesai'] = (int) $student['total_selesai'];
+        }
+        unset($student);
+
+        return $students;
+    }
+
+    public function getDashboardSummary($dosenId, $weekStart, $weekEnd)
+    {
+        $supervisedStudents = $this->supervisedStudentsSubquery(':dosen_id');
+        $waitingStudents = $this->supervisedStudentsSubquery(':logbook_student_dosen_id');
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) AS total_mahasiswa,
+                    COALESCE(SUM(EXISTS (
+                        SELECT 1
+                          FROM peserta_sidang ps
+                          JOIN sidang s ON s.id = ps.sidang_id
+                         WHERE ps.mahasiswa_id = supervised.mahasiswa_id
+                           AND s.jenis_sidang = 'skripsi'
+                           AND ps.hasil IN ('lulus', 'lulus_revisi')
+                    )), 0) AS lulus_skripsi,
+                    COALESCE(SUM(EXISTS (
+                        SELECT 1
+                          FROM pembahasan pb
+                         WHERE pb.mahasiswa_id = supervised.mahasiswa_id
+                    )), 0) AS topik_diajukan,
+                    COALESCE(SUM(EXISTS (
+                        SELECT 1
+                          FROM peserta_sidang ps
+                          JOIN sidang s ON s.id = ps.sidang_id
+                         WHERE ps.mahasiswa_id = supervised.mahasiswa_id
+                           AND s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
+                           AND ps.hasil IN ('lulus', 'lulus_revisi')
+                    )), 0) AS sempro_lulus,
+                    COALESCE(SUM(EXISTS (
+                        SELECT 1
+                          FROM bimbingan b
+                          JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                         WHERE b.mahasiswa_id = supervised.mahasiswa_id
+                           AND b.tahap = 'skripsi'
+                           AND b.status = 'selesai'
+                           AND j.dosen_id = :progress_dosen_id
+                    )), 0) AS bimbingan_skripsi_selesai,
+                    COALESCE(SUM(EXISTS (
+                        SELECT 1
+                          FROM v_kesiapan_sidang kesiapan
+                         WHERE kesiapan.mahasiswa_id = supervised.mahasiswa_id
+                           AND kesiapan.tahap = 'skripsi'
+                           AND kesiapan.memenuhi_syarat = 1
+                    )), 0) AS siap_sidang,
+                    (
+                        SELECT COUNT(DISTINCT b.mahasiswa_id)
+                          FROM bimbingan b
+                          JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                          JOIN logbook_mahasiswa l ON l.bimbingan_id = b.id
+                          JOIN ({$waitingStudents}) waiting_student
+                            ON waiting_student.mahasiswa_id = b.mahasiswa_id
+                         WHERE j.dosen_id = :logbook_dosen_id
+                           AND l.status = 'menunggu'
+                    ) AS menunggu_log,
+                    (
+                        SELECT COUNT(*)
+                          FROM jadwal_bimbingan j
+                         WHERE j.dosen_id = :jadwal_dosen_id
+                           AND j.tanggal BETWEEN :week_start AND :week_end
+                           AND j.status <> 'dibatalkan'
+                    ) AS jadwal_minggu_ini
+               FROM ({$supervisedStudents}) supervised"
+        );
+        $stmt->execute([
+            ':dosen_id' => (int) $dosenId,
+            ':logbook_student_dosen_id' => (int) $dosenId,
+            ':progress_dosen_id' => (int) $dosenId,
+            ':logbook_dosen_id' => (int) $dosenId,
+            ':jadwal_dosen_id' => (int) $dosenId,
+            ':week_start' => $weekStart,
+            ':week_end' => $weekEnd,
+        ]);
+        $summary = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        foreach ($summary as &$value) {
+            $value = (int) $value;
+        }
+        unset($value);
+
+        return $summary;
+    }
+
+    public function getActiveAcademicPeriod()
+    {
+        $stmt = $this->db->query(
+            "SELECT tahun_ajaran, semester
+               FROM periode_akademik
+              WHERE status = 'aktif'
+              ORDER BY tanggal_mulai DESC, id DESC
+              LIMIT 1"
+        );
+
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
     public function getGroupMembersByGroupIds(array $groupIds)
@@ -128,7 +254,8 @@ class MahasiswaBimbinganModel
                             SELECT mahasiswa_id,
                                    MAX(tahap = 'skripsi') AS has_skripsi,
                                    SUM(tahap = 'proposal' AND status = 'selesai') AS proposal_selesai,
-                                   SUM(tahap = 'skripsi' AND status = 'selesai') AS skripsi_selesai
+                                   SUM(tahap = 'skripsi' AND status = 'selesai') AS skripsi_selesai,
+                                   SUM(status = 'selesai') AS total_selesai
                               FROM bimbingan
                              GROUP BY mahasiswa_id
                        ) bg ON bg.mahasiswa_id = m.id
@@ -147,6 +274,7 @@ class MahasiswaBimbinganModel
                             END
                       WHERE 1 = 1";
         $params = [':dosen_id' => (int) $dosenId];
+        $fromWhere .= " AND m.status_mahasiswa = 'aktif'";
 
         if ($search !== '') {
             $like = '%' . $search . '%';
@@ -171,5 +299,18 @@ class MahasiswaBimbinganModel
         }
 
         return [$fromWhere, $params];
+    }
+
+    private function supervisedStudentsSubquery($dosenIdPlaceholder)
+    {
+        return "SELECT DISTINCT ak.mahasiswa_id
+                  FROM dosen_pembimbing_kelompok dpk
+                  JOIN anggota_kelompok ak
+                    ON ak.kelompok_id = dpk.kelompok_id
+                   AND ak.status_konfirmasi = 'disetujui'
+                  JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+                 WHERE dpk.dosen_id = {$dosenIdPlaceholder}
+                   AND dpk.status = 'aktif'
+                   AND m.status_mahasiswa = 'aktif'";
     }
 }

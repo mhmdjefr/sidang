@@ -49,6 +49,7 @@ class JadwalPembimbing
         }
 
         $monthNames = $this->monthNames();
+        $academicPeriod = $this->model->getActiveAcademicPeriod();
         $calendarStart = $monthStart->modify('-' . ((int) $monthStart->format('N') - 1) . ' days');
         $calendarDays = [];
         for ($offset = 0; $offset < 42; $offset++) {
@@ -71,6 +72,9 @@ class JadwalPembimbing
             'slug' => 'dosen/jadwal-pembimbing',
             'menuKey' => 'dosen',
             'hariIni' => $this->formatIndonesianDate($today, $monthNames),
+            'academicPeriodLabel' => $academicPeriod
+                ? 'T.A. ' . $academicPeriod['tahun_ajaran'] . ' · Semester ' . ucfirst($academicPeriod['semester'])
+                : 'Periode akademik aktif belum ditetapkan',
             'month' => $month,
             'monthLabel' => $monthNames[(int) $monthStart->format('n')] . ' ' . $monthStart->format('Y'),
             'previousMonth' => $monthStart->modify('-1 month')->format('Y-m'),

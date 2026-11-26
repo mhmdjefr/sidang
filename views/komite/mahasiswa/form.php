@@ -100,6 +100,7 @@ $kelasByProdi = $kelasByProdi ?? [];
                                             <?php endforeach; ?>
                                         </div>
                                     </div>
+                                    <div class="invalid-feedback d-block d-none" id="prodiError">Pilih program studi terlebih dahulu.</div>
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold small" for="kelasSelect">
@@ -197,11 +198,20 @@ $kelasByProdi = $kelasByProdi ?? [];
         var kelasByProdi = <?= json_encode($kelasByProdi) ?>;
 
         var prodiInput  = document.getElementById('prodiInput');
+        var prodiToggle = document.getElementById('prodiToggle');
         var prodiLabel  = document.getElementById('prodiLabel');
+        var prodiError  = document.getElementById('prodiError');
         var kelasSelect = document.getElementById('kelasSelect');
+        var mhsForm     = modalEl.querySelector('.js-form');
+
+        function clearProdiError() {
+            if (prodiToggle) prodiToggle.classList.remove('border-danger');
+            if (prodiError)  prodiError.classList.add('d-none');
+        }
 
         function setProdi(code, kelas, locked) {
             prodiInput.value = code;
+            clearProdiError();
 
             modalEl.querySelectorAll('.prodi-item').forEach(function (i) {
                 var active = i.dataset.code === code;
@@ -228,6 +238,20 @@ $kelasByProdi = $kelasByProdi ?? [];
         modalEl.querySelectorAll('.prodi-item').forEach(function (item) {
             item.addEventListener('click', function () { setProdi(item.dataset.code, '', false); });
         });
+
+        if (mhsForm) {
+            mhsForm.addEventListener('submit', function (e) {
+                if (!prodiInput.value) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    if (prodiToggle) {
+                        prodiToggle.classList.add('border-danger');
+                        prodiToggle.focus();
+                    }
+                    if (prodiError) prodiError.classList.remove('d-none');
+                }
+            }, true);
+        }
 
         // dipanggil index.php setelah input terisi (mode add / edit / detail)
         modalEl.addEventListener('form:filled', function (e) {
