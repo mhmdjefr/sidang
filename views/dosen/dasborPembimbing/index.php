@@ -278,15 +278,15 @@ if (is_file($formFile)) {
                                     <?= $e($m['total_bimbingan']) ?>
                                 </td>
                                 <td class="py-3 px-3 text-center" style="border-bottom: 1px solid var(--color-border);">
-                                    <a href="<?= $e(BASE_URL . '/dosen/mahasiswa-bimbingan/' . rawurlencode((string) $m['mahasiswa_id'])) ?>"
+                                    <?php $mhsId = $m['mahasiswa_id'] ?? $m['id']; ?>
+                                    <a href="<?= $e(BASE_URL . '/dosen/mahasiswa-bimbingan/' . rawurlencode((string) $mhsId)) ?>"
                                        class="btn btn-sm rounded-pill px-3 py-1 fw-medium d-inline-flex align-items-center gap-1"
                                        style="background-color: var(--color-secondary); color: var(--primary); border: none; font-size: 0.775rem;">
                                         <i class="bi bi-eye"></i> Lihat
                                     </a>
                                 </td>
                                 <td class="py-3 px-3 text-center" style="border-bottom: 1px solid var(--color-border);">
-                                    <?php $logbookRoute = (int) $m['has_skripsi'] === 1 ? 'bimbingan-skripsi' : 'bimbingan-proposal'; ?>
-                                    <a href="<?= $e(BASE_URL . '/dosen/' . $logbookRoute . '/' . rawurlencode((string) $m['mahasiswa_id'])) ?>"
+                                    <a href="<?= $e(BASE_URL . '/' . $logbookRoute . '/' . rawurlencode((string) $mhsId)) ?>"
                                        class="btn btn-sm text-white rounded-pill px-3 py-1 fw-medium d-inline-flex align-items-center gap-1"
                                        style="background-color: var(--primary); border: none; font-size: 0.775rem;">
                                         Logbook <i class="bi bi-chevron-right" style="font-size: 0.65rem;"></i>
@@ -294,7 +294,6 @@ if (is_file($formFile)) {
                                 </td>
                             </tr>
                             <?php endforeach; ?>
-                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
