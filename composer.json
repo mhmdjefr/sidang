@@ -8,6 +8,7 @@
         "seed": "php tools/seed.php",
         "migrate": "vendor/bin/phinx migrate",
         "rollback": "vendor/bin/phinx rollback",
+        "rollbackAll": "vendor/bin/phinx rollback -t 0",
         "status": "vendor/bin/phinx status"
     },
     "config": {
