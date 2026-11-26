@@ -895,3 +895,183 @@ body {
         transform: translate(-50%, -8px);
     }
 }
+
+/* =====================================================================
+   DASBOR MAHASISWA
+   ===================================================================== */
+.mhs-sub-breadcrumb {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.mhs-btn-primary {
+    background-color: var(--primary) !important;
+    border-color: var(--primary) !important;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.mhs-btn-primary:hover {
+    background-color: #00386b !important;
+    border-color: #00386b !important;
+}
+
+.mhs-avatar {
+    width: 52px;
+    height: 52px;
+    background-color: var(--primary);
+    font-size: 1.05rem;
+    letter-spacing: 0.02em;
+}
+
+.mhs-status-badge {
+    background-color: var(--primary);
+    color: #ffffff;
+    font-size: 0.72rem;
+    padding: 0.35em 0.65em;
+}
+
+.mhs-thesis {
+    line-height: 1.5;
+}
+
+.mhs-logbook-box {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    min-width: 170px;
+}
+
+.mhs-logbook-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #94a3b8;
+    margin-bottom: 2px;
+}
+
+.mhs-logbook-value {
+    font-size: 1rem;
+}
+
+.mhs-stat-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    text-transform: uppercase;
+    line-height: 1.35;
+}
+
+.mhs-stat-big {
+    font-size: 1.65rem;
+    line-height: 1.2;
+}
+
+.mhs-stat-period {
+    font-size: 1.3rem;
+    line-height: 1.25;
+}
+
+.mhs-stat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+}
+
+.mhs-icon-blue {
+    background-color: #e8f1fa;
+    color: var(--primary);
+}
+
+.mhs-icon-red {
+    background-color: #fee2e2;
+    color: #dc2626;
+}
+
+.mhs-cal-legend {
+    font-size: 0.72rem;
+    color: #64748b;
+    font-weight: 500;
+}
+
+.mhs-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+}
+
+.mhs-dot-sempro {
+    background-color: #2563eb;
+}
+
+.mhs-dot-sidang {
+    background-color: #16a34a;
+}
+
+.mhs-dot-deadline {
+    background-color: #dc2626;
+}
+
+.mhs-cal-weekdays,
+.mhs-cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    text-align: center;
+}
+
+.mhs-cal-weekdays div {
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: #94a3b8;
+    padding: 4px 0;
+}
+
+.mhs-cal-day {
+    min-height: 38px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #1e293b;
+    position: relative;
+    padding: 4px 2px;
+}
+
+.mhs-cal-day.is-other {
+    color: #cbd5e1;
+    font-weight: 400;
+}
+
+.mhs-cal-day.is-selected-blue {
+    background-color: #eff6ff;
+    border: 1.5px solid #2563eb;
+    color: #1d4ed8;
+}
+
+.mhs-cal-day.is-selected-green {
+    background-color: #f0fdf4;
+    border: 1.5px solid #16a34a;
+    color: #15803d;
+}
+
+.mhs-cal-dots {
+    display: flex;
+    gap: 2px;
+    margin-top: 2px;
+}
+
+.mhs-cal-dots .mhs-dot {
+    width: 5px;
+    height: 5px;
+}

@@ -24,21 +24,22 @@ $stats = array_merge([
     'mahasiswa_bimbingan' => 0,
     'lulus_skripsi'       => 0,
     'menunggu_log'        => 0,
+    'menunggu_log_mhs'    => 0,
     'jadwal_minggu_ini'   => '0 Sesi',
 ], $stats ?? []);
 
-
+$dosenNama      = $dosenNama      ?? 'Dosen Pembimbing';
 $progres        = $progres        ?? [];
 $mahasiswaList  = $mahasiswaList  ?? [];
 $totalMahasiswa = (int) ($totalMahasiswa ?? count($mahasiswaList));
 $total          = (int) ($total ?? $totalMahasiswa);
-$perPage        = (int) ($perPage ?? 10);
+$perPage        = (int) ($perPage ?? 5);
 $currentPage    = (int) ($currentPage ?? 1);
 $totalPages     = (int) ($totalPages ?? max(1, (int) ceil($total / $perPage)));
 $from           = $from ?? ($total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0);
 $to             = $to   ?? ($total > 0 ? min($total, $from + count($mahasiswaList) - 1) : 0);
-$tahunAjaran    = $tahunAjaran ?? 'Tahun Ajaran: 2026/2027 — Semester Ganjil';
-$siklusTahun    = $siklusTahun ?? '2025/2026';
+$tahunAjaran    = $tahunAjaran ?? 'Periode Akademik Belum Aktif';
+$siklusLabel    = $siklusLabel ?? '-';
 
 // URL halaman pagination, sudah di-escape untuk dipakai di atribut href
 $pageUrl = fn($p) => htmlspecialchars(
@@ -69,7 +70,7 @@ if (is_file($formFile)) {
             <!-- Header: Welcome & Academic Year -->
             <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
                 <h3 class="fw-bold mb-0 text-dark" style="font-size: 1.5rem; letter-spacing: -0.01em;">
-                    Selamat Datang, Dosen Pembimbing
+                    Selamat Datang, <?= $e($dosenNama) ?>
                 </h3>
                 <span class="badge px-3 py-2 fw-medium rounded-pill" style="background-color: #eaf3fd; color: #004684; font-size: 0.8125rem;">
                     <?= $e($tahunAjaran) ?>
@@ -113,7 +114,7 @@ if (is_file($formFile)) {
                                     <?= $e($stats['menunggu_log']) ?>
                                 </div>
                                 <div class="text-muted small mt-1" style="font-size: 0.8rem;">
-                                    <?= $e($stats['menunggu_log']) ?> mahasiswa menunggu persetujuan
+                                    <?= $e($stats['menunggu_log_mhs']) ?> mahasiswa menunggu persetujuan
                                 </div>
                             </div>
                             <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
@@ -151,7 +152,7 @@ if (is_file($formFile)) {
                     Progres Kelulusan Mahasiswa
                 </h5>
                 <div class="text-muted small mb-3" style="font-size: 0.8rem;">
-                    Pemantauan mahasiswa pada siklus Semester Ganjil <?= $e($siklusTahun) ?>
+                    Pemantauan mahasiswa pada siklus <?= $e($siklusLabel) ?>
                 </div>
 
                 <div class="row g-3">
@@ -190,7 +191,7 @@ if (is_file($formFile)) {
                     <h5 class="fw-bold mb-0 text-uppercase" style="color: #004684; font-size: 0.95rem; letter-spacing: 0.03em;">
                         DAFTAR MAHASISWA & SIDANG
                     </h5>
-                    <a href="#" class="text-decoration-none fw-semibold small d-inline-flex align-items-center gap-1" style="color: #004684;">
+                    <a href="<?= $e(BASE_URL . '/dosen/mahasiswa-bimbingan') ?>" class="text-decoration-none fw-semibold small d-inline-flex align-items-center gap-1" style="color: #004684;">
                         Lihat Detail <i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i>
                     </a>
                 </div>
@@ -222,7 +223,19 @@ if (is_file($formFile)) {
                             </tr>
                         </thead>
                         <tbody>
+                            <?php if (empty($mahasiswaList)): ?>
+                            <tr>
+                                <td colspan="5" class="py-4 text-center text-muted small">
+                                    Belum ada mahasiswa bimbingan aktif.
+                                </td>
+                            </tr>
+                            <?php else: ?>
                             <?php foreach ($mahasiswaList as $m): ?>
+                            <?php
+                                $logbookRoute = (($m['tahap'] ?? 'proposal') === 'skripsi')
+                                    ? 'dosen/bimbingan-skripsi'
+                                    : 'dosen/bimbingan-proposal';
+                            ?>
                             <tr>
                                 <td class="py-3 px-3" style="border-bottom: 1px solid #f1f5f9;">
                                     <div class="fw-bold text-dark" style="font-size: 0.875rem;">
@@ -239,14 +252,14 @@ if (is_file($formFile)) {
                                     <?= $e($m['total_bimbingan']) ?>
                                 </td>
                                 <td class="py-3 px-3 text-center" style="border-bottom: 1px solid #f1f5f9;">
-                                    <button type="button"
-                                            class="btn btn-sm rounded-pill px-3 py-1 fw-medium d-inline-flex align-items-center gap-1"
-                                            style="background-color: #e0f2fe; color: #0284c7; border: none; font-size: 0.775rem;">
+                                    <a href="<?= $e(BASE_URL . '/dosen/mahasiswa-bimbingan?q=' . urlencode((string) $m['nim'])) ?>"
+                                       class="btn btn-sm rounded-pill px-3 py-1 fw-medium d-inline-flex align-items-center gap-1"
+                                       style="background-color: #e0f2fe; color: #0284c7; border: none; font-size: 0.775rem;">
                                         <i class="bi bi-eye"></i> Lihat
-                                    </button>
+                                    </a>
                                 </td>
                                 <td class="py-3 px-3 text-center" style="border-bottom: 1px solid #f1f5f9;">
-                                    <a href="#"
+                                    <a href="<?= $e(BASE_URL . '/' . $logbookRoute . '?q=' . urlencode((string) $m['nim'])) ?>"
                                        class="btn btn-sm text-white rounded-pill px-3 py-1 fw-medium d-inline-flex align-items-center gap-1"
                                        style="background-color: #003b73; border: none; font-size: 0.775rem;">
                                         Logbook <i class="bi bi-chevron-right" style="font-size: 0.65rem;"></i>
@@ -254,6 +267,7 @@ if (is_file($formFile)) {
                                 </td>
                             </tr>
                             <?php endforeach; ?>
+                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>

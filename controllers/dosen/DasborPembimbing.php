@@ -3,92 +3,95 @@
 class DasborPembimbing
 {
     private $load;
-    private $db;
+    private $model;
+
+    private const PER_PAGE = 5;
 
     public function __construct()
     {
-        $this->load = new Loader();
-
-        global $conn;
-        $this->db = $conn;
-
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
+
+        $this->load  = new Loader();
+        $this->model = $this->load->model('Dasbor');
     }
 
     public function index()
     {
-        // Default data sesuai mockup contoh gambar
-        $stats = [
-            'mahasiswa_bimbingan' => 15,
-            'lulus_skripsi'       => 0,
-            'menunggu_log'        => 7,
-            'jadwal_minggu_ini'   => '3 Sesi',
-        ];
+        $dosen = $this->requireDosen();
+        if ($dosen === null) {
+            return;
+        }
 
-        $progres = [
-            [
-                'title'       => 'Pengajuan Topik',
-                'percentage'  => 100,
-                'bar_color'   => '#00A6A6',
-                'text_color'  => '#059669',
-                'description' => '15 dari 15 topik telah disetujui admin',
-            ],
-            [
-                'title'       => 'Seminar Proposal',
-                'percentage'  => 53,
-                'bar_color'   => '#00A6A6',
-                'text_color'  => '#00A6A6',
-                'description' => '8 Mahasiswa telah menyelesaikan sempro',
-            ],
-            [
-                'title'       => 'Bimbingan dan Draf',
-                'percentage'  => 40,
-                'bar_color'   => '#00A6A6',
-                'text_color'  => '#00A6A6',
-                'description' => '6 mahasiswa aktif pengerjaan draf bab 4-5',
-            ],
-            [
-                'title'       => 'Siap Sidang Skripsi',
-                'percentage'  => 7,
-                'bar_color'   => '#00A6A6',
-                'text_color'  => '#00A6A6',
-                'description' => '1 mahasiswa berkas dan dokumen lengkap',
-            ],
-        ];
+        $dosenId = (int) $dosen['id'];
+        $stats   = $this->model->getDosenDashboardStats($dosenId);
+        $totalMahasiswa = (int) $stats['mahasiswa_bimbingan'];
 
-        $mahasiswaList = [
-            [
-                'nama'            => 'Ahmad Rizky',
-                'nim'             => '2207421001',
-                'prodi_kelas'     => 'TI - REGULER A',
-                'total_bimbingan' => '10 Terlaksana',
-            ],
-            [
-                'nama'            => 'Bintang Putra',
-                'nim'             => '2207421002',
-                'prodi_kelas'     => 'TMD - REGULER A',
-                'total_bimbingan' => '13 Terlaksana',
-            ],
-            [
-                'nama'            => 'Rafid Ismail',
-                'nim'             => '2207421003',
-                'prodi_kelas'     => 'TMJ - REGULER A',
-                'total_bimbingan' => '11 Terlaksana',
-            ],
-        ];
+        $progres = $this->model->getDosenProgressStats($dosenId, $totalMahasiswa);
+
+        $requestedPage = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
+        $currentPage   = $requestedPage === false ? 1 : max(1, (int) $requestedPage);
+        $totalPages    = max(1, (int) ceil($totalMahasiswa / self::PER_PAGE));
+        $currentPage   = min($currentPage, $totalPages);
+        $offset        = ($currentPage - 1) * self::PER_PAGE;
+
+        $mahasiswaList = $this->model->getDosenSupervisedStudentsPage($dosenId, self::PER_PAGE, $offset);
+
+        $periode = $this->model->getActivePeriode();
+        if ($periode !== null) {
+            $semesterLabel = ucfirst((string) $periode['semester']);
+            $tahunAjaran   = 'Tahun Ajaran: ' . $periode['tahun_ajaran'] . ' — Semester ' . $semesterLabel;
+            $siklusLabel   = 'Semester ' . $semesterLabel . ' ' . $periode['tahun_ajaran'];
+        } else {
+            $tahunAjaran = 'Periode Akademik Belum Aktif';
+            $siklusLabel = '-';
+        }
+
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
 
         $this->load->view('views/dosen/dasborPembimbing/index.php', [
+            'slug'           => 'dosen/dasbor-pembimbing',
+            'menuKey'        => 'dosen',
+            'dosenNama'      => $dosen['nama'] ?? 'Dosen Pembimbing',
             'stats'          => $stats,
             'progres'        => $progres,
             'mahasiswaList'  => $mahasiswaList,
-            'totalMahasiswa' => 15,
-            'currentPage'    => 1,
-            'from'           => 1,
-            'to'             => 3,
-            'tahunAjaran'    => 'Tahun Ajaran: 2026/2027 — Semester Ganjil',
-            'siklusTahun'    => '2025/2026',
+            'totalMahasiswa' => $totalMahasiswa,
+            'total'          => $totalMahasiswa,
+            'perPage'        => self::PER_PAGE,
+            'currentPage'    => $currentPage,
+            'totalPages'     => $totalPages,
+            'from'           => $totalMahasiswa > 0 ? $offset + 1 : 0,
+            'to'             => $totalMahasiswa > 0 ? min($totalMahasiswa, $offset + count($mahasiswaList)) : 0,
+            'tahunAjaran'    => $tahunAjaran,
+            'siklusLabel'    => $siklusLabel,
+            'flash'          => $flash,
         ]);
+    }
+
+    private function requireDosen()
+    {
+        $akunId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($akunId === false || $akunId === null || $akunId < 1) {
+            header('Location: ' . BASE_URL . '/auth');
+            exit();
+        }
+
+        if (strtolower((string) ($_SESSION['user_tipe'] ?? '')) !== 'dosen') {
+            http_response_code(403);
+            echo '403 - Halaman ini hanya untuk dosen';
+            return null;
+        }
+
+        $dosen = $this->model->getDosenByAkunId($akunId);
+        if ($dosen === null) {
+            http_response_code(403);
+            echo '403 - Profil dosen tidak ditemukan';
+            return null;
+        }
+
+        return $dosen;
     }
 }
