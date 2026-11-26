@@ -15,8 +15,6 @@ class DatabaseSeeder extends Seeder
             Grup7BimbinganSeeder::class,
             Grup8RubrikSeeder::class,
             Grup9SidangSeeder::class,
-            Grup10PengajuanSeminarProposalSeeder::class,
-            Grup11RevisiSeminarProposalSeeder::class,
             // [makeSeeder] <- do not remove, `composer makeSeeder` adds new seeders above this line
         ]);
     }
