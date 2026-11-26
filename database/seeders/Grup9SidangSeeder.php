@@ -190,6 +190,7 @@ class Grup9SidangSeeder extends Seeder
             $this->insert('pendaftaran_sidang', [[
                 'pendaftaran_id' => $pendaftaranId,
                 'kelompok_id' => $kelompokId,
+                'mahasiswa_id' => $mahasiswaId,
                 'jenis_sidang' => 'proposal',
                 'percobaan_ke' => 1,
                 'status' => 'diajukan',
