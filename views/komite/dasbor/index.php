@@ -103,7 +103,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                             <div class="fw-bold my-1" style="font-size: 2rem; line-height: 1.1; color: #0f172a;">
                                 <?= (int) $stats['pengajuan_menunggu'] ?>
                             </div>
-                            <a href="<?= $e(BASE_URL . '/komite/pengajuan-seminar') ?>" class="text-decoration-none small text-muted">
+                            <a href="<?= $e(BASE_URL . '/komite/pengajuan-sidang') ?>" class="text-decoration-none small text-muted">
                                 Menunggu verifikasi <i class="bi bi-chevron-right"></i>
                             </a>
                         </div>
@@ -155,7 +155,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                         <table class="table align-middle mb-0">
                             <thead style="background-color: #eef5fc;">
                                 <tr>
-                                    <th class="py-2 px-3 fw-bold small text-uppercase border-0 rounded-start" style="color: #004684; font-size: 0.75rem;">Kelompok & Peserta</th>
+                                    <th class="py-2 px-3 fw-bold small text-uppercase border-0 rounded-start" style="color: #004684; font-size: 0.75rem;">Mahasiswa & Kelompok</th>
                                     <th class="py-2 px-3 fw-bold small text-uppercase border-0" style="color: #004684; font-size: 0.75rem;">Jenis</th>
                                     <th class="py-2 px-3 fw-bold small text-uppercase border-0" style="color: #004684; font-size: 0.75rem;">Jadwal & Lokasi</th>
                                     <th class="py-2 px-3 fw-bold small text-uppercase border-0 rounded-end" style="color: #004684; font-size: 0.75rem;">Status</th>
@@ -172,9 +172,14 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                     <?php foreach ($sidangList as $s): ?>
                                         <tr>
                                             <td class="py-3 px-3">
-                                                <div class="fw-semibold text-dark small"><?= $e($s['nama_kelompok']) ?></div>
-                                                <div class="text-muted" style="font-size: 0.75rem;">
+                                                <div class="fw-semibold text-dark small">
                                                     <?= $e($s['peserta'] ?: 'Belum ada peserta') ?>
+                                                    <?php if (!empty($s['nim'])): ?>
+                                                        <span class="text-muted fw-normal">(<?= $e($s['nim']) ?>)</span>
+                                                    <?php endif; ?>
+                                                </div>
+                                                <div class="text-muted" style="font-size: 0.75rem;">
+                                                    <?= $e($s['nama_kelompok']) ?>
                                                 </div>
                                             </td>
                                             <td class="py-3 px-3 small text-capitalize">
