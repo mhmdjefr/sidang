@@ -529,6 +529,7 @@ class DasborModel
     {
         $stmt = $this->db->prepare(
             "SELECT m.id,
+                    m.id AS mahasiswa_id,
                     m.nama,
                     m.nim,
                     ps.kode AS kode_prodi,

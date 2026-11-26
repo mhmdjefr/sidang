@@ -75,7 +75,7 @@ class SidangProposalRevisiSeederComponent extends Seeder
         ];
 
         $cekDaftarSidang = $this->db->prepare(
-            "SELECT id FROM pendaftaran_sidang WHERE kelompok_id = ? AND jenis_sidang = 'proposal' ORDER BY id ASC LIMIT 1"
+            "SELECT id FROM pendaftaran_sidang WHERE kelompok_id = ? AND mahasiswa_id = ? AND jenis_sidang = 'proposal' ORDER BY id ASC LIMIT 1"
         );
         $cekSidang = $this->db->prepare("SELECT id FROM sidang WHERE pendaftaran_sidang_id = ?");
 
@@ -88,7 +88,7 @@ class SidangProposalRevisiSeederComponent extends Seeder
             $pendaftaranId = $this->idOf('pendaftaran', 'kelompok_id', $kelompokId);
 
             // Pastikan pendaftaran_sidang proposal tersedia (Hendra belum dibuat di Grup9SidangSeeder)
-            $cekDaftarSidang->execute([$kelompokId]);
+            $cekDaftarSidang->execute([$kelompokId, $mahasiswaId]);
             $pendaftaranSidangId = $cekDaftarSidang->fetchColumn();
             if ($pendaftaranSidangId === false) {
                 $this->db->prepare(
@@ -98,6 +98,7 @@ class SidangProposalRevisiSeederComponent extends Seeder
                 $this->insert('pendaftaran_sidang', [[
                     'pendaftaran_id' => $pendaftaranId,
                     'kelompok_id'    => $kelompokId,
+                    'mahasiswa_id'   => $mahasiswaId,
                     'jenis_sidang'   => 'proposal',
                     'percobaan_ke'   => 1,
                     'status'         => 'diajukan',
@@ -118,6 +119,7 @@ class SidangProposalRevisiSeederComponent extends Seeder
             $this->insert('sidang', [[
                 'pendaftaran_sidang_id' => $pendaftaranSidangId,
                 'kelompok_id'           => $kelompokId,
+                'mahasiswa_id'          => $mahasiswaId,
                 'jenis_sidang'          => 'proposal',
                 'versi_kriteria_id'     => $versiProposalId,
                 'periode_akademik_id'   => $periodeId,
