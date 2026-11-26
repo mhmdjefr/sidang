@@ -885,13 +885,14 @@ class DasborModel
                     TIME_FORMAT(s.jam_selesai, '%H:%i') AS jam_selesai,
                     s.lokasi,
                     s.status,
-                    k.nama AS nama_kelompok,
-                    GROUP_CONCAT(m.nama ORDER BY m.nama SEPARATOR ', ') AS peserta
+                    k.nama_kelompok,
+                    GROUP_CONCAT(m.nama ORDER BY m.nama SEPARATOR ', ') AS peserta,
+                    GROUP_CONCAT(m.nim ORDER BY m.nama SEPARATOR ', ') AS nim
                FROM sidang s
                JOIN kelompok k ON k.id = s.kelompok_id
                LEFT JOIN peserta_sidang ps ON ps.sidang_id = s.id
                LEFT JOIN mahasiswa m ON m.id = ps.mahasiswa_id
-              GROUP BY s.id, s.jenis_sidang, s.tanggal, s.jam_mulai, s.jam_selesai, s.lokasi, s.status, k.nama
+              GROUP BY s.id, s.jenis_sidang, s.tanggal, s.jam_mulai, s.jam_selesai, s.lokasi, s.status, k.nama_kelompok
               ORDER BY (s.tanggal >= CURDATE()) DESC, s.tanggal ASC, s.jam_mulai ASC
               LIMIT :limit"
         );
