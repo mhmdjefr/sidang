@@ -43,7 +43,7 @@ return [
 
         ['label' => 'Manajemen Seminar', 'icon' => 'bi-person-workspace', 'children' => [
             ['label' => 'Pengajuan Seminar',   'url' => 'komite/pengajuan-seminar'],
-            ['label' => 'Penjadwalan Seminar', 'url' => 'komite/penjadwalan-seminar'],
+            ['label' => 'Penjadwalan Seminar', 'url' => 'komite/seminar'],
         ]],
 
         ['label' => 'Manajemen Sidang', 'icon' => 'bi-people', 'children' => [

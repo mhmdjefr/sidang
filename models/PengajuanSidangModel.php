@@ -48,7 +48,7 @@ class PengajuanSidangModel
                  LEFT JOIN pendaftaran_pembahasan pp ON pp.pendaftaran_id = ps.pendaftaran_id AND pp.mahasiswa_id = m.id
                  LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
                  LEFT JOIN topik t ON t.id = pb.topik_id
-                WHERE ps.jenis_sidang IN ('proposal', 'skripsi')
+                WHERE ps.jenis_sidang = 'skripsi'
                   AND ps.status = 'diajukan'
                   AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = ps.id)";
         $params = [];

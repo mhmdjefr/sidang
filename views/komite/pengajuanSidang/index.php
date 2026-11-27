@@ -42,7 +42,7 @@ $sortOptions = [
 ];
 
 $searchPlaceholder = 'Cari nama mahasiswa, nim, atau judul...';
-$itemLabel         = 'pengajuan sidang';
+$itemLabel         = 'pengajuan sidang skripsi';
 $modalFormId       = 'modalForm' . $modalName;      // dipakai form.php sebagai awalan id modal
 
 // ====================================================================
@@ -86,7 +86,7 @@ if (is_file($formFile)) {
 
     <!-- ===================== JUDUL ===================== -->
     <div class="d-flex flex-column gap-1">
-        <h3 class="mb-0 fw-bold">Pengajuan Sidang</h3>
+        <h3 class="mb-0 fw-bold">Pengajuan Sidang Skripsi</h3>
         <p class="small m-0" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
     </div>
 
@@ -159,7 +159,11 @@ if (is_file($formFile)) {
                             <p class="mt-3 mb-3 text-muted">Tidak ada <?= htmlspecialchars($itemLabel) ?> yang cocok dengan "<?= htmlspecialchars($search) ?>".</p>
                             <a href="<?= BASE_URL ?>/<?= $slug ?>" class="btn btn-outline-secondary btn-sm">Hapus pencarian</a>
                         <?php else: ?>
-                            <p class="mt-3 mb-0 text-muted">Belum ada <?= htmlspecialchars($itemLabel) ?>.</p>
+                            <p class="mt-3 mb-2 text-muted">Belum ada <?= htmlspecialchars($itemLabel) ?> yang siap dijadwalkan.</p>
+                            <p class="text-muted">Pengajuan seminar proposal dijadwalkan terpisah.</p>
+                            <a href="<?= BASE_URL ?>/komite/seminar" class="btn btn-sidang btn-sm px-3">
+                                Buka Penjadwalan Seminar Proposal
+                            </a>
                         <?php endif; ?>
                     </div>
 

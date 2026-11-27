@@ -108,6 +108,7 @@ class SidangModel
                     d3.nama AS penguji3
             " . $this->scheduleFrom() . "
               WHERE s.id = ?
+                AND s.jenis_sidang = 'skripsi'
               LIMIT 1"
         );
         $stmt->execute([$id]);
@@ -126,14 +127,15 @@ class SidangModel
                FROM pendaftaran_sidang ps
                JOIN pendaftaran p ON p.id = ps.pendaftaran_id AND p.kelompok_id = ps.kelompok_id
                JOIN kelompok kel ON kel.id = ps.kelompok_id
-              WHERE ps.id = ? AND ps.status = 'diajukan' AND p.status = 'diterima'
+              WHERE ps.id = ? AND ps.jenis_sidang = 'skripsi'
+                AND ps.status = 'diajukan' AND p.status = 'diterima'
                 AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = ps.id)
               LIMIT 1"
         );
         $stmt->execute([$pendaftaranSidangId]);
         $application = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$application) {
-            throw new RuntimeException('Pengajuan sidang tidak ditemukan, belum diterima, atau sudah dijadwalkan.');
+            throw new RuntimeException('Pengajuan sidang skripsi tidak ditemukan, belum diterima, atau sudah dijadwalkan.');
         }
 
         $pengujiIds = array_map('intval', [
@@ -229,7 +231,8 @@ class SidangModel
                        ORDER BY (ak2.peran = 'ketua') DESC, ak2.id ASC
                        LIMIT 1)
                JOIN mahasiswa m ON m.id = ak.mahasiswa_id
-              WHERE pds.status = 'diajukan' AND p.status = 'diterima'
+              WHERE pds.jenis_sidang = 'skripsi'
+                AND pds.status = 'diajukan' AND p.status = 'diterima'
                 AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id)
            ORDER BY pds.tanggal_pengajuan, pds.id"
         );
@@ -250,6 +253,16 @@ class SidangModel
     {
         $this->db->beginTransaction();
         try {
+            $stmtExists = $this->db->prepare(
+                "SELECT id FROM {$this->table}
+                  WHERE id = ? AND jenis_sidang = 'skripsi'
+                  FOR UPDATE"
+            );
+            $stmtExists->execute([$id]);
+            if ($stmtExists->fetchColumn() === false) {
+                throw new RuntimeException('Jadwal sidang skripsi tidak ditemukan.');
+            }
+
             $jamMulai = $data['jam_mulai'] ?? $data['waktu'];
             $jamSelesai = $data['jam_selesai'] ?? date('H:i:s', strtotime($jamMulai . ' +1 hour'));
             $lokasi = $data['lokasi'] ?? $data['tempat'];
@@ -290,8 +303,10 @@ class SidangModel
 
             $this->db->commit();
             return true;
-        } catch (Exception $e) {
-            $this->db->rollBack();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $e;
         }
     }
@@ -303,14 +318,26 @@ class SidangModel
     {
         $this->db->beginTransaction();
         try {
+            $stmtExists = $this->db->prepare(
+                "SELECT id FROM {$this->table}
+                  WHERE id = ? AND jenis_sidang = 'skripsi'
+                  FOR UPDATE"
+            );
+            $stmtExists->execute([$id]);
+            if ($stmtExists->fetchColumn() === false) {
+                throw new RuntimeException('Jadwal sidang skripsi tidak ditemukan.');
+            }
+
             $this->db->prepare("DELETE FROM penguji_sidang WHERE sidang_id = ?")->execute([$id]);
             $this->db->prepare("DELETE FROM peserta_sidang WHERE sidang_id = ?")->execute([$id]);
             $stmt = $this->db->prepare("DELETE FROM {$this->table} WHERE id = ?");
             $res = $stmt->execute([$id]);
             $this->db->commit();
             return $res;
-        } catch (Exception $e) {
-            $this->db->rollBack();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $e;
         }
     }
@@ -333,18 +360,18 @@ class SidangModel
                     SUBSTRING_INDEX(m.nama, ' ', 1) AS nama,
                     s.jenis_sidang AS jenis
             " . $this->scheduleFrom() . "
-              WHERE s.tanggal BETWEEN ? AND ?
+              WHERE s.jenis_sidang = 'skripsi'
+                AND s.tanggal BETWEEN ? AND ?
            ORDER BY s.tanggal, s.jam_mulai"
         );
         $stmt->execute([$awal, $akhir]);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
-
     /**
      * Semua agenda pada tanggal terdekat (hari ini atau setelahnya)
      */
-    public function getUpcoming()
+   public function getUpcoming()
     {
         $stmt = $this->db->query(
             "SELECT s.id,
@@ -369,7 +396,13 @@ class SidangModel
                     d3.id AS penguji3_id
             " . $this->scheduleFrom() . "
                JOIN program_studi pr ON pr.id = m.program_studi_id
-              WHERE s.tanggal = (SELECT MIN(tanggal) FROM {$this->table} WHERE tanggal >= CURDATE())
+              WHERE s.jenis_sidang = 'skripsi'
+                AND s.tanggal = (
+                    SELECT MIN(tanggal)
+                      FROM {$this->table}
+                     WHERE jenis_sidang = 'skripsi'
+                       AND tanggal >= CURDATE()
+                )
            ORDER BY s.jam_mulai"
         );
 
@@ -437,7 +470,7 @@ class SidangModel
     /** Filter daftar sidang berdasarkan jenis, mahasiswa, NIM, atau penguji. */
     private function buildWhere($search, array &$params)
     {
-        $where = "s.jenis_sidang IN ('proposal', 'skripsi')";
+        $where = "s.jenis_sidang = 'skripsi'";
 
         if ($search !== null && $search !== '') {
             $where .= ' AND (m.nama LIKE :q1 OR m.nim LIKE :q2
