@@ -45,7 +45,7 @@ class DosenSeederComponent extends Seeder
                 'akun_id'     => $this->idOf('akun', 'username', 'demo.dosen002'),
                 'tipe_profil' => 'dosen',
                 'nip'         => '20390144503122022',
-                'nama'        => 'Siti Rahmawati, M.T.',
+                'nama'        => 'Budi Setiawan, M.T.',
             ],
             [
                 'akun_id'     => $this->idOf('akun', 'username', 'demo.dosen003'),
@@ -58,6 +58,18 @@ class DosenSeederComponent extends Seeder
                 'tipe_profil' => 'dosen',
                 'nip'         => '20390144503122044',
                 'nama'        => 'Maya Kusuma, M.Kom.',
+            ],
+            [
+                'akun_id'     => $this->idOf('akun', 'username', 'demo.dosen005'),
+                'tipe_profil' => 'dosen',
+                'nip'         => '20390144503122055',
+                'nama'        => 'Hendro Santoso, M.T.',
+            ],
+            [
+                'akun_id'     => $this->idOf('akun', 'username', 'demo.dosen006'),
+                'tipe_profil' => 'dosen',
+                'nip'         => '20390144503122066',
+                'nama'        => 'Lestari Wulandari, M.Kom.',
             ],
         ], false);
     }
@@ -158,6 +170,46 @@ class MahasiswaSeederComponent extends Seeder
                 'angkatan'         => 2023,
                 'status_mahasiswa' => 'aktif',
             ],
+            [
+                'akun_id'          => $this->idOf('akun', 'username', 'demo.mhs2507411009'),
+                'tipe_profil'      => 'mahasiswa',
+                'nim'              => '2507411009',
+                'nama'             => 'Indah Permata',
+                'program_studi_id' => $ti,
+                'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $ti, 'nama' => 'Reguler A']),
+                'angkatan'         => 2023,
+                'status_mahasiswa' => 'aktif',
+            ],
+            [
+                'akun_id'          => $this->idOf('akun', 'username', 'demo.mhs2507411010'),
+                'tipe_profil'      => 'mahasiswa',
+                'nim'              => '2507411010',
+                'nama'             => 'Joko Santoso',
+                'program_studi_id' => $tmj,
+                'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $tmj, 'nama' => 'Reguler A']),
+                'angkatan'         => 2023,
+                'status_mahasiswa' => 'aktif',
+            ],
+            [
+                'akun_id'          => $this->idOf('akun', 'username', 'demo.mhs2507411011'),
+                'tipe_profil'      => 'mahasiswa',
+                'nim'              => '2507411011',
+                'nama'             => 'Kartika Dewi',
+                'program_studi_id' => $tmd,
+                'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $tmd, 'nama' => 'Reguler B']),
+                'angkatan'         => 2023,
+                'status_mahasiswa' => 'aktif',
+            ],
+            [
+                'akun_id'          => $this->idOf('akun', 'username', 'demo.mhs2507411012'),
+                'tipe_profil'      => 'mahasiswa',
+                'nim'              => '2507411012',
+                'nama'             => 'Lukman Hakim',
+                'program_studi_id' => $ti,
+                'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $ti, 'nama' => 'Reguler B']),
+                'angkatan'         => 2023,
+                'status_mahasiswa' => 'aktif',
+            ],
         ], false);
 
         // data_pribadi_mahasiswa: PK-nya mahasiswa_id (tanpa kolom id), updated_at terisi otomatis.
@@ -201,6 +253,26 @@ class MahasiswaSeederComponent extends Seeder
                 'alamat'        => 'Jl. Raya Jatiwaringin No. 44, Bekasi, Jawa Barat',
                 'nomor_telepon' => '081234560008',
                 'tanggal_lahir' => '2004-08-27',
+            ],
+            '2507411009' => [
+                'alamat'        => 'Jl. Beji Timur No. 6, Depok, Jawa Barat',
+                'nomor_telepon' => '081234560009',
+                'tanggal_lahir' => '2004-02-11',
+            ],
+            '2507411010' => [
+                'alamat'        => 'Jl. Kukusan Raya No. 14, Depok, Jawa Barat',
+                'nomor_telepon' => '081234560010',
+                'tanggal_lahir' => '2004-06-25',
+            ],
+            '2507411011' => [
+                'alamat'        => 'Jl. Juanda No. 30, Depok, Jawa Barat',
+                'nomor_telepon' => '081234560011',
+                'tanggal_lahir' => '2004-10-19',
+            ],
+            '2507411012' => [
+                'alamat'        => 'Jl. Kalimalang No. 52, Bekasi, Jawa Barat',
+                'nomor_telepon' => '081234560012',
+                'tanggal_lahir' => '2005-04-03',
             ],
         ];
 

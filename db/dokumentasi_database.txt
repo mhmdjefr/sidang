@@ -3,6 +3,8 @@ DOKUMENTASI PENGELOMPOKAN TABEL - DATABASE pbl_sidang
 Sumber: pbl_sidang.dbml (TableGroup) dan dump SQL pbl_sidang.
 Total: 40 tabel, 9 grup, 55 foreign key.
 Bagian 4-8 mendokumentasikan 6 view, 5 function, 6 procedure, dan 35 trigger.
+Bagian 9 mendokumentasikan detail perubahan dari dua migrasi terbaru:
+PreparePenilaianSidang dan UbahSidangPermahasiswa.
 
 
 1. ISI DARI 9 GRUP
@@ -230,7 +232,7 @@ GRUP 9 - SIDANG & PENILAIAN
 Catatan: riwayat_penilaian sengaja tanpa FK (log append-only), jadi tidak
 muncul di daftar relasi.
 
-Perubahan relasi terbaru:
+Perubahan relasi terbaru (detail lengkap ada di bagian 9):
   - Migrasi prepare: pendaftaran.pilihan_dosen_id dan FK-nya ke dosen dihapus;
     diganti tabel pilihan_dosen (FK ke pendaftaran dan dosen).
   - Migrasi per-mahasiswa: sidang dan pendaftaran_sidang mendapat kolom
@@ -476,3 +478,169 @@ View -> function
 
 Urutan migrasi: 10 kolom generated, 11 function, 12 procedure, 13 view,
 14 trigger. Rollback berjalan terbalik (14 -> 10).
+
+
+9. RIWAYAT MIGRASI TERBARU (2 migrasi perubahan skema)
+============================================================
+Kedua migrasi dijalankan SETELAH migrasi dasar (grup 1-9) dan migrasi 10-14
+(generated column, function, procedure, view, trigger). Urutan antar keduanya
+tidak saling bergantung pada tabel yang sama, kecuali sidang/pendaftaran_sidang
+(hanya UbahSidangPermahasiswa) dan pendaftaran/kriteria_nilai (hanya
+PreparePenilaianSidang). Catatan: DDL MySQL tidak atomik (implicit commit),
+jadi bila migrasi gagal di tengah jalan, kondisi skema bisa setengah berubah
+dan perlu diperiksa manual sebelum menjalankan ulang.
+
+
+9a. PreparePenilaianSidang
+------------------------------------------------------------
+Tujuan: (1) satu pendaftaran boleh memilih lebih dari satu dosen, dan
+(2) kriteria rubrik punya kolom deskripsi.
+
+Bagian "pendaftaran" (grup 6)
+  1. Guard: bila tabel pilihan_dosen sudah ada, migrasi berhenti dengan
+     RuntimeException (migrasi ini hanya untuk skema yang belum punya tabel itu).
+  2. Membuat tabel pilihan_dosen (utf8mb4 / utf8mb4_unicode_ci):
+       id               BIGINT UNSIGNED, PK, auto increment
+       pendaftaran_id   BIGINT UNSIGNED, NOT NULL
+       dosen_id         BIGINT UNSIGNED, NOT NULL
+       created_at       DATETIME, NOT NULL, default CURRENT_TIMESTAMP
+     Index:
+       uq_pilihan_dosen_pendaftaran_dosen  UNIQUE (pendaftaran_id, dosen_id)
+       idx_pilihan_dosen_dosen             (dosen_id)
+     Foreign key:
+       fk_pilihan_dosen_pendaftaran  pendaftaran_id -> pendaftaran.id  ON DELETE CASCADE
+       fk_pilihan_dosen_dosen        dosen_id       -> dosen.id        ON DELETE RESTRICT
+  3. Memindahkan data: INSERT INTO pilihan_dosen (pendaftaran_id, dosen_id)
+     SELECT id, pilihan_dosen_id FROM pendaftaran WHERE pilihan_dosen_id IS NOT NULL.
+     Pendaftaran yang tadinya tanpa pilihan dosen tidak mendapat baris.
+  4. Menghapus dari pendaftaran (berurutan, ketiganya wajib):
+       - foreign key  fk_pendaftaran_pilihan_dosen (pilihan_dosen_id -> dosen.id,
+         ON DELETE SET NULL)
+       - index        idx_pendaftaran_dosen
+       - kolom        pilihan_dosen_id
+
+Bagian "penilaian" (grup 8)
+  5. kriteria_nilai mendapat kolom deskripsi: TEXT, NULL, diletakkan setelah
+     kolom nama. Ditambahkan hanya bila kolom itu belum ada (hasColumn),
+     sehingga aman dijalankan pada database yang sudah memilikinya.
+
+Dampak pada objek lain
+  - Tidak ada view, function, procedure, atau trigger yang memakai
+    pendaftaran.pilihan_dosen_id, jadi tidak ada yang perlu diubah.
+  - Kode aplikasi dan seeder yang membaca/menulis pendaftaran.pilihan_dosen_id
+    harus pindah ke tabel pilihan_dosen (seeder: PilihanDosenSeederComponent).
+  - Batas 3 dosen per pendaftaran TIDAK dijaga database; hanya unik per
+    pendaftaran-dosen. Aturan jumlah ada di lapisan aplikasi.
+  - Tabel pilihan_dosen tidak punya kolom urutan, jadi prioritas pilihan
+    (pilihan 1/2/3) tidak tersimpan.
+
+Rollback (down)
+  - Menambah kembali pendaftaran.pilihan_dosen_id (BIGINT UNSIGNED, NULL,
+    setelah kelompok_id), index idx_pendaftaran_dosen, dan FK
+    fk_pendaftaran_pilihan_dosen (ON DELETE SET NULL).
+  - Mengisi kolom itu dari pilihan_dosen: HANYA satu dosen per pendaftaran
+    (baris dengan id terkecil). Pilihan dosen kedua dan seterusnya hilang.
+  - Menghapus tabel pilihan_dosen, lalu menghapus kolom kriteria_nilai.deskripsi
+    (isi deskripsi ikut hilang).
+
+
+9b. UbahSidangPermahasiswa
+------------------------------------------------------------
+Tujuan: sidang menjadi per mahasiswa, bukan per kelompok. Kelompok tetap
+menjadi lingkup topik dan dosen pembimbing. Satu sidang = satu peserta.
+
+Langkah up (berurutan)
+  0. SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci.
+  1. pendaftaran_sidang: tambah kolom mahasiswa_id (BIGINT UNSIGNED, NULL
+     sementara, setelah kelompok_id). Isi data lama dengan prioritas:
+       a. mahasiswa peserta_sidang dengan id terkecil pada sidang yang
+          memakai pendaftaran_sidang itu;
+       b. bila belum ada sidang/peserta: anggota kelompok berstatus
+          'disetujui', ketua didahulukan, lalu id anggota terkecil.
+     Setelah terisi, kolom diubah menjadi NOT NULL. Bila ada baris yang
+     tetap NULL (kelompok tanpa anggota disetujui), perubahan NOT NULL gagal.
+  2. sidang: tambah kolom mahasiswa_id (NULL sementara, setelah kelompok_id),
+     diisi dari pendaftaran_sidang.mahasiswa_id lewat pendaftaran_sidang_id,
+     lalu diubah menjadi NOT NULL.
+  3. Melepas FK lama yang mengikat ke struktur per kelompok:
+       peserta_sidang: FK (sidang_id, kelompok_id) -> sidang(id, kelompok_id)
+                       dan index fk_peserta_sidang_kelompok
+       sidang:         FK (pendaftaran_sidang_id, kelompok_id, jenis_sidang)
+                       -> pendaftaran_sidang(id, kelompok_id, jenis_sidang)
+                       dan index fk_sidang_pendaftaran_kelompok
+  4. pendaftaran_sidang (index dan FK):
+       dihapus : uq_pendaftaran_sidang_percobaan (pendaftaran_id, jenis_sidang, percobaan_ke)
+                 uq_ps_id_kelompok_jenis (id, kelompok_id, jenis_sidang)
+       dibuat  : uq_pendaftaran_sidang_percobaan UNIQUE
+                   (pendaftaran_id, mahasiswa_id, jenis_sidang, percobaan_ke)
+                 uq_ps_id_kelompok_mhs_jenis UNIQUE
+                   (id, kelompok_id, mahasiswa_id, jenis_sidang)
+                 idx_ps_kelompok_mahasiswa (kelompok_id, mahasiswa_id)
+                 idx_ps_mahasiswa (mahasiswa_id)
+       FK baru : fk_ps_anggota_kelompok (kelompok_id, mahasiswa_id)
+                 -> anggota_kelompok(kelompok_id, mahasiswa_id)  RESTRICT
+  5. sidang (index dan FK):
+       dibuat  : uq_sidang_id_kelompok_mhs UNIQUE (id, kelompok_id, mahasiswa_id)
+                 idx_sidang_kelompok_mahasiswa (kelompok_id, mahasiswa_id)
+                 idx_sidang_mahasiswa (mahasiswa_id)
+                 fk_sidang_pendaftaran_mhs (pendaftaran_sidang_id, kelompok_id,
+                   mahasiswa_id, jenis_sidang)
+       FK baru : fk_sidang_pendaftaran_mhs
+                 (pendaftaran_sidang_id, kelompok_id, mahasiswa_id, jenis_sidang)
+                 -> pendaftaran_sidang(id, kelompok_id, mahasiswa_id, jenis_sidang)  RESTRICT
+                 fk_sidang_anggota_kelompok (kelompok_id, mahasiswa_id)
+                 -> anggota_kelompok(kelompok_id, mahasiswa_id)  RESTRICT
+  6. peserta_sidang (satu sidang = satu mahasiswa):
+       dibuat  : uq_peserta_satu_per_sidang UNIQUE (sidang_id)
+                 fk_peserta_sidang_mhs (sidang_id, kelompok_id, mahasiswa_id)
+       FK baru : fk_peserta_sidang_mhs (sidang_id, kelompok_id, mahasiswa_id)
+                 -> sidang(id, kelompok_id, mahasiswa_id)  RESTRICT
+     Kolom mahasiswa_id sudah ada di peserta_sidang sejak awal; yang berubah
+     hanya FK dan keunikannya.
+  7. Procedure sp_buka_pendaftaran_skripsi di-DROP dan dibuat ulang:
+       sebelum : satu baris per pendaftaran 'diterima', memakai
+                 fn_tanggal_layak_skripsi(kelompok, NULL).
+       sesudah : satu baris PER ANGGOTA kelompok berstatus 'disetujui',
+                 mengisi mahasiswa_id, memeriksa belum ada pendaftaran
+                 skripsi untuk (pendaftaran, mahasiswa), dan memakai
+                 fn_tanggal_layak_skripsi(kelompok, mahasiswa).
+  8. Trigger trg_pendaftaran_sidang_bi di-DROP dan dibuat ulang:
+       tetap   : pendaftaran harus 'diterima'.
+       baru    : mahasiswa harus anggota kelompok berstatus 'disetujui'
+                 (pesan: "Mahasiswa bukan anggota aktif yang disetujui pada
+                 kelompok ini").
+       berubah : untuk jenis 'skripsi', kelulusan proposal dicek untuk
+                 mahasiswa itu sendiri, bukan siapa pun di kelompok:
+                 fn_tanggal_layak_skripsi(kelompok, mahasiswa).
+                 Pesan NULL: "Mahasiswa belum dinyatakan lulus sidang
+                 proposal" (sebelumnya "Belum ada anggota yang dinyatakan
+                 lulus sidang proposal").
+
+Ringkasan kolom dan constraint (sesudah migrasi)
+  pendaftaran_sidang : +mahasiswa_id NOT NULL; unik percobaan kini per
+                       mahasiswa; FK baru ke anggota_kelompok.
+  sidang             : +mahasiswa_id NOT NULL; FK ke pendaftaran_sidang kini
+                       memuat mahasiswa_id; FK baru ke anggota_kelompok.
+  peserta_sidang     : unik per sidang; FK ke sidang kini memuat mahasiswa_id.
+  Jumlah FK: 55 (sudah termasuk FK dari kedua migrasi di bagian 9).
+
+Dampak pada objek lain
+  - Trigger peserta_sidang_bi dan fungsi lain tidak diubah; trg_peserta_sidang_bi
+    tetap memakai fn_tanggal_layak_skripsi dengan mahasiswa peserta.
+  - Seeder: sidang dan pendaftaran_sidang wajib mengisi mahasiswa_id;
+    pendaftaran_sidang hanya bisa dibuat setelah pendaftaran 'diterima' dan
+    mahasiswa tercatat sebagai anggota disetujui.
+  - Aplikasi: satu pendaftaran kelompok kini bisa punya beberapa
+    pendaftaran_sidang (satu per mahasiswa) dan beberapa sidang terpisah.
+
+Rollback (down)
+  - Mengembalikan trg_pendaftaran_sidang_bi dan sp_buka_pendaftaran_skripsi
+    ke versi per kelompok (fn_tanggal_layak_skripsi(kelompok, NULL)).
+  - Menghapus FK dan index baru di peserta_sidang, sidang, pendaftaran_sidang;
+    memulihkan index unik lama dan FK lama
+    (fk_sidang_pendaftaran_kelompok, fk_peserta_sidang_kelompok);
+    menghapus kolom mahasiswa_id di sidang dan pendaftaran_sidang.
+  - PERINGATAN: bila sudah ada lebih dari satu pendaftaran_sidang atau
+    sidang per pendaftaran kelompok (dua mahasiswa pada percobaan yang
+    sama), pemulihan index unik lama (pendaftaran_id, jenis_sidang,
+    percobaan_ke) akan gagal. Gabungkan atau hapus data itu dulu.

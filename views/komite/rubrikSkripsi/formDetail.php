@@ -24,15 +24,20 @@ $renderFields = function ($prefix, array $item = []) use ($e, $jenisList) {
             <label for="<?= $e($prefix . '-jenis') ?>" class="form-label fw-bold small text-uppercase">
                 Jenis <span class="text-danger">*</span>
             </label>
-            <select class="form-select" id="<?= $e($prefix . '-jenis') ?>" name="jenis" required>
-                <option value="">Pilih Jenis Kriteria</option>
-                <?php foreach ($jenisList as $jenis): ?>
-                    <option value="<?= $e($jenis['jenis'] ?? '') ?>"
-                        <?= (string) ($item['jenis'] ?? $item['deskripsi'] ?? '') === (string) ($jenis['jenis'] ?? '') ? 'selected' : '' ?>>
-                        <?= $e($jenis['jenis'] ?? '') ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
+            <div class="position-relative">
+                <select class="form-select select-sidang" id="<?= $e($prefix . '-jenis') ?>" name="jenis" required>
+                    <option value="">Pilih Jenis Kriteria</option>
+                    <?php foreach ($jenisList as $jenis): ?>
+                        <option value="<?= $e($jenis['jenis'] ?? '') ?>"
+                            <?= (string) ($item['jenis'] ?? $item['deskripsi'] ?? '') === (string) ($jenis['jenis'] ?? '') ? 'selected' : '' ?>>
+                            <?= $e($jenis['jenis'] ?? '') ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="position-absolute end-0 top-50 translate-middle-y me-3 pe-none text-secondary">
+                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                </span>
+            </div>
             <small class="form-text text-secondary">Pilih klasifikasi jenis rubrik untuk pengelompokan penilaian skripsi.</small>
         </div>
 

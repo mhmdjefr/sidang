@@ -61,21 +61,11 @@ class PembahasanSeederComponent extends Seeder
                 'status'       => 'draft',
             ],
 
-            // Bima (kelompok): TOPIK USULAN MANDIRI (tidak ada di topik_dosen)
+            // Kelompok Demo (Bima & Danu): TOPIK USULAN MANDIRI (tidak ada di topik_dosen)
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411002'),
                 'topik_id'     => $this->idOf('topik', 'nama', 'Rancang Bangun Sistem Monitoring Kualitas Udara Berbasis IoT'),
                 'judul' => '',
-                'sub_judul'    => 'Implementasi Sensor MQ-135 dan Protokol MQTT pada Ruang Terbuka Hijau Kampus',
-                'abstrak'      => 'Penelitian ini mengusulkan rancang bangun perangkat sensor nirkabel berbasis ESP32 dan protokol MQTT untuk memantau indeks standar pencemar udara (ISPU) secara real-time dan terpusat di area kampus.',
-                'studi_kasus'  => 'Lingkungan Kampus Politeknik Negeri Jakarta',
-                'status'       => 'draft',
-            ],
-
-            [
-                'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411003'),
-                'topik_id'     => $this->idOf('topik', 'nama', 'Rancang Bangun Sistem Monitoring Kualitas Udara Berbasis IoT'),
-                'judul'        => '',
                 'sub_judul'    => 'Implementasi Sensor MQ-135 dan Protokol MQTT pada Ruang Terbuka Hijau Kampus',
                 'abstrak'      => 'Penelitian ini mengusulkan rancang bangun perangkat sensor nirkabel berbasis ESP32 dan protokol MQTT untuk memantau indeks standar pencemar udara (ISPU) secara real-time dan terpusat di area kampus.',
                 'studi_kasus'  => 'Lingkungan Kampus Politeknik Negeri Jakarta',
@@ -90,13 +80,24 @@ class PembahasanSeederComponent extends Seeder
                 'studi_kasus'  => 'Lingkungan Kampus Politeknik Negeri Jakarta',
                 'status'       => 'draft',
             ],
+
+            // Kelompok B (Citra & Eka): TOPIK DOSEN (Sistem Informasi Akademik)
+            [
+                'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411003'),
+                'topik_id'     => $this->idOf('topik', 'nama', 'Sistem Informasi Akademik'),
+                'judul'        => '',
+                'sub_judul'    => 'Rancang Bangun Sistem Informasi Peminjaman Laboratorium Berbasis Web dengan Validasi Jadwal Otomatis',
+                'abstrak'      => 'Penelitian ini merancang sistem informasi peminjaman laboratorium berbasis web yang dilengkapi validasi bentrok jadwal otomatis, persetujuan berjenjang oleh laboran, dan notifikasi status pengajuan kepada mahasiswa maupun dosen.',
+                'studi_kasus'  => 'Laboratorium Jurusan Teknik Informatika dan Komputer PNJ',
+                'status'       => 'draft',
+            ],
             [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411005'),
-                'topik_id'     => $this->idOf('topik', 'nama', 'Rancang Bangun Sistem Monitoring Kualitas Udara Berbasis IoT'),
+                'topik_id'     => $this->idOf('topik', 'nama', 'Sistem Informasi Akademik'),
                 'judul'        => '',
-                'sub_judul'    => 'Implementasi Sensor MQ-135 dan Protokol MQTT pada Ruang Terbuka Hijau Kampus',
-                'abstrak'      => 'Penelitian ini mengusulkan rancang bangun perangkat sensor nirkabel berbasis ESP32 dan protokol MQTT untuk memantau indeks standar pencemar udara (ISPU) secara real-time dan terpusat di area kampus.',
-                'studi_kasus'  => 'Lingkungan Kampus Politeknik Negeri Jakarta',
+                'sub_judul'    => 'Rancang Bangun Sistem Informasi Peminjaman Laboratorium Berbasis Web dengan Validasi Jadwal Otomatis',
+                'abstrak'      => 'Penelitian ini merancang sistem informasi peminjaman laboratorium berbasis web yang dilengkapi validasi bentrok jadwal otomatis, persetujuan berjenjang oleh laboran, dan notifikasi status pengajuan kepada mahasiswa maupun dosen.',
+                'studi_kasus'  => 'Laboratorium Jurusan Teknik Informatika dan Komputer PNJ',
                 'status'       => 'draft',
             ],
 
@@ -132,6 +133,46 @@ class PembahasanSeederComponent extends Seeder
                 'studi_kasus'  => 'Penjadwalan Perkuliahan Jurusan Teknik Informatika dan Komputer PNJ',
                 'status'       => 'draft',
             ],
+
+            // Kelompok C (Indah & Joko): TOPIK DOSEN (Jaringan Komputer dan Keamanan Siber)
+            [
+                'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411009'),
+                'topik_id'     => $this->idOf('topik', 'nama', 'Jaringan Komputer dan Keamanan Siber'),
+                'judul'        => '',
+                'sub_judul'    => 'Implementasi Captive Portal dengan Autentikasi RADIUS untuk Pengamanan Jaringan Hotspot Kampus',
+                'abstrak'      => 'Penelitian ini mengimplementasikan captive portal dengan autentikasi terpusat FreeRADIUS pada jaringan hotspot kampus, dilengkapi pembatasan bandwidth per pengguna serta pencatatan sesi untuk kebutuhan audit keamanan.',
+                'studi_kasus'  => 'Jaringan Hotspot Gedung Jurusan Teknik Informatika dan Komputer PNJ',
+                'status'       => 'draft',
+            ],
+            [
+                'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411010'),
+                'topik_id'     => $this->idOf('topik', 'nama', 'Jaringan Komputer dan Keamanan Siber'),
+                'judul'        => '',
+                'sub_judul'    => 'Implementasi Captive Portal dengan Autentikasi RADIUS untuk Pengamanan Jaringan Hotspot Kampus',
+                'abstrak'      => 'Penelitian ini mengimplementasikan captive portal dengan autentikasi terpusat FreeRADIUS pada jaringan hotspot kampus, dilengkapi pembatasan bandwidth per pengguna serta pencatatan sesi untuk kebutuhan audit keamanan.',
+                'studi_kasus'  => 'Jaringan Hotspot Gedung Jurusan Teknik Informatika dan Komputer PNJ',
+                'status'       => 'draft',
+            ],
+
+            // Kelompok D (Kartika & Lukman): TOPIK DOSEN (Multimedia dan Pengolahan Citra Digital)
+            [
+                'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411011'),
+                'topik_id'     => $this->idOf('topik', 'nama', 'Multimedia dan Pengolahan Citra Digital'),
+                'judul'        => '',
+                'sub_judul'    => 'Pengembangan Aplikasi Augmented Reality Pengenalan Komponen Perangkat Keras Komputer Berbasis Android',
+                'abstrak'      => 'Penelitian ini mengembangkan aplikasi augmented reality berbasis Android untuk menampilkan model tiga dimensi komponen perangkat keras komputer beserta informasi fungsinya sebagai media pembelajaran interaktif bagi mahasiswa semester awal.',
+                'studi_kasus'  => 'Mata Kuliah Pengantar Teknologi Informasi Jurusan Teknik Informatika dan Komputer PNJ',
+                'status'       => 'draft',
+            ],
+            [
+                'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', '2507411012'),
+                'topik_id'     => $this->idOf('topik', 'nama', 'Multimedia dan Pengolahan Citra Digital'),
+                'judul'        => '',
+                'sub_judul'    => 'Pengembangan Aplikasi Augmented Reality Pengenalan Komponen Perangkat Keras Komputer Berbasis Android',
+                'abstrak'      => 'Penelitian ini mengembangkan aplikasi augmented reality berbasis Android untuk menampilkan model tiga dimensi komponen perangkat keras komputer beserta informasi fungsinya sebagai media pembelajaran interaktif bagi mahasiswa semester awal.',
+                'studi_kasus'  => 'Mata Kuliah Pengantar Teknologi Informasi Jurusan Teknik Informatika dan Komputer PNJ',
+                'status'       => 'draft',
+            ],
         ], false);
     }
 }
@@ -156,6 +197,11 @@ class ReferensiPembahasanSeederComponent extends Seeder
                     'jenis'     => 'nasional',
                 ],
                 [
+                    'referensi' => 'Wibowo, A., & Kurniawan, D. (2023). Implementasi RESTful Web Services pada Sistem Informasi Akademik untuk Integrasi Data Antar Aplikasi. Jurnal Teknologi Informasi dan Ilmu Komputer (JTIIK), 10(2), 301-310.',
+                    'link'      => 'https://doi.org/10.25126/jtiik.2023106123',
+                    'jenis'     => 'nasional',
+                ],
+                [
                     'referensi' => 'Sommerville, I. (2021). Software Engineering (10th ed.). Pearson Education, Boston.',
                     'link'      => 'https://www.pearson.com/en-us/subject-catalog/p/software-engineering/P200000003445',
                     'jenis'     => 'internasional',
@@ -167,7 +213,7 @@ class ReferensiPembahasanSeederComponent extends Seeder
                 ],
             ],
 
-            // ===== Bima =====
+            // ===== Bima (ketua Kelompok Demo) =====
             '2507411002' => [
                 [
                     'referensi' => 'Santoso, B., & Setiawan, A. (2023). Sistem Monitoring Kualitas Udara Berbasis Mikrokontroler ESP32 dan Dashboard Web. Jurnal Rekayasa Elektrika, 19(2), 89-97.',
@@ -196,6 +242,35 @@ class ReferensiPembahasanSeederComponent extends Seeder
                 ],
             ],
 
+            // ===== Citra (ketua Kelompok B: peminjaman laboratorium) =====
+            '2507411003' => [
+                [
+                    'referensi' => 'Nugroho, A., & Fitriani, D. (2023). Rancang Bangun Sistem Informasi Peminjaman Ruang dan Laboratorium Berbasis Web Menggunakan Framework Laravel. Jurnal Teknologi dan Sistem Informasi (JTSI), 4(2), 120-129.',
+                    'link'      => 'https://doi.org/10.33365/jtsi.v4i2.2874',
+                    'jenis'     => 'nasional',
+                ],
+                [
+                    'referensi' => 'Permana, R., & Salsabila, N. (2024). Penerapan Validasi Bentrok Jadwal pada Sistem Reservasi Fasilitas Kampus. Jurnal Sistem Informasi dan Informatika (JUSIFOR), 3(1), 14-22.',
+                    'link'      => 'https://doi.org/10.33998/jusifor.2024.3.1.1187',
+                    'jenis'     => 'nasional',
+                ],
+                [
+                    'referensi' => 'Hakim, L., & Anggoro, B. (2022). Evaluasi Usability Sistem Informasi Akademik Menggunakan System Usability Scale (SUS). Jurnal Teknologi Informasi dan Ilmu Komputer (JTIIK), 9(5), 1021-1030.',
+                    'link'      => 'https://doi.org/10.25126/jtiik.2022955218',
+                    'jenis'     => 'nasional',
+                ],
+                [
+                    'referensi' => 'Fielding, R. T., & Taylor, R. N. (2002). Principled design of the modern Web architecture. ACM Transactions on Internet Technology, 2(2), 115-150.',
+                    'link'      => 'https://doi.org/10.1145/514183.514185',
+                    'jenis'     => 'internasional',
+                ],
+                [
+                    'referensi' => 'Davis, F. D. (1989). Perceived usefulness, perceived ease of use, and user acceptance of information technology. MIS Quarterly, 13(3), 319-340.',
+                    'link'      => 'https://doi.org/10.2307/249008',
+                    'jenis'     => 'internasional',
+                ],
+            ],
+
             // ===== Fajar (IDS Snort vs Suricata) =====
             '2507411006' => [
                 [
@@ -206,6 +281,11 @@ class ReferensiPembahasanSeederComponent extends Seeder
                 [
                     'referensi' => 'Kusuma, R., & Anggraini, L. (2024). Analisis Perbandingan Kinerja Suricata dan Snort dalam Mendeteksi Serangan DDoS. Jurnal Sistem dan Teknologi Informasi (JUSTIN), 12(1), 33-41.',
                     'link'      => 'https://doi.org/10.26418/justin.v12i1.71203',
+                    'jenis'     => 'nasional',
+                ],
+                [
+                    'referensi' => 'Rahman, F., & Utami, S. (2022). Rancang Bangun Dashboard Monitoring Keamanan Jaringan Berbasis Web Menggunakan ELK Stack. Jurnal Edukasi dan Penelitian Informatika (JEPIN), 8(1), 77-85.',
+                    'link'      => 'https://doi.org/10.26418/jp.v8i1.55210',
                     'jenis'     => 'nasional',
                 ],
                 [
@@ -233,6 +313,11 @@ class ReferensiPembahasanSeederComponent extends Seeder
                     'jenis'     => 'nasional',
                 ],
                 [
+                    'referensi' => 'Wicaksono, B., & Sari, N. (2022). Identifikasi Tanaman Herbal Berdasarkan Citra Daun Menggunakan Ekstraksi Fitur dan Klasifikasi K-Nearest Neighbor. Jurnal Teknologi dan Sistem Komputer, 10(4), 245-252.',
+                    'link'      => 'https://doi.org/10.14710/jtsiskom.2022.14102',
+                    'jenis'     => 'nasional',
+                ],
+                [
                     'referensi' => 'LeCun, Y., Bengio, Y., & Hinton, G. (2015). Deep learning. Nature, 521(7553), 436-444.',
                     'link'      => 'https://doi.org/10.1038/nature14539',
                     'jenis'     => 'internasional',
@@ -257,6 +342,11 @@ class ReferensiPembahasanSeederComponent extends Seeder
                     'jenis'     => 'nasional',
                 ],
                 [
+                    'referensi' => 'Pratiwi, E., & Gunawan, R. (2022). Penerapan Algoritma Genetika untuk Penjadwalan Mata Pelajaran di Sekolah Menengah. Jurnal Ilmiah Teknologi Informasi Terapan (JITTER), 8(3), 201-209.',
+                    'link'      => 'https://doi.org/10.33197/jitter.vol8.iss3.2022.871',
+                    'jenis'     => 'nasional',
+                ],
+                [
                     'referensi' => 'Holland, J. H. (1992). Adaptation in Natural and Artificial Systems. MIT Press, Cambridge, MA.',
                     'link'      => 'https://mitpress.mit.edu/9780262581110/adaptation-in-natural-and-artificial-systems/',
                     'jenis'     => 'internasional',
@@ -267,11 +357,78 @@ class ReferensiPembahasanSeederComponent extends Seeder
                     'jenis'     => 'internasional',
                 ],
             ],
+
+            // ===== Indah (ketua Kelompok C: captive portal RADIUS) =====
+            '2507411009' => [
+                [
+                    'referensi' => 'Ramadhan, I., & Puspita, W. (2023). Implementasi Captive Portal dengan Autentikasi RADIUS pada Jaringan Hotspot Kampus. Jurnal Teknik Informatika, 16(1), 55-64.',
+                    'link'      => 'https://doi.org/10.15408/jti.v16i1.31205',
+                    'jenis'     => 'nasional',
+                ],
+                [
+                    'referensi' => 'Setiawan, Y., & Lubis, H. (2023). Analisis Keamanan Jaringan Nirkabel WPA2-Enterprise Menggunakan FreeRADIUS dan Active Directory. Jurnal Sistem Komputer dan Informatika (JSON), 5(1), 90-99.',
+                    'link'      => 'https://doi.org/10.30865/json.v5i1.6321',
+                    'jenis'     => 'nasional',
+                ],
+                [
+                    'referensi' => 'Maulidin, S., & Kurnia, E. (2024). Perancangan Manajemen Bandwidth dan Autentikasi Pengguna Hotspot Berbasis MikroTik. Jurnal Informatika dan Rekayasa Komputer (JAKAKOM), 4(1), 38-46.',
+                    'link'      => 'https://doi.org/10.33998/jakakom.2024.4.1.1203',
+                    'jenis'     => 'nasional',
+                ],
+                [
+                    'referensi' => 'Rigney, C., Willens, S., Rubens, A., & Simpson, W. (2000). Remote Authentication Dial In User Service (RADIUS). RFC 2865, IETF.',
+                    'link'      => 'https://www.rfc-editor.org/rfc/rfc2865',
+                    'jenis'     => 'internasional',
+                ],
+                [
+                    'referensi' => 'Aboba, B., Blunk, L., Vollbrecht, J., Carlson, J., & Levkowetz, H. (2004). Extensible Authentication Protocol (EAP). RFC 3748, IETF.',
+                    'link'      => 'https://www.rfc-editor.org/rfc/rfc3748',
+                    'jenis'     => 'internasional',
+                ],
+            ],
+
+            // ===== Kartika (ketua Kelompok D: augmented reality) =====
+            '2507411011' => [
+                [
+                    'referensi' => 'Aditya, R., & Safitri, L. (2023). Pengembangan Aplikasi Augmented Reality Pengenalan Perangkat Keras Komputer Menggunakan Unity dan Vuforia. Jurnal Teknologi Informasi dan Multimedia, 5(2), 130-139.',
+                    'link'      => 'https://doi.org/10.35746/jtim.v5i2.412',
+                    'jenis'     => 'nasional',
+                ],
+                [
+                    'referensi' => 'Hidayati, N., & Kusnadi, A. (2022). Pemanfaatan Marker-Based Augmented Reality sebagai Media Pembelajaran Interaktif. Jurnal Teknologi Informasi dan Ilmu Komputer (JTIIK), 9(6), 1189-1198.',
+                    'link'      => 'https://doi.org/10.25126/jtiik.2022966421',
+                    'jenis'     => 'nasional',
+                ],
+                [
+                    'referensi' => 'Susanto, T., & Amalia, P. (2024). Evaluasi Aplikasi Media Pembelajaran Augmented Reality dengan Metode Multimedia Development Life Cycle (MDLC). Jurnal Sistem Informasi dan Teknologi (SINTEK), 4(1), 25-33.',
+                    'link'      => 'https://doi.org/10.31294/sintek.v4i1.3012',
+                    'jenis'     => 'nasional',
+                ],
+                [
+                    'referensi' => 'Azuma, R. T. (1997). A Survey of Augmented Reality. Presence: Teleoperators and Virtual Environments, 6(4), 355-385.',
+                    'link'      => 'https://doi.org/10.1162/pres.1997.6.4.355',
+                    'jenis'     => 'internasional',
+                ],
+                [
+                    'referensi' => 'Billinghurst, M., Clark, A., & Lee, G. (2015). A Survey of Augmented Reality. Foundations and Trends in Human-Computer Interaction, 8(2-3), 73-272.',
+                    'link'      => 'https://doi.org/10.1561/1100000049',
+                    'jenis'     => 'internasional',
+                ],
+            ],
         ];
 
-        // Anggota kelompok Bima memakai daftar referensi yang sama dengan ketua
-        foreach (['2507411003', '2507411004', '2507411005'] as $nimAnggota) {
+        // Anggota kelompok memakai daftar referensi yang sama dengan ketuanya
+        foreach (['2507411004'] as $nimAnggota) {
             $referensi[$nimAnggota] = $referensi['2507411002'];
+        }
+        foreach (['2507411005'] as $nimAnggota) {
+            $referensi[$nimAnggota] = $referensi['2507411003'];
+        }
+        foreach (['2507411010'] as $nimAnggota) {
+            $referensi[$nimAnggota] = $referensi['2507411009'];
+        }
+        foreach (['2507411012'] as $nimAnggota) {
+            $referensi[$nimAnggota] = $referensi['2507411011'];
         }
         $rows = [];
 

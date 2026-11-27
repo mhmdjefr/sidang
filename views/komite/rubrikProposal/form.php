@@ -6,6 +6,7 @@ $periodeList = $periodeList ?? [];
 $onlyEdit = $onlyEdit ?? false;
 
 $renderFields = function ($prefix, array $row = []) use ($e, $periodeList) {
+    $currentPeriodId = (int) ($row['periode_akademik_id'] ?? 0);
     ob_start();
     ?>
     <section class="card border bg-white shadow-sm rounded-3 p-4">
@@ -23,15 +24,26 @@ $renderFields = function ($prefix, array $row = []) use ($e, $periodeList) {
                 <label for="<?= $e($prefix . '-periode') ?>" class="form-label fw-bold small text-uppercase" style="color: var(--primary);">
                     Periode <span class="text-danger">*</span>
                 </label>
-                <select class="form-select" id="<?= $e($prefix . '-periode') ?>" name="periode_akademik_id" required>
-                    <option value="">Pilih periode (contoh: 2025/2026)...</option>
-                    <?php foreach ($periodeList as $periode): ?>
-                        <option value="<?= (int) $periode['id'] ?>"
-                            <?= (string) ($row['periode_akademik_id'] ?? '') === (string) $periode['id'] ? 'selected' : '' ?>>
-                            <?= $e($periode['periode']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+                <div class="position-relative">
+                    <select class="form-select select-sidang" id="<?= $e($prefix . '-periode') ?>" name="periode_akademik_id" required>
+                        <option value="">Pilih periode (contoh: 2025/2026)...</option>
+                        <?php foreach ($periodeList as $periode): ?>
+                            <?php
+                            $periodeId = (int) $periode['id'];
+                            $sudahDipakai = (int) ($periode['sudah_dipakai'] ?? 0) === 1;
+                            $nonaktif = $sudahDipakai && $periodeId !== $currentPeriodId;
+                            ?>
+                            <option value="<?= $periodeId ?>"
+                                <?= $periodeId === $currentPeriodId ? 'selected' : '' ?>
+                                <?= $nonaktif ? 'disabled' : '' ?>>
+                                <?= $e($periode['periode']) ?><?= $nonaktif ? ' (sudah digunakan)' : '' ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <span class="position-absolute end-0 top-50 translate-middle-y me-3 pe-none text-secondary">
+                        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                    </span>
+                </div>
             </div>
             <div class="col-md-6">
                 <label for="<?= $e($prefix . '-tenggat') ?>" class="form-label fw-bold small text-uppercase" style="color: var(--primary);">

@@ -685,6 +685,12 @@ body {
     color: var(--color-text-desc) !important;    
 }
 
+.select-sidang {
+    background-image: none;
+    cursor: pointer;
+    padding-right: 2.5rem;
+}
+
 .form-select:disabled {
   color: var(--color-text-desc);
   background-color: #fff;

@@ -156,8 +156,16 @@ require __DIR__ . '/formDetail.php';
                 <div class="d-flex justify-content-end align-items-center gap-4 px-3 py-3 rounded border"
                      style="background: var(--bg-input); color: var(--primary);">
                     <span class="small fw-bold text-uppercase">Total Bobot Penilaian</span>
-                    <strong><?= $e($formatBobot($totalBobot)) ?>%</strong>
+                    <div class="text-end">
+                        <strong class="<?= $totalBobot > 100 ? 'text-danger' : '' ?>"><?= $e($formatBobot($totalBobot)) ?>%</strong>
+                        <small class="d-block text-secondary">Maksimal 100%</small>
+                    </div>
                 </div>
+                <?php if ($totalBobot > 100): ?>
+                    <div class="alert alert-danger mt-3 mb-0" role="alert">
+                        Total bobot saat ini melebihi batas 100%. Kurangi bobot kriteria sebelum menambah atau menaikkan bobot.
+                    </div>
+                <?php endif; ?>
             </div>
         </section>
     </div>

@@ -89,7 +89,7 @@ require __DIR__ . '/form.php';
                                             </td>
                                             <td class="py-2"><?= $e($row['periode'] ?? '-') ?></td>
                                             <td class="py-2">
-                                                <?php if ((int) ($row['dikunci'] ?? 0) === 1): ?>
+                                                <?php if ((int) ($row['boleh_ubah'] ?? 0) !== 1): ?>
                                                     <span class="badge rounded-pill badge-berlangsung fw-semibold"><i class="bi bi-circle-fill" aria-hidden="true"></i> Terkunci</span>
                                                 <?php else: ?>
                                                     <span class="badge rounded-pill badge-terjadwal fw-semibold"><i class="bi bi-circle-fill" aria-hidden="true"></i> Draft</span>
@@ -104,10 +104,12 @@ require __DIR__ . '/form.php';
                                             </td>
                                             <td class="py-2 text-center">
                                                 <div class="d-flex justify-content-center gap-1">
-                                                    <button type="button" class="btn btn-sidang btn-sm text-nowrap"
-                                                            data-bs-toggle="modal" data-bs-target="#<?= $e($editModalId) ?>">
-                                                        Edit
-                                                    </button>
+                                                    <?php if ((int) ($row['boleh_ubah'] ?? 0) === 1): ?>
+                                                        <button type="button" class="btn btn-sidang btn-sm text-nowrap"
+                                                                data-bs-toggle="modal" data-bs-target="#<?= $e($editModalId) ?>">
+                                                            Edit
+                                                        </button>
+                                                    <?php endif; ?>
                                                     <?php if ((int) ($row['boleh_hapus'] ?? 0) === 1): ?>
                                                         <a class="btn btn-hapus btn-sm text-nowrap" href="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $row['id'] . '/confirm') ?>">Hapus</a>
                                                     <?php endif; ?>

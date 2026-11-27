@@ -48,7 +48,7 @@ class RubrikProposal
 
         $this->load->view($this->viewPath . 'index.php', [
             'rows' => $rows,
-            'periodeList' => $this->model->getPeriodeList(),
+            'periodeList' => $this->model->getPeriodeListByJenis($this->jenisSidang),
             'search' => $search,
             'total' => $total,
             'currentPage' => $page,
@@ -77,7 +77,7 @@ class RubrikProposal
             'rubrik' => $rubrik,
             'kriteria' => $this->model->getKriteriaByVersi($id),
             'totalBobot' => $this->model->getTotalBobot($id),
-            'periodeList' => $this->model->getPeriodeList(),
+            'periodeList' => $this->model->getPeriodeListByJenis($this->jenisSidang),
             'flash' => $flash,
         ]);
     }
@@ -94,6 +94,9 @@ class RubrikProposal
             if ($error = $this->validateKriteria($data)) {
                 $this->redirectDetail($id, 'danger', $error);
             }
+            if ($this->bobotMelebihiBatas($id, $data)) {
+                $this->redirectDetail($id, 'danger', 'Total bobot kriteria tidak boleh melebihi 100%.');
+            }
 
             try {
                 $created = $this->model->createKriteria($id, $this->jenisSidang, $data);
@@ -105,7 +108,11 @@ class RubrikProposal
             $this->redirectDetail(
                 $id,
                 $created ? 'success' : 'warning',
-                $created ? 'Kriteria penilaian berhasil ditambahkan.' : 'Rubrik sudah melewati tenggat perubahan atau terkunci.'
+                $created
+                    ? 'Kriteria penilaian berhasil ditambahkan.'
+                    : ($this->bobotMelebihiBatas($id, $data)
+                        ? 'Total bobot kriteria tidak boleh melebihi 100%.'
+                        : 'Rubrik sudah melewati tenggat perubahan atau terkunci.')
             );
         }
 
@@ -115,10 +122,14 @@ class RubrikProposal
         }
 
         try {
-            $this->model->create($this->jenisSidang, $data);
+            $created = $this->model->create($this->jenisSidang, $data);
         } catch (Throwable $e) {
             error_log($e);
             $this->redirect('danger', 'Rubrik gagal disimpan. Periksa kembali isian Anda.');
+        }
+
+        if (!$created) {
+            $this->redirect('warning', 'Satu periode hanya dapat digunakan pada satu rubrik proposal.');
         }
 
         $this->redirect('success', 'Rubrik penilaian proposal berhasil ditambahkan.');
@@ -141,6 +152,9 @@ class RubrikProposal
             if ($error = $this->validateKriteria($data)) {
                 $this->redirectDetail($id, 'danger', $error);
             }
+            if ($this->bobotMelebihiBatas($id, $data, $kriteriaId)) {
+                $this->redirectDetail($id, 'danger', 'Total bobot kriteria tidak boleh melebihi 100%.');
+            }
 
             try {
                 $updated = $this->model->updateKriteria($id, $kriteriaId, $this->jenisSidang, $data);
@@ -152,24 +166,36 @@ class RubrikProposal
             $this->redirectDetail(
                 $id,
                 $updated ? 'success' : 'warning',
-                $updated ? 'Kriteria penilaian berhasil diperbarui.' : 'Rubrik sudah melewati tenggat perubahan atau terkunci.'
+                $updated
+                    ? 'Kriteria penilaian berhasil diperbarui.'
+                    : ($this->bobotMelebihiBatas($id, $data, $kriteriaId)
+                        ? 'Total bobot kriteria tidak boleh melebihi 100%.'
+                        : 'Rubrik sudah melewati tenggat perubahan atau terkunci.')
             );
         }
 
-        if ($this->model->getById($id, $this->jenisSidang) === null) {
+        $rubrik = $this->model->getById($id, $this->jenisSidang);
+        if ($rubrik === null) {
             $this->redirect('warning', 'Rubrik tidak ditemukan.');
+        }
+        if ((int) ($rubrik['boleh_ubah'] ?? 0) !== 1) {
+            $this->redirect('warning', 'Rubrik sudah melewati tenggat perubahan atau terkunci.');
         }
 
         $data = $this->getFormData();
-        if ($error = $this->validate($data)) {
+        if ($error = $this->validate($data, (int) $rubrik['periode_akademik_id'])) {
             $this->redirect('danger', $error);
         }
 
         try {
-            $this->model->update($id, $this->jenisSidang, $data);
+            $updated = $this->model->update($id, $this->jenisSidang, $data);
         } catch (Throwable $e) {
             error_log($e);
             $this->redirect('danger', 'Rubrik gagal diperbarui. Periksa kembali isian Anda.');
+        }
+
+        if (!$updated) {
+            $this->redirect('warning', 'Periode yang dipilih sudah digunakan atau rubrik terkunci.');
         }
 
         $this->redirect('success', 'Rubrik penilaian proposal berhasil diperbarui.');
@@ -276,7 +302,7 @@ class RubrikProposal
         return null;
     }
 
-    private function validate(array $data)
+    private function validate(array $data, $periodeSaatIni = null)
     {
         if ($data['nama'] === '' || $data['periode_akademik_id'] === '' || $data['dikunci_pada'] === '') {
             return 'Semua bidang bertanda bintang wajib diisi.';
@@ -286,10 +312,22 @@ class RubrikProposal
             return 'Nama rubrik maksimal 100 karakter.';
         }
 
-        $periodeIds = array_map('intval', array_column($this->model->getPeriodeList(), 'id'));
-        if (!ctype_digit($data['periode_akademik_id'])
-            || !in_array((int) $data['periode_akademik_id'], $periodeIds, true)) {
+        $periodeList = $this->model->getPeriodeListByJenis($this->jenisSidang);
+        $periode = null;
+        if (ctype_digit($data['periode_akademik_id'])) {
+            foreach ($periodeList as $item) {
+                if ((int) $item['id'] === (int) $data['periode_akademik_id']) {
+                    $periode = $item;
+                    break;
+                }
+            }
+        }
+        if ($periode === null) {
             return 'Periode akademik tidak valid.';
+        }
+        if ((int) ($periode['sudah_dipakai'] ?? 0) === 1
+            && (int) $data['periode_akademik_id'] !== (int) $periodeSaatIni) {
+            return 'Periode tersebut sudah digunakan pada rubrik proposal lain.';
         }
 
         $tanggal = DateTime::createFromFormat('!Y-m-d', $data['dikunci_pada']);
@@ -298,6 +336,25 @@ class RubrikProposal
         }
 
         return null;
+    }
+
+    private function bobotMelebihiBatas($versiId, array $data, $kriteriaId = null)
+    {
+        $totalBobotSaatIni = $this->model->getTotalBobot($versiId);
+        $totalBobot = $totalBobotSaatIni;
+
+        if ($kriteriaId !== null) {
+            $kriteriaSaatIni = $this->model->getKriteriaById($versiId, $kriteriaId);
+            if ($kriteriaSaatIni === null) {
+                return false;
+            }
+            $totalBobot -= (float) $kriteriaSaatIni['bobot'];
+        }
+
+        $totalBobotBaru = round($totalBobot + (float) $data['bobot'], 2);
+
+        return $totalBobotBaru > 100
+            && ($kriteriaId === null || $totalBobotBaru > round($totalBobotSaatIni, 2));
     }
 
     private function redirect($type, $message)

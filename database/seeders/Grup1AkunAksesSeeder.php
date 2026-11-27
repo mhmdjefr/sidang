@@ -36,7 +36,7 @@ class AkunSeederComponent extends Seeder
 
         $rows = [];
 
-        foreach (['001', '002', '003', '004'] as $kode) {
+        foreach (['001', '002', '003', '004', '005', '006'] as $kode) {
             $username = 'demo.dosen' . $kode;
             $rows[] = [
                 'username'    => $username,
@@ -48,7 +48,7 @@ class AkunSeederComponent extends Seeder
         }
 
         foreach (['2507411001', '2507411002', '2507411003', '2507411004', '2507411005',
-                  '2507411006', '2507411007', '2507411008'] as $nim) {
+                  '2507411006', '2507411007', '2507411008','2507411009', '2507411010', '2507411011', '2507411012'] as $nim) {
             $username = 'demo.mhs' . $nim;
             $rows[] = [
                 'username'    => $username,
@@ -75,14 +75,14 @@ class AkunRoleSeederComponent extends Seeder
         $rows = [];
 
         foreach (['2507411001', '2507411002', '2507411003', '2507411004', '2507411005',
-                  '2507411006', '2507411007', '2507411008'] as $nim) {
+                  '2507411006', '2507411007', '2507411008', '2507411009', '2507411010', '2507411011', '2507411012'] as $nim) {
             $rows[] = [
                 'akun_id' => $this->idOf('akun', 'username', 'demo.mhs' . $nim),
                 'role_id' => $mahasiswaRoleId,
             ];
         }
 
-        foreach (['001', '002', '003', '004'] as $kode) {
+        foreach (['001', '002', '003', '004', '005', '006'] as $kode) {
             $rows[] = [
                 'akun_id' => $this->idOf('akun', 'username', 'demo.dosen' . $kode),
                 'role_id' => $dosenRoleId,

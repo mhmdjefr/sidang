@@ -166,6 +166,12 @@ class RubrikPenilaianModel
                 return false;
             }
 
+            if ($jenisSidang === 'proposal'
+                && round($this->getTotalBobot($versiId) + (float) $data['bobot'], 2) > 100) {
+                $this->db->rollBack();
+                return false;
+            }
+
             $stmt = $this->db->prepare(
                 "INSERT INTO kriteria_nilai
                     (versi_kriteria_id, nama, deskripsi, batas_bawah, batas_atas, bobot)
@@ -198,6 +204,26 @@ class RubrikPenilaianModel
             if (!$this->versiDapatDiubah($versiId, $jenisSidang)) {
                 $this->db->rollBack();
                 return false;
+            }
+
+            $kriteriaSaatIni = $this->getKriteriaById($versiId, $kriteriaId);
+            if ($kriteriaSaatIni === null) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            if ($jenisSidang === 'proposal') {
+                $totalBobotSaatIni = $this->getTotalBobot($versiId);
+                $totalBobotBaru = round(
+                    $totalBobotSaatIni
+                    - (float) $kriteriaSaatIni['bobot']
+                    + (float) $data['bobot'],
+                    2
+                );
+                if ($totalBobotBaru > 100 && $totalBobotBaru > round($totalBobotSaatIni, 2)) {
+                    $this->db->rollBack();
+                    return false;
+                }
             }
 
             $bobot = $jenisSidang === 'skripsi' ? 1 : $data['bobot'];
@@ -296,6 +322,34 @@ class RubrikPenilaianModel
             && (int) $versi['belum_tenggat'] === 1;
     }
 
+    private function kunciPeriode($periodeId)
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id FROM periode_akademik WHERE id = ? FOR UPDATE'
+        );
+        $stmt->execute([(int) $periodeId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+    private function periodeSudahDipakai($periodeId, $jenisSidang, $excludeId = null)
+    {
+        $sql = "SELECT 1
+                FROM versi_kriteria
+                WHERE periode_akademik_id = ? AND jenis_sidang = ?";
+        $params = [(int) $periodeId, $jenisSidang];
+
+        if ($excludeId !== null) {
+            $sql .= ' AND id <> ?';
+            $params[] = (int) $excludeId;
+        }
+
+        $stmt = $this->db->prepare($sql . ' LIMIT 1');
+        $stmt->execute($params);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
     public function getPeriodeList()
     {
         $stmt = $this->db->query(
@@ -307,37 +361,93 @@ class RubrikPenilaianModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function create($jenisSidang, array $data)
+    public function getPeriodeListByJenis($jenisSidang)
     {
         $stmt = $this->db->prepare(
-            "INSERT INTO versi_kriteria
-                (periode_akademik_id, jenis_sidang, nama, status, dikunci, dikunci_pada)
-             VALUES (?, ?, ?, 'draft', 0, ?)"
+            "SELECT p.id,
+                    CONCAT(p.semester, ' ', p.tahun_ajaran) AS periode,
+                    EXISTS (
+                        SELECT 1
+                        FROM versi_kriteria v
+                        WHERE v.periode_akademik_id = p.id
+                          AND v.jenis_sidang = ?
+                    ) AS sudah_dipakai
+             FROM periode_akademik p
+             ORDER BY p.tanggal_mulai DESC, p.id DESC"
         );
+        $stmt->execute([$jenisSidang]);
 
-        return $stmt->execute([
-            (int) $data['periode_akademik_id'],
-            $jenisSidang,
-            $data['nama'],
-            $data['dikunci_pada'],
-        ]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function create($jenisSidang, array $data)
+    {
+        $this->db->beginTransaction();
+
+        try {
+            $periodeId = (int) $data['periode_akademik_id'];
+            if (!$this->kunciPeriode($periodeId)
+                || $this->periodeSudahDipakai($periodeId, $jenisSidang)) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $stmt = $this->db->prepare(
+                "INSERT INTO versi_kriteria
+                    (periode_akademik_id, jenis_sidang, nama, status, dikunci, dikunci_pada)
+                 VALUES (?, ?, ?, 'draft', 0, ?)"
+            );
+            $stmt->execute([
+                $periodeId,
+                $jenisSidang,
+                $data['nama'],
+                $data['dikunci_pada'],
+            ]);
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function update($id, $jenisSidang, array $data)
     {
-        $stmt = $this->db->prepare(
-            "UPDATE versi_kriteria
-             SET periode_akademik_id = ?, nama = ?, dikunci_pada = ?
-             WHERE id = ? AND jenis_sidang = ?"
-        );
+        $this->db->beginTransaction();
 
-        return $stmt->execute([
-            (int) $data['periode_akademik_id'],
-            $data['nama'],
-            $data['dikunci_pada'],
-            (int) $id,
-            $jenisSidang,
-        ]);
+        try {
+            $periodeId = (int) $data['periode_akademik_id'];
+            if (!$this->kunciPeriode($periodeId)
+                || !$this->versiDapatDiubah($id, $jenisSidang)
+                || $this->periodeSudahDipakai($periodeId, $jenisSidang, $id)) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $stmt = $this->db->prepare(
+                "UPDATE versi_kriteria
+                 SET periode_akademik_id = ?, nama = ?, dikunci_pada = ?
+                 WHERE id = ? AND jenis_sidang = ?"
+            );
+            $stmt->execute([
+                $periodeId,
+                $data['nama'],
+                $data['dikunci_pada'],
+                (int) $id,
+                $jenisSidang,
+            ]);
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function delete($id, $jenisSidang)

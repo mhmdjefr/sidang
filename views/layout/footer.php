@@ -79,6 +79,9 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
 
         function filterDosenChoices(open) {
             var query = dosenInput.value.trim().toLocaleLowerCase();
+            if (query === selectedDosenLabel.toLocaleLowerCase()) {
+                query = '';
+            }
             var matches = 0;
             dosenChoices.forEach(function (choice) {
                 var visible = choice.dataset.search.toLocaleLowerCase().indexOf(query) !== -1;
@@ -117,6 +120,7 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             dosenInput.setCustomValidity('');
             if (dosenInput.value !== selectedDosenLabel) {
                 dosenHidden.value = '';
+                selectedDosenLabel = '';
                 dosenChoices.forEach(function (c) {
                     c.classList.remove('active');
                     c.setAttribute('aria-selected', 'false');

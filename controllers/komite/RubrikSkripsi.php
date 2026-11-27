@@ -48,7 +48,7 @@ class RubrikSkripsi
 
         $this->load->view($this->viewPath . 'index.php', [
             'rows' => $rows,
-            'periodeList' => $this->model->getPeriodeList(),
+            'periodeList' => $this->model->getPeriodeListByJenis($this->jenisSidang),
             'search' => $search,
             'total' => $total,
             'currentPage' => $page,
@@ -114,10 +114,14 @@ class RubrikSkripsi
         }
 
         try {
-            $this->model->create($this->jenisSidang, $data);
+            $created = $this->model->create($this->jenisSidang, $data);
         } catch (Throwable $e) {
             error_log($e);
             $this->redirect('danger', 'Rubrik gagal disimpan. Periksa kembali isian Anda.');
+        }
+
+        if (!$created) {
+            $this->redirect('warning', 'Satu periode hanya dapat digunakan pada satu rubrik skripsi.');
         }
 
         $this->redirect('success', 'Rubrik penilaian skripsi berhasil ditambahkan.');
@@ -154,20 +158,28 @@ class RubrikSkripsi
             );
         }
 
-        if ($this->model->getById($id, $this->jenisSidang) === null) {
+        $rubrik = $this->model->getById($id, $this->jenisSidang);
+        if ($rubrik === null) {
             $this->redirect('warning', 'Rubrik tidak ditemukan.');
+        }
+        if ((int) ($rubrik['boleh_ubah'] ?? 0) !== 1) {
+            $this->redirect('warning', 'Rubrik sudah melewati tenggat perubahan atau terkunci.');
         }
 
         $data = $this->getFormData();
-        if ($error = $this->validate($data)) {
+        if ($error = $this->validate($data, (int) $rubrik['periode_akademik_id'])) {
             $this->redirect('danger', $error);
         }
 
         try {
-            $this->model->update($id, $this->jenisSidang, $data);
+            $updated = $this->model->update($id, $this->jenisSidang, $data);
         } catch (Throwable $e) {
             error_log($e);
             $this->redirect('danger', 'Rubrik gagal diperbarui. Periksa kembali isian Anda.');
+        }
+
+        if (!$updated) {
+            $this->redirect('warning', 'Periode yang dipilih sudah digunakan atau rubrik terkunci.');
         }
 
         $this->redirect('success', 'Rubrik penilaian skripsi berhasil diperbarui.');
@@ -278,7 +290,7 @@ class RubrikSkripsi
         return null;
     }
 
-    private function validate(array $data)
+    private function validate(array $data, $periodeSaatIni = null)
     {
         if ($data['nama'] === '' || $data['periode_akademik_id'] === '' || $data['dikunci_pada'] === '') {
             return 'Semua bidang bertanda bintang wajib diisi.';
@@ -288,10 +300,22 @@ class RubrikSkripsi
             return 'Nama rubrik maksimal 100 karakter.';
         }
 
-        $periodeIds = array_map('intval', array_column($this->model->getPeriodeList(), 'id'));
-        if (!ctype_digit($data['periode_akademik_id'])
-            || !in_array((int) $data['periode_akademik_id'], $periodeIds, true)) {
+        $periodeList = $this->model->getPeriodeListByJenis($this->jenisSidang);
+        $periode = null;
+        if (ctype_digit($data['periode_akademik_id'])) {
+            foreach ($periodeList as $item) {
+                if ((int) $item['id'] === (int) $data['periode_akademik_id']) {
+                    $periode = $item;
+                    break;
+                }
+            }
+        }
+        if ($periode === null) {
             return 'Periode akademik tidak valid.';
+        }
+        if ((int) ($periode['sudah_dipakai'] ?? 0) === 1
+            && (int) $data['periode_akademik_id'] !== (int) $periodeSaatIni) {
+            return 'Periode tersebut sudah digunakan pada rubrik skripsi lain.';
         }
 
         $tanggal = DateTime::createFromFormat('!Y-m-d', $data['dikunci_pada']);

@@ -1,5 +1,43 @@
 <?php
 
+class AturanTahapSeederComponent extends Seeder
+{
+    public function run()
+    {
+        $this->truncate('aturan_tahap');
+
+        $this->insert('aturan_tahap', [
+            [
+                'tahap' => 'proposal',
+                'minimal_bimbingan' => 3,
+                'jeda_bulan_setelah_proposal' => null,
+            ],
+            [
+                'tahap' => 'skripsi',
+                'minimal_bimbingan' => 10,
+                'jeda_bulan_setelah_proposal' => 0,
+            ],
+        ], false);
+    }
+}
+
+class AturanKompenSeederComponent extends Seeder
+{
+    public function run()
+    {
+        $this->truncate('aturan_kompen');
+
+        $this->insert('aturan_kompen', [
+            [
+                'periode_akademik_id' => 1,
+                'batas_waktu' => '2027-01-31',
+                'satuan_hari' => 1,
+                'kompen_per_satuan' => '1.00',
+            ],
+        ], false);
+    }
+}
+
 class PeriodeAkademikSeederComponent extends Seeder
 {
     public function run()
@@ -12,6 +50,13 @@ class PeriodeAkademikSeederComponent extends Seeder
                 'semester'        => 'ganjil',
                 'tanggal_mulai'   => '2026-08-01',
                 'tanggal_selesai' => '2027-01-31',
+                'status'          => 'aktif',
+            ],
+            [
+                'tahun_ajaran'    => '2027/2028',//id=1
+                'semester'        => 'genap',
+                'tanggal_mulai'   => '2027-08-01',
+                'tanggal_selesai' => '2028-01-31',
                 'status'          => 'aktif',
             ],
         ], false);
@@ -104,5 +149,7 @@ class Grup3MasterAkademikSeeder extends Seeder
         (new ProgramStudiSeederComponent())->run();
         (new KelasSeederComponent())->run();
         (new JadwalKegiatanSeederComponent())->run();
+        (new AturanTahapSeederComponent())->run();
+        (new AturanKompenSeederComponent())->run();
     }
 }

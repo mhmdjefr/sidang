@@ -1,155 +1,36 @@
 <?php
-
-class Grup9SidangSeeder extends Seeder
+class SidangSeederComponent extends Seeder
 {
     private $mahasiswa = [
         [
-            'nama_kelompok' => 'Pendaftaran Individu Alya',
-            'nim' => '2507411001',
-            'tanggal' => '2026-11-24',
-            'jam_mulai' => '09:00:00',
-            'jam_selesai' => '10:30:00',
-            'lokasi' => 'Ruang Seminar TIK 1',
-            'status_sidang' => 'berlangsung',
-            'hasil' => 'lulus_revisi',
-            'nilai_akhir' => 81.00,
-            'penguji' => [
-                'ketua_penguji' => '20390144503122022', // demo.dosen002
-                'anggota_1' => '20390144503122033',     // demo.dosen003
-                'anggota_2' => '20390144503122044',     // demo.dosen004
-            ],
-            'catatan' => [
-                [
-                    'peran' => 'ketua_penguji',
-                    'kriteria' => 'Penguasaan Materi',
-                    'nilai' => 82.00,
-                    'isi' => [
-                        'alat' => [
-                            [
-                                'judul' => 'Pengujian Beban Layanan Web Services KRS',
-                                'deskripsi' => 'Menambahkan pengujian response time dan concurrency saat banyak mahasiswa mengakses endpoint KRS secara bersamaan.',
-                                'hasil_perbaikan' => 'Pengujian beban dengan 200 pengguna paralel telah dilakukan dan dicatat pada tabel hasil pengujian.',
-                            ],
-                            [
-                                'judul' => 'Penambahan Mekanisme Keamanan API dan Failover',
-                                'deskripsi' => 'Menambahkan validasi token autentikasi dan penanganan retry ketika layanan akademik sedang sibuk.',
-                                'hasil_perbaikan' => '',
-                            ],
-                        ],
-                    ],
-                ],
-                [
-                    'peran' => 'anggota_1',
-                    'kriteria' => 'Metodologi Penelitian',
-                    'nilai' => 80.00,
-                    'isi' => [
-                        'laporan' => [
-                            [
-                                'judul' => 'Penyempurnaan Diagram Arsitektur Web Services',
-                                'deskripsi' => 'Lengkapi diagram alur komunikasi antara klien, API gateway, dan basis data akademik pada Bab III.',
-                                'hasil_perbaikan' => 'Diagram arsitektur dan urutan request-response telah diperbarui pada Bab III.',
-                            ],
-                            [
-                                'judul' => 'Penyesuaian Format Daftar Pustaka dan Sitasi',
-                                'deskripsi' => 'Seragamkan format sitasi pada Bab II serta tambahkan referensi jurnal terbaru terkait REST API akademik.',
-                                'hasil_perbaikan' => '',
-                            ],
-                        ],
-                    ],
-                ],
-            ],
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',
+            'nim'           => '2507411003',
+            'jenis_sidang'  => 'proposal',
+            'tanggal'       => '2026-11-23',
+            'jam_mulai'     => '09:00:00',
+            'jam_selesai'   => '10:30:00',
+            'lokasi'        => 'Ruang Seminar TIK 1',
+            'status_sidang' => 'terjadwal',
+        ],
+        [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',
+            'nim'           => '2507411005',
+            'jenis_sidang'  => 'proposal',
+            'tanggal'       => '2026-11-23',
+            'jam_mulai'     => '10:45:00',
+            'jam_selesai'   => '12:15:00',
+            'lokasi'        => 'Ruang Seminar TIK 1',
+            'status_sidang' => 'terjadwal',
         ],
         [
             'nama_kelompok' => 'Pendaftaran Individu Hendra',
-            'nim' => '2507411008',
-            'tanggal' => '2026-11-23',
-            'jam_mulai' => '09:00:00',
-            'jam_selesai' => '10:30:00',
-            'lokasi' => 'Ruang Seminar TIK 2',
-            'status_sidang' => 'selesai',
-            'hasil' => 'lulus',
-            'nilai_akhir' => 84.86,
-            'penguji' => [
-                'ketua_penguji' => '20390144503122022', // demo.dosen002
-                'anggota_1' => '20390144503122033',     // demo.dosen003
-                'anggota_2' => '20390144503122044',     // demo.dosen004
-            ],
-            'catatan' => [
-                [
-                    'peran' => 'ketua_penguji',
-                    'kriteria' => 'Penguasaan Materi',
-                    'nilai' => 86.00,
-                    'isi' => [
-                        'alat' => [
-                            [
-                                'judul' => 'Evaluasi Parameter Crossover dan Mutasi Algoritma Genetika',
-                                'deskripsi' => 'Tambahkan perbandingan nilai fitness dan waktu eksekusi pada beberapa kombinasi probabilitas mutasi.',
-                                'hasil_perbaikan' => 'Perbandingan 3 skenario parameter algoritma genetika telah ditambahkan pada modul pengujian aplikasi.',
-                            ],
-                        ],
-                    ],
-                ],
-                [
-                    'peran' => 'anggota_1',
-                    'kriteria' => 'Kualitas Penulisan',
-                    'nilai' => 84.00,
-                    'isi' => [
-                        'laporan' => [
-                            [
-                                'judul' => 'Penjelasan Hard Constraint dan Soft Constraint Penjadwalan',
-                                'deskripsi' => 'Rinci definisi matematis fungsi penalti untuk bentrok dosen, ruang, dan kelas pada Bab III.',
-                                'hasil_perbaikan' => 'Formulasi fungsi fitness beserta bobot penalti constraint telah dilengkapi pada Bab III.',
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-        ],
-        [
-            'nama_kelompok' => 'Pendaftaran Individu Fajar',
-            'nim' => '2507411006',
-            'tanggal' => '2026-11-23',
-            'jam_mulai' => '10:45:00',
-            'jam_selesai' => '12:15:00',
-            'lokasi' => 'Ruang Seminar TIK 1',
-            'status_sidang' => 'selesai',
-            'hasil' => 'lulus',
-            'nilai_akhir' => 85.86,
-            'penguji' => [
-                'ketua_penguji' => '20390144503122033', // demo.dosen003
-                'anggota_1' => '20390144503122044',     // demo.dosen004
-                'anggota_2' => '20390144503122011',     // demo.dosen001
-            ],
-            'catatan' => [
-                [
-                    'peran' => 'ketua_penguji',
-                    'kriteria' => 'Penguasaan Materi',
-                    'nilai' => 87.00,
-                    'isi' => [
-                        'alat' => [
-                            [
-                                'judul' => 'Validasi Skenario Pengujian Deteksi Serangan Jaringan',
-                                'deskripsi' => 'Sertakan pengukuran akurasi deteksi dan false positive pada skenario trafik normal serta serangan DDoS.',
-                                'hasil_perbaikan' => 'Tabel metrik akurasi dan false positive dari pengujian IDS telah ditambahkan pada demo prototipe.',
-                            ],
-                        ],
-                    ],
-                ],
-                [
-                    'peran' => 'anggota_1',
-                    'kriteria' => 'Kualitas Penulisan',
-                    'nilai' => 85.00,
-                    'isi' => [
-                        'laporan' => [
-                            [
-                                'judul' => 'Perbaikan Abstrak dan Batasan Masalah',
-                                'deskripsi' => 'Perjelas batasan ruang lingkup topologi jaringan yang diuji pada Bab I dan abstrak.',
-                                'hasil_perbaikan' => 'Abstrak dan subbab batasan masalah telah direvisi sesuai arahan penguji.',
-                            ],
-                        ],
-                    ],
-                ],
-            ],
+            'nim'           => '2507411008',
+            'jenis_sidang'  => 'proposal',
+            'tanggal'       => '2026-10-16',
+            'jam_mulai'     => '13:00:00',
+            'jam_selesai'   => '14:30:00',
+            'lokasi'        => 'Ruang Seminar TIK 2',
+            'status_sidang' => 'terjadwal',
         ],
     ];
 
@@ -160,104 +41,326 @@ class Grup9SidangSeeder extends Seeder
         $this->truncate('peserta_sidang');
         $this->truncate('penguji_sidang');
         $this->truncate('sidang');
-        $this->truncate('pendaftaran_sidang');
 
         $periodeId = $this->idWhere('periode_akademik', [
             'tahun_ajaran' => '2026/2027',
-            'semester' => 'ganjil',
+            'semester'     => 'ganjil',
         ]);
-        $versiProposalId = $this->idWhere('versi_kriteria', [
-            'periode_akademik_id' => $periodeId,
-            'jenis_sidang' => 'proposal',
-            'status' => 'aktif',
-        ]);
-
-        $akunIdByDosen = $this->db->prepare("SELECT akun_id FROM dosen WHERE id = ? LIMIT 1");
-        $setPelaku = $this->db->prepare("SET @app_akun_id = ?");
 
         foreach ($this->mahasiswa as $data) {
-            $kelompokId = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
-            $mahasiswaId = $this->idOf('mahasiswa', 'nim', $data['nim']);
-            $pendaftaranId = $this->idOf('pendaftaran', 'kelompok_id', $kelompokId);
-
-            $stmt = $this->db->prepare(
-                "UPDATE pendaftaran
-                    SET status = 'diterima', catatan_admin = ?
-                  WHERE id = ?"
-            );
-            $stmt->execute(['Pendaftaran diterima untuk pengajuan sidang demo.', $pendaftaranId]);
-
-            $this->insert('pendaftaran_sidang', [[
+            $kelompokId          = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
+            $mahasiswaId         = $this->idOf('mahasiswa', 'nim', $data['nim']);
+            $pendaftaranId       = $this->idOf('pendaftaran', 'kelompok_id', $kelompokId);
+            $pendaftaranSidangId = $this->idWhere('pendaftaran_sidang', [
                 'pendaftaran_id' => $pendaftaranId,
-                'kelompok_id' => $kelompokId,
-                'mahasiswa_id' => $mahasiswaId,
-                'jenis_sidang' => 'proposal',
-                'percobaan_ke' => 1,
-                'status' => 'diajukan',
-            ]], false);
-            $pendaftaranSidangId = (int) $this->db->lastInsertId();
+                'mahasiswa_id'   => $mahasiswaId,
+                'jenis_sidang'   => $data['jenis_sidang'],
+            ]);
+            $versiKriteriaId = $this->idWhere('versi_kriteria', [
+                'periode_akademik_id' => $periodeId,
+                'jenis_sidang'        => $data['jenis_sidang'],
+                'status'              => 'aktif',
+            ]);
 
             $this->insert('sidang', [[
                 'pendaftaran_sidang_id' => $pendaftaranSidangId,
-                'kelompok_id' => $kelompokId,
-                'mahasiswa_id' => $mahasiswaId,
-                'jenis_sidang' => 'proposal',
-                'versi_kriteria_id' => $versiProposalId,
-                'periode_akademik_id' => $periodeId,
-                'tanggal' => $data['tanggal'],
-                'jam_mulai' => $data['jam_mulai'],
-                'jam_selesai' => $data['jam_selesai'],
-                'lokasi' => $data['lokasi'],
-                'status' => $data['status_sidang'],
-                'mode_penjadwalan' => 'manual',
+                'kelompok_id'           => $kelompokId,
+                'mahasiswa_id'          => $mahasiswaId,
+                'jenis_sidang'          => $data['jenis_sidang'],
+                'versi_kriteria_id'     => $versiKriteriaId,
+                'periode_akademik_id'   => $periodeId,
+                'tanggal'               => $data['tanggal'],
+                'jam_mulai'             => $data['jam_mulai'],
+                'jam_selesai'           => $data['jam_selesai'],
+                'lokasi'                => $data['lokasi'],
+                'status'                => $data['status_sidang'],
+                'mode_penjadwalan'      => 'manual',
             ]], false);
-            $sidangId = (int) $this->db->lastInsertId();
+        }
+    }
+}
 
-            $pengujiByPeran = [];
+class PengujiSidangSeederComponent extends Seeder
+{
+    private $mahasiswa = [
+        [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',
+            'nim'           => '2507411003',
+            'jenis_sidang'  => 'proposal',
+            'penguji'       => [
+                'ketua_penguji' => '20390144503122022', // demo.dosen002 (Budi)
+                'anggota_1'     => '20390144503122033', // demo.dosen003 (Rudi)
+                'anggota_2'     => '20390144503122044', // demo.dosen004 (Maya)
+            ],
+        ],
+        [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',
+            'nim'           => '2507411005',
+            'jenis_sidang'  => 'proposal',
+            'penguji'       => [
+                'ketua_penguji' => '20390144503122022', // demo.dosen002 (Budi)
+                'anggota_1'     => '20390144503122033', // demo.dosen003 (Rudi)
+                'anggota_2'     => '20390144503122044', // demo.dosen004 (Maya)
+            ],
+        ],
+        [
+            'nama_kelompok' => 'Pendaftaran Individu Hendra',
+            'nim'           => '2507411008',
+            'jenis_sidang'  => 'proposal',
+            'penguji'       => [
+                'ketua_penguji' => '20390144503122022', // demo.dosen002 (Budi)
+                'anggota_1'     => '20390144503122033', // demo.dosen003 (Rudi)
+                'anggota_2'     => '20390144503122044', // demo.dosen004 (Maya)
+            ],
+        ],
+    ];
+
+    public function run()
+    {
+        foreach ($this->mahasiswa as $data) {
+            $kelompokId  = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
+            $mahasiswaId = $this->idOf('mahasiswa', 'nim', $data['nim']);
+            $sidangId    = $this->idWhere('sidang', [
+                'kelompok_id'  => $kelompokId,
+                'mahasiswa_id' => $mahasiswaId,
+                'jenis_sidang' => $data['jenis_sidang'],
+            ]);
+
             foreach ($data['penguji'] as $peran => $nipPenguji) {
                 $dosenId = $this->idOf('dosen', 'nip', $nipPenguji);
                 $this->insert('penguji_sidang', [[
-                    'sidang_id' => $sidangId,
-                    'dosen_id' => $dosenId,
+                    'sidang_id'     => $sidangId,
+                    'dosen_id'      => $dosenId,
                     'peran_penguji' => $peran,
-                ]], false);
-                $pengujiByPeran[$peran] = [
-                    'penguji_sidang_id' => (int) $this->db->lastInsertId(),
-                    'dosen_id' => (int) $dosenId,
-                ];
-            }
-
-            $this->insert('peserta_sidang', [[
-                'sidang_id' => $sidangId,
-                'kelompok_id' => $kelompokId,
-                'mahasiswa_id' => $mahasiswaId,
-                'nilai_akhir' => $data['nilai_akhir'],
-                'hasil' => $data['hasil'],
-                'status_kehadiran' => 'hadir',
-            ]], false);
-            $pesertaSidangId = (int) $this->db->lastInsertId();
-
-            foreach ($data['catatan'] as $catatan) {
-                $kriteriaId = $this->idWhere('kriteria_nilai', [
-                    'versi_kriteria_id' => $versiProposalId,
-                    'nama' => $catatan['kriteria'],
-                ]);
-                $penguji = $pengujiByPeran[$catatan['peran']];
-
-                $akunIdByDosen->execute([$penguji['dosen_id']]);
-                $akunId = $akunIdByDosen->fetchColumn();
-                $setPelaku->execute([$akunId !== false ? (int) $akunId : null]);
-
-                $this->insert('penilaian_sidang', [[
-                    'peserta_sidang_id' => $pesertaSidangId,
-                    'sidang_id' => $sidangId,
-                    'penguji_sidang_id' => $penguji['penguji_sidang_id'],
-                    'versi_kriteria_id' => $versiProposalId,
-                    'kriteria_nilai_id' => $kriteriaId,
-                    'nilai' => $catatan['nilai'],
-                    'catatan' => json_encode($catatan['isi'], JSON_UNESCAPED_UNICODE),
                 ]], false);
             }
         }
+    }
+}
+
+class PesertaSidangSeederComponent extends Seeder
+{
+    private $mahasiswa = [
+        [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',
+            'nim'           => '2507411003',
+            'jenis_sidang'  => 'proposal',
+            'hasil'         => null,
+            'nilai_akhir'   => null,
+        ],
+        [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',
+            'nim'           => '2507411005',
+            'jenis_sidang'  => 'proposal',
+            'hasil'         => null,
+            'nilai_akhir'   => null,
+        ],
+        [
+            'nama_kelompok' => 'Pendaftaran Individu Hendra',
+            'nim'           => '2507411008',
+            'jenis_sidang'  => 'proposal',
+            'hasil'         => null,
+            'nilai_akhir'   => null,
+        ],
+    ];
+
+    public function run()
+    {
+        foreach ($this->mahasiswa as $data) {
+            $kelompokId  = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
+            $mahasiswaId = $this->idOf('mahasiswa', 'nim', $data['nim']);
+            $sidangId    = $this->idWhere('sidang', [
+                'kelompok_id'  => $kelompokId,
+                'mahasiswa_id' => $mahasiswaId,
+                'jenis_sidang' => $data['jenis_sidang'],
+            ]);
+
+            $this->insert('peserta_sidang', [[
+                'sidang_id'        => $sidangId,
+                'kelompok_id'      => $kelompokId,
+                'mahasiswa_id'     => $mahasiswaId,
+                'nilai_akhir'      => $data['nilai_akhir'],
+                'hasil'            => $data['hasil'],
+                'status_kehadiran' => 'belum_dikonfirmasi',
+            ]], false);
+        }
+    }
+}
+
+class HendraProposalFinalSeederComponent extends Seeder
+{
+    public function run()
+    {
+        $kelompokId  = $this->idOf('kelompok', 'nama_kelompok', 'Pendaftaran Individu Hendra');
+        $mahasiswaId = $this->idOf('mahasiswa', 'nim', '2507411008');
+
+        $stmtSidang = $this->db->prepare(
+            "SELECT id, versi_kriteria_id
+               FROM sidang
+              WHERE kelompok_id = ? AND mahasiswa_id = ? AND jenis_sidang = 'proposal'
+              LIMIT 1"
+        );
+        $stmtSidang->execute([$kelompokId, $mahasiswaId]);
+        $sidang = $stmtSidang->fetch(PDO::FETCH_ASSOC);
+        if (!$sidang) {
+            throw new RuntimeException('Sidang proposal Hendra belum tersedia untuk difinalisasi.');
+        }
+
+        $sidangId        = (int) $sidang['id'];
+        $versiKriteriaId = (int) $sidang['versi_kriteria_id'];
+
+        $pesertaSidangId = (int) $this->idWhere('peserta_sidang', [
+            'sidang_id'    => $sidangId,
+            'mahasiswa_id' => $mahasiswaId,
+        ]);
+
+        // 1) Konfirmasi kehadiran peserta sebelum penilaian
+        $this->db->prepare("UPDATE peserta_sidang SET status_kehadiran = 'hadir' WHERE id = ?")
+            ->execute([$pesertaSidangId]);
+
+        // 2) Ambil 3 penguji dan seluruh kriteria pada versi_kriteria
+        $stmtPenguji = $this->db->prepare(
+            "SELECT ps.id AS penguji_sidang_id, d.akun_id
+               FROM penguji_sidang ps
+               JOIN dosen d ON d.id = ps.dosen_id
+              WHERE ps.sidang_id = ?
+              ORDER BY ps.id"
+        );
+        $stmtPenguji->execute([$sidangId]);
+        $pengujiList = $stmtPenguji->fetchAll(PDO::FETCH_ASSOC);
+
+        $stmtKriteria = $this->db->prepare(
+            "SELECT id, bobot FROM kriteria_nilai WHERE versi_kriteria_id = ? ORDER BY id"
+        );
+        $stmtKriteria->execute([$versiKriteriaId]);
+        $kriteriaList = $stmtKriteria->fetchAll(PDO::FETCH_ASSOC);
+
+        // 3) Isi penilaian_sidang: 3 penguji x semua kriteria
+        $nilaiPenguji = [84.00, 85.00, 86.00];
+        $setPelaku = $this->db->prepare("SET @app_akun_id = ?");
+
+        $totalBobotNilai = 0.0;
+        foreach ($kriteriaList as $kriteria) {
+            $sumNilai = 0.0;
+            foreach ($pengujiList as $idx => $penguji) {
+                $nilai = $nilaiPenguji[$idx % count($nilaiPenguji)];
+                $sumNilai += $nilai;
+
+                $setPelaku->execute([$penguji['akun_id'] !== null ? (int) $penguji['akun_id'] : null]);
+                $this->insert('penilaian_sidang', [[
+                    'peserta_sidang_id' => $pesertaSidangId,
+                    'sidang_id'         => $sidangId,
+                    'penguji_sidang_id' => (int) $penguji['penguji_sidang_id'],
+                    'versi_kriteria_id' => $versiKriteriaId,
+                    'kriteria_nilai_id' => (int) $kriteria['id'],
+                    'nilai'             => $nilai,
+                    'catatan'           => null,
+                ]], false);
+            }
+            $rataKriteria = $sumNilai / count($pengujiList);
+            $totalBobotNilai += ((float) $kriteria['bobot'] * $rataKriteria) / 100.0;
+        }
+
+        // 4) Set nilai_akhir dan hasil lulus
+        $nilaiAkhir = round($totalBobotNilai, 2);
+        $this->db->prepare("UPDATE peserta_sidang SET nilai_akhir = ?, hasil = 'lulus' WHERE id = ?")
+            ->execute([$nilaiAkhir, $pesertaSidangId]);
+
+        // 5) Finalisasi sidang (trigger otomatis mengubah status menjadi 'selesai')
+        $this->db->prepare("UPDATE sidang SET waktu_finalisasi = '2026-10-16 15:00:00' WHERE id = ?")
+            ->execute([$sidangId]);
+    }
+}
+
+class HendraSkripsiSeederComponent extends Seeder
+{
+    public function run()
+    {
+        $periodeId = $this->idWhere('periode_akademik', [
+            'tahun_ajaran' => '2026/2027',
+            'semester'     => 'ganjil',
+        ]);
+        $versiSkripsiId = $this->idWhere('versi_kriteria', [
+            'periode_akademik_id' => $periodeId,
+            'jenis_sidang'        => 'skripsi',
+            'status'              => 'aktif',
+        ]);
+
+        $kelompokId    = $this->idOf('kelompok', 'nama_kelompok', 'Pendaftaran Individu Hendra');
+        $mahasiswaId   = $this->idOf('mahasiswa', 'nim', '2507411008');
+        $pendaftaranId = $this->idOf('pendaftaran', 'kelompok_id', $kelompokId);
+
+        // 1) Daftarkan sidang skripsi Hendra (proposal sudah final & lulus)
+        $this->insert('pendaftaran_sidang', [[
+            'pendaftaran_id' => $pendaftaranId,
+            'kelompok_id'    => $kelompokId,
+            'mahasiswa_id'   => $mahasiswaId,
+            'jenis_sidang'   => 'skripsi',
+            'percobaan_ke'   => 1,
+            'status'         => 'diajukan',
+        ]], false);
+        $pendaftaranSidangId = (int) $this->db->lastInsertId();
+
+        // 2) Jadwalkan sidang skripsi Hendra (terjadwal, tanpa finalisasi)
+        $this->insert('sidang', [[
+            'pendaftaran_sidang_id' => $pendaftaranSidangId,
+            'kelompok_id'           => $kelompokId,
+            'mahasiswa_id'          => $mahasiswaId,
+            'jenis_sidang'          => 'skripsi',
+            'versi_kriteria_id'     => $versiSkripsiId,
+            'periode_akademik_id'   => $periodeId,
+            'tanggal'               => '2026-11-25',
+            'jam_mulai'             => '09:00:00',
+            'jam_selesai'           => '10:30:00',
+            'lokasi'                => 'Ruang Seminar TIK 2',
+            'status'                => 'terjadwal',
+            'mode_penjadwalan'      => 'manual',
+        ]], false);
+        $sidangId = (int) $this->db->lastInsertId();
+
+        // 3) Tugaskan 3 penguji (Budi, Rudi, Maya — bukan pembimbing Andi)
+        $penguji = [
+            'ketua_penguji' => '20390144503122022', // demo.dosen002 (Budi)
+            'anggota_1'     => '20390144503122033', // demo.dosen003 (Rudi)
+            'anggota_2'     => '20390144503122044', // demo.dosen004 (Maya)
+        ];
+        foreach ($penguji as $peran => $nipPenguji) {
+            $this->insert('penguji_sidang', [[
+                'sidang_id'     => $sidangId,
+                'dosen_id'      => $this->idOf('dosen', 'nip', $nipPenguji),
+                'peran_penguji' => $peran,
+            ]], false);
+        }
+
+        // 4) Daftarkan peserta sidang skripsi (belum dikonfirmasi, tanpa nilai)
+        $this->insert('peserta_sidang', [[
+            'sidang_id'        => $sidangId,
+            'kelompok_id'      => $kelompokId,
+            'mahasiswa_id'     => $mahasiswaId,
+            'nilai_akhir'      => null,
+            'hasil'            => null,
+            'status_kehadiran' => 'belum_dikonfirmasi',
+        ]], false);
+    }
+}
+
+class PenilaianSidangSeederComponent extends Seeder
+{
+    public function run()
+    {
+        // Penilaian sidang dikosongkan sesuai kebutuhan data demo.
+    }
+}
+
+class Grup9SidangSeeder extends Seeder
+{
+    public function run()
+    {
+        (new SidangSeederComponent())->run();
+        (new PengujiSidangSeederComponent())->run();
+        (new PesertaSidangSeederComponent())->run();
+        (new HendraProposalFinalSeederComponent())->run();
+        (new HendraSkripsiSeederComponent())->run();
+        (new PenilaianSidangSeederComponent())->run();
     }
 }
