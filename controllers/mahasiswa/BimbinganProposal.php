@@ -2,8 +2,8 @@
 
 class BimbinganProposal
 {
-    private $load;
-    private $model;
+    protected $load;
+    protected $model;
 
     public function __construct()
     {
@@ -12,7 +12,7 @@ class BimbinganProposal
         }
 
         $this->load = new Loader();
-        $this->model = $this->load->model('Bimbingan');
+        $this->model = $this->load->model('BimbinganMahasiswa');
     }
 
     public function index()
@@ -27,12 +27,21 @@ class BimbinganProposal
         $flash = $_SESSION[$flashKey] ?? null;
         unset($_SESSION[$flashKey]);
 
-        $this->load->view('views/mahasiswa/bimbingan/index.php', [
+        $minimalBimbingan = $this->resolveMinimalBimbingan($page['tahap']);
+        $stageBlockReason = $this->checkStageEligibility($mahasiswaId);
+
+        $this->load->view($page['view'], [
             'slug' => 'mahasiswa/' . $page['route'],
             'menuKey' => 'mahasiswa',
             'page' => $page,
+            'advisor' => $this->model->getAdvisorForMahasiswa($mahasiswaId),
             'availableSlots' => $this->model->getAvailableSlotsForMahasiswa($mahasiswaId),
+            'sessions' => $this->model->getLogbooksForMahasiswa($mahasiswaId, $page['tahap']),
             'bookings' => $this->model->getBookingsForMahasiswa($mahasiswaId, $page['tahap']),
+            'persetujuan' => $this->model->getPersetujuanForMahasiswa($mahasiswaId, $page['tahap']),
+            'completedCount' => $this->model->countCompletedSessionsForMahasiswa($mahasiswaId, $page['tahap']),
+            'minimalBimbingan' => $minimalBimbingan,
+            'stageBlockReason' => $stageBlockReason,
             'flash' => $flash,
         ]);
     }
@@ -42,6 +51,21 @@ class BimbinganProposal
         $page = $this->getPageConfig();
         $mahasiswaId = $this->requireMahasiswaId();
         if ($mahasiswaId === null) {
+            return;
+        }
+
+        $stageBlockReason = $this->checkStageEligibility($mahasiswaId);
+        if ($stageBlockReason !== null) {
+            $this->redirectWithFlash($page, 'warning', $stageBlockReason);
+        }
+
+        $actionType = trim((string) ($_POST['action_type'] ?? 'booking'));
+        if ($actionType === 'logbook') {
+            $this->storeLogbook($page, $mahasiswaId);
+            return;
+        }
+        if ($actionType === 'ajukan') {
+            $this->storePengajuan($page, $mahasiswaId);
             return;
         }
 
@@ -58,21 +82,88 @@ class BimbinganProposal
             } elseif ($e->getCode() === '23000') {
                 $message = 'Slot sudah tidak tersedia atau sudah pernah Anda pesan. Muat ulang halaman.';
             } else {
-                $message = 'Pemesanan jadwal gagal. Silakan coba kembali.';
+                $message = 'Pengajuan jadwal bimbingan gagal. Silakan coba kembali.';
             }
             $this->redirectWithFlash($page, 'danger', $message);
         }
 
-        $this->redirectWithFlash($page, 'success', 'Pemesanan jadwal berhasil dibuat dengan status Menunggu.');
+        $this->redirectWithFlash($page, 'success', 'Pengajuan jadwal bimbingan berhasil dibuat dengan status Menunggu.');
+    }
+
+    private function storeLogbook(array $page, $mahasiswaId)
+    {
+        $tanggal = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
+        $materi  = trim((string) ($_POST['materi_pembahasan'] ?? ''));
+        $capaian = trim((string) ($_POST['capaian'] ?? ''));
+
+        if ($tanggal === '' || $materi === '' || $capaian === '') {
+            $this->redirectWithFlash($page, 'danger', 'Semua bidang bertanda bintang wajib diisi.');
+        }
+
+        $parsedDate = DateTimeImmutable::createFromFormat('Y-m-d', $tanggal);
+        if (!$parsedDate || $parsedDate->format('Y-m-d') !== $tanggal) {
+            $this->redirectWithFlash($page, 'danger', 'Format tanggal bimbingan tidak valid.');
+        }
+
+        try {
+            $this->model->createLogbookForMahasiswa($mahasiswaId, $page['tahap'], $tanggal, $materi, $capaian);
+        } catch (PDOException $e) {
+            $message = ($e->getCode() === '45000' && !empty($e->errorInfo[2]))
+                ? $e->errorInfo[2]
+                : 'Gagal menyimpan logbook bimbingan. Silakan coba kembali.';
+            $this->redirectWithFlash($page, 'danger', $message);
+        } catch (Throwable $e) {
+            $this->redirectWithFlash($page, 'danger', $e->getMessage());
+        }
+
+        $this->redirectWithFlash($page, 'success', 'Logbook bimbingan berhasil ditambahkan dan menunggu review dosen pembimbing.');
+    }
+
+    private function storePengajuan(array $page, $mahasiswaId)
+    {
+        $minimalBimbingan = $this->resolveMinimalBimbingan($page['tahap']);
+
+        try {
+            $this->model->submitPengajuanForMahasiswa($mahasiswaId, $page['tahap'], $minimalBimbingan);
+        } catch (PDOException $e) {
+            $message = ($e->getCode() === '45000' && !empty($e->errorInfo[2]))
+                ? $e->errorInfo[2]
+                : 'Gagal mengirim pengajuan. Silakan coba kembali.';
+            $this->redirectWithFlash($page, 'danger', $message);
+        } catch (Throwable $e) {
+            $this->redirectWithFlash($page, 'danger', $e->getMessage());
+        }
+
+        $syaratLabel = $page['syarat_label'] ?? ($page['tahap'] === 'skripsi' ? 'Sidang Skripsi' : 'Seminar Proposal');
+        $this->redirectWithFlash($page, 'success', "Pengajuan {$syaratLabel} berhasil dikirim dan menunggu persetujuan dosen pembimbing.");
+    }
+
+    protected function checkStageEligibility($mahasiswaId)
+    {
+        return null;
+    }
+
+    protected function resolveMinimalBimbingan($tahap)
+    {
+        $minRule = $this->model->getMinimumSessions($tahap);
+        if ($tahap === 'proposal') {
+            return max(3, (int) ($minRule ?? 3));
+        }
+
+        return max(10, (int) ($minRule ?? 10));
     }
 
     protected function getPageConfig()
     {
         return [
-            'title' => 'Bimbingan Proposal',
+            'title' => 'Logbook Bimbingan Proposal',
             'label' => 'Proposal',
+            'syarat_label' => 'Seminar Proposal',
+            'ajukan_label' => 'Ajukan Seminar',
+            'list_title' => 'Daftar Sesi Bimbingan Proposal',
             'route' => 'bimbingan-proposal',
             'tahap' => 'proposal',
+            'view' => 'views/mahasiswa/bimbinganProposal/index.php',
         ];
     }
 
