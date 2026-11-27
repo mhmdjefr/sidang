@@ -2,7 +2,7 @@
 
 require_once __DIR__ . '/../config/database.php';
 
-class RevisiProposalModel
+class RevisiProposalDosenModel
 {
     private $db;
 
@@ -241,14 +241,12 @@ class RevisiProposalModel
                 continue;
             }
 
-            // 1. Cek jika catatan disimpan dalam format JSON terstruktur
             $decoded = $this->decodeJsonCatatan($rawCatatan);
             if ($decoded !== null) {
                 $this->collectStructuredCatatan($decoded, $kriteriaNama, $alat, $laporan);
                 continue;
             }
 
-            // 2. Format teks standar / multi-baris dari penilaian_sidang.catatan
             $parsed   = $this->parseTextCatatan($rawCatatan, $kriteriaNama);
             $kategori = $parsed['kategori'] ?? $this->detectKategori($kriteriaNama . ' ' . $parsed['judul']);
 
@@ -284,7 +282,6 @@ class RevisiProposalModel
 
     private function collectStructuredCatatan(array $decoded, $fallbackJudul, array &$alat, array &$laporan)
     {
-        // Format { "alat": [...], "laporan": [...] }
         if (isset($decoded['alat']) || isset($decoded['laporan'])) {
             foreach ((array) ($decoded['alat'] ?? []) as $entry) {
                 if (is_array($entry)) {
@@ -305,7 +302,6 @@ class RevisiProposalModel
             return;
         }
 
-        // Format list of objects atau single object
         $entries = isset($decoded[0]) && is_array($decoded[0]) ? $decoded : [$decoded];
         foreach ($entries as $entry) {
             if (!is_array($entry)) {

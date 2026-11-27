@@ -17,7 +17,7 @@ class RevisiProposalPembimbing
         }
 
         $this->load  = new Loader();
-        $this->model = $this->load->model('RevisiProposal');
+        $this->model = $this->load->model('RevisiProposalDosen');
     }
 
     public function index()

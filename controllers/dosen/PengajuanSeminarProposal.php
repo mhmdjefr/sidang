@@ -16,7 +16,7 @@ class PengajuanSeminarProposal
         }
 
         $this->load  = new Loader();
-        $this->model = $this->load->model('PengajuanSeminar');
+        $this->model = $this->load->model('PengajuanSeminarDosen');
     }
 
     public function index()
