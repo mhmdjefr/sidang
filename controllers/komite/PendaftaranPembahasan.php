@@ -77,7 +77,13 @@ class PendaftaranPembahasan
         try {
             $result = $this->model->terima($id);
             if ($result) {
-                $_SESSION['flash'] = ['type' => 'success', 'message' => 'Pendaftaran berhasil diterima.'];
+                require_once __DIR__ . '/../../core/NotificationMailer.php';
+                $mailRes = NotificationMailer::sendPendaftaranPembahasanResult((int) $id, true);
+                $msg = 'Pendaftaran berhasil diterima.';
+                if ($mailRes['sent'] > 0) {
+                    $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} mahasiswa.";
+                }
+                $_SESSION['flash'] = ['type' => 'success', 'message' => $msg];
             } else {
                 $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Pendaftaran tidak ditemukan atau sudah diproses.'];
             }
@@ -106,7 +112,13 @@ class PendaftaranPembahasan
         try {
             $result = $this->model->tolak($id, $alasan);
             if ($result) {
-                $_SESSION['flash'] = ['type' => 'success', 'message' => 'Pendaftaran telah ditolak.'];
+                require_once __DIR__ . '/../../core/NotificationMailer.php';
+                $mailRes = NotificationMailer::sendPendaftaranPembahasanResult((int) $id, false, $alasan);
+                $msg = 'Pendaftaran telah ditolak.';
+                if ($mailRes['sent'] > 0) {
+                    $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} mahasiswa.";
+                }
+                $_SESSION['flash'] = ['type' => 'success', 'message' => $msg];
             } else {
                 $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Pendaftaran tidak ditemukan atau sudah diproses.'];
             }

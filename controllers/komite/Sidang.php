@@ -78,7 +78,13 @@ class Sidang
 
         try {
             $this->model->create($data);
-            $this->flash('success', 'Jadwal sidang berhasil ditambahkan.');
+            require_once __DIR__ . '/../../core/NotificationMailer.php';
+            $mailRes = NotificationMailer::sendJadwalSidangByPendaftaran((int) $data['pendaftaran_sidang_id'], false);
+            $msg = 'Jadwal sidang berhasil ditambahkan.';
+            if ($mailRes['sent'] > 0) {
+                $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
+            }
+            $this->flash('success', $msg);
         } catch (PDOException $e) {
             $this->flash('danger', 'Database menolak penjadwalan sidang: ' . $e->getMessage());
         } catch (RuntimeException $e) {
@@ -103,7 +109,13 @@ class Sidang
         }
 
         $this->model->update($id, $data);
-        $this->flash('success', 'Jadwal sidang berhasil diperbarui.');
+        require_once __DIR__ . '/../../core/NotificationMailer.php';
+        $mailRes = NotificationMailer::sendJadwalSidangById((int) $id, true);
+        $msg = 'Jadwal sidang berhasil diperbarui.';
+        if ($mailRes['sent'] > 0) {
+            $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
+        }
+        $this->flash('success', $msg);
         $this->redirect();
     }
 

@@ -1,24 +1,16 @@
 <?php
-// ====================================================================
-// PENGATURAN HALAMAN INI -- ubah 3 baris pertama sesuai halamanmu
-// ====================================================================
+
 $slug        = $slug ?? 'dosen/dasbor-pembimbing';
 $modalName   = 'Mahasiswa';
-$up          = '../..';              // views/dosen/pembimbing/dasbor/ -> views/
+$up          = '../..';              
 
 // Pengaturan layout opsional
-$menuKey     = $menuKey ?? 'dosen';    // memastikan menu dosen aktif pada sidebar
-$breadcrumb  = $breadcrumb ?? null;    // level tambahan jika ada
+$menuKey     = $menuKey ?? 'dosen';    
+$breadcrumb  = $breadcrumb ?? null;   
 
-// ====================================================================
-// KONFIGURASI HALAMAN -- ubah untuk tiap halaman
-// ====================================================================
 $itemLabel = 'Mahasiswa';
 
-// ====================================================================
-// DATA DARI CONTROLLER (semua punya nilai bawaan yang aman)
-// ====================================================================
-$flash = $flash ?? null;   // ['type' => 'success|danger|warning', 'message' => '...']
+$flash = $flash ?? null;  
 
 $stats = array_merge([
     'mahasiswa_bimbingan' => 0,

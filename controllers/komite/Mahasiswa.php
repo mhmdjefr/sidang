@@ -70,7 +70,13 @@ class Mahasiswa
             $this->redirect('danger', $this->errorMessage($e));
         }
 
-        $this->redirect('success', 'Data mahasiswa berhasil ditambahkan.');
+        require_once __DIR__ . '/../../core/NotificationMailer.php';
+        $mailRes = NotificationMailer::sendAkunBaruMahasiswa($data);
+        if ($mailRes['ok']) {
+            $this->redirect('success', 'Data mahasiswa berhasil ditambahkan dan informasi akun telah dikirim ke email.');
+        }
+
+        $this->redirect('warning', 'Data mahasiswa berhasil ditambahkan, namun email notifikasi gagal dikirim (' . ($mailRes['error'] ?? 'gagal') . ').');
     }
 
     public function update($id)

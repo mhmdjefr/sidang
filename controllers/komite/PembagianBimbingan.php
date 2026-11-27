@@ -68,12 +68,17 @@ class PembagianBimbingan
 
         try {
             $ok = $this->model->createPembagianBimbingan($dosenId, $kelompokIds);
-            $this->flash(
-                $ok ? 'success' : 'warning',
-                $ok
-                    ? 'Pembagian bimbingan berhasil ditambahkan.'
-                    : 'Pilihan tidak valid, belum disetujui, atau sudah memiliki dosen pembimbing.'
-            );
+            if ($ok) {
+                require_once __DIR__ . '/../../core/NotificationMailer.php';
+                $mailRes = NotificationMailer::sendPembagianBimbingan($dosenId, $kelompokIds, false);
+                $msg = 'Pembagian bimbingan berhasil ditambahkan.';
+                if ($mailRes['sent'] > 0) {
+                    $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
+                }
+                $this->flash('success', $msg);
+            } else {
+                $this->flash('warning', 'Pilihan tidak valid, belum disetujui, atau sudah memiliki dosen pembimbing.');
+            }
         } catch (\Throwable $e) {
             error_log($e);
             $this->flash('danger', 'Terjadi kesalahan. Silakan coba lagi.');
@@ -92,12 +97,17 @@ class PembagianBimbingan
 
         try {
             $ok = $this->model->updatePembagianBimbingan((int) $id, $kelompokIds);
-            $this->flash(
-                $ok ? 'success' : 'warning',
-                $ok
-                    ? 'Pembagian bimbingan berhasil diperbarui.'
-                    : 'Pilihan tidak valid atau dosen tidak memiliki pembagian bimbingan aktif.'
-            );
+            if ($ok) {
+                require_once __DIR__ . '/../../core/NotificationMailer.php';
+                $mailRes = NotificationMailer::sendPembagianBimbingan((int) $id, $kelompokIds, true);
+                $msg = 'Pembagian bimbingan berhasil diperbarui.';
+                if ($mailRes['sent'] > 0) {
+                    $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
+                }
+                $this->flash('success', $msg);
+            } else {
+                $this->flash('warning', 'Pilihan tidak valid atau dosen tidak memiliki pembagian bimbingan aktif.');
+            }
         } catch (\Throwable $e) {
             error_log($e);
             $this->flash('danger', 'Terjadi kesalahan. Silakan coba lagi.');

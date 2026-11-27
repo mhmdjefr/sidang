@@ -71,7 +71,13 @@ class Dosen
             $this->redirect('danger', $this->errorMessage($e));
         }
 
-        $this->redirect('success', 'Data dosen berhasil ditambahkan.');
+        require_once __DIR__ . '/../../core/NotificationMailer.php';
+        $mailRes = NotificationMailer::sendAkunBaruDosen($data);
+        if ($mailRes['ok']) {
+            $this->redirect('success', 'Data dosen berhasil ditambahkan dan informasi akun telah dikirim ke email.');
+        }
+
+        $this->redirect('warning', 'Data dosen berhasil ditambahkan, namun email notifikasi gagal dikirim (' . ($mailRes['error'] ?? 'gagal') . ').');
     }
 
     public function update($id)
