@@ -49,12 +49,7 @@ return [
         ['label' => 'Manajemen Sidang', 'icon' => 'bi-people', 'children' => [
             ['label' => 'Pengajuan Sidang',   'url' => 'komite/pengajuan-sidang'],
             ['label' => 'Penjadwalan Sidang', 'url' => 'komite/sidang'],
-        ]],
-
-        ['label' => 'Manajemen Nilai', 'icon' => 'bi-bar-chart', 'children' => [
-            ['label' => 'Manajemen Rubrik Penilaian Proposal', 'url' => 'komite/rubrik-proposal'],
-            ['label' => 'Manajemen Rubrik Penilaian Skripsi',  'url' => 'komite/rubrik-skripsi'],
-        ]],
+        ]],        
     ],
 
     // --------------------------------------------------------- MAHASISWA
