@@ -104,8 +104,10 @@ return [
         ]],
 
         ['label' => 'Rekap Hasil', 'icon' => 'bi-bar-chart', 'children' => [
-            ['label' => 'Seminar Proposal', 'url' => 'dosen/rekap-seminar-proposal'],
-            ['label' => 'Sidang Skripsi',   'url' => 'dosen/rekap-sidang-skripsi'],
+            ['label' => 'Seminar Proposal (Pembimbing)', 'url' => 'dosen/rekap-seminar-proposal'],
+            ['label' => 'Sidang Skripsi (Pembimbing)',   'url' => 'dosen/rekap-sidang-skripsi'],
+            ['label' => 'Seminar Proposal (Penguji)',    'url' => 'dosen/rekap-seminar-proposal-penguji'],
+            ['label' => 'Sidang Skripsi (Penguji)',      'url' => 'dosen/rekap-sidang-skripsi-penguji'],
         ]],
     ],
 ];

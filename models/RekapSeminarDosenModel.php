@@ -20,6 +20,15 @@ class RekapSeminarDosenModel
         'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
     ];
 
+    private $pengujiSorts = [
+        'status_revisi'  => "(CASE WHEN ps.hasil = 'lulus_revisi' THEN 1 WHEN ps.hasil = 'lulus' THEN 0 WHEN s.status = 'selesai' THEN 0 ELSE 1 END) DESC, s.tanggal DESC, s.jam_mulai DESC, m.nama ASC, ps.id DESC",
+        'status_selesai' => "(CASE WHEN ps.hasil = 'lulus' THEN 1 WHEN ps.hasil = 'lulus_revisi' THEN 0 WHEN s.status = 'selesai' THEN 1 ELSE 0 END) DESC, s.tanggal DESC, s.jam_mulai DESC, m.nama ASC, ps.id DESC",
+        'nama_asc'       => "m.nama ASC, ps.id DESC",
+        'nama_desc'      => "m.nama DESC, ps.id DESC",
+        'tanggal_desc'   => "s.tanggal DESC, s.jam_mulai DESC, m.nama ASC, ps.id DESC",
+        'tanggal_asc'    => "s.tanggal ASC, s.jam_mulai ASC, m.nama ASC, ps.id DESC",
+    ];
+
     public function __construct()
     {
         global $conn;
@@ -187,6 +196,140 @@ class RekapSeminarDosenModel
     public function getById($pesertaSidangId, $dosenId = null)
     {
         [$fromWhere, $params] = $this->fromWhere($dosenId, '');
+
+        $stmt = $this->db->prepare($this->selectColumns() . $fromWhere . ' AND ps.id = :id LIMIT 1');
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->bindValue(':id', (int) $pesertaSidangId, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row === false) {
+            return null;
+        }
+
+        $row['tanggal_singkat'] = $this->formatTanggalIndonesia($row['tanggal_seminar'] ?? null, true);
+        $row['tanggal_lengkap'] = $this->formatTanggalIndonesia($row['tanggal_seminar'] ?? null, false);
+        $row['jam_display']     = $this->formatJamWib($row['jam_mulai'] ?? null);
+
+        return $row;
+    }
+
+    // =========================================================================
+    // BAGIAN PENGUJI: REKAP HASIL SEMINAR PROPOSAL
+    // =========================================================================
+
+    private function fromWherePenguji($dosenId = null, $search = '')
+    {
+        $sql = " FROM peserta_sidang ps
+                 JOIN sidang s ON s.id = ps.sidang_id
+                 JOIN mahasiswa m ON m.id = ps.mahasiswa_id
+                 JOIN program_studi pr ON pr.id = m.program_studi_id
+                 LEFT JOIN kelas k ON k.id = m.kelas_id
+                 LEFT JOIN pembahasan pb ON pb.id = (
+                     SELECT pb_terbaru.id
+                       FROM pembahasan pb_terbaru
+                      WHERE pb_terbaru.mahasiswa_id = m.id
+                      ORDER BY pb_terbaru.updated_at DESC, pb_terbaru.id DESC
+                      LIMIT 1
+                 )
+                 LEFT JOIN topik t ON t.id = pb.topik_id
+                WHERE s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
+                  AND s.status <> 'dibatalkan'
+                  AND (
+                      ps.hasil IN ('lulus_revisi', 'lulus', 'tidak_lulus')
+                      OR s.status IN ('berlangsung', 'selesai')
+                      OR EXISTS (
+                          SELECT 1
+                            FROM penilaian_sidang pn
+                           WHERE pn.peserta_sidang_id = ps.id
+                      )
+                  )";
+        $params = [];
+
+        if ($dosenId !== null) {
+            $sql .= " AND EXISTS (
+                          SELECT 1
+                            FROM penguji_sidang pj
+                           WHERE pj.sidang_id = ps.sidang_id
+                             AND pj.dosen_id = :dosen_id
+                      )";
+            $params[':dosen_id'] = (int) $dosenId;
+        }
+
+        if ($search !== null && $search !== '') {
+            $like = '%' . $search . '%';
+            $sql .= " AND (
+                          m.nama LIKE :q1
+                          OR m.nim LIKE :q2
+                          OR pr.kode LIKE :q3
+                          OR pr.nama LIKE :q4
+                          OR k.nama LIKE :q5
+                          OR pb.judul LIKE :q6
+                          OR pb.sub_judul LIKE :q7
+                          OR t.nama LIKE :q8
+                      )";
+            $params += [
+                ':q1' => $like,
+                ':q2' => $like,
+                ':q3' => $like,
+                ':q4' => $like,
+                ':q5' => $like,
+                ':q6' => $like,
+                ':q7' => $like,
+                ':q8' => $like,
+            ];
+        }
+
+        return [$sql, $params];
+    }
+
+    public function countAllPenguji($dosenId = null, $search = '')
+    {
+        [$fromWhere, $params] = $this->fromWherePenguji($dosenId, $search);
+
+        $stmt = $this->db->prepare('SELECT COUNT(*)' . $fromWhere);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->execute();
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getAllPenguji($dosenId = null, $search = '', $sort = '', $limit = 10, $offset = 0)
+    {
+        [$fromWhere, $params] = $this->fromWherePenguji($dosenId, $search);
+        $orderBy = $this->pengujiSorts[$sort] ?? $this->pengujiSorts['status_revisi'];
+
+        $sql = $this->selectColumns()
+             . $fromWhere
+             . " ORDER BY {$orderBy}"
+             . " LIMIT :limit OFFSET :offset";
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->bindValue(':limit', max(1, (int) $limit), PDO::PARAM_INT);
+        $stmt->bindValue(':offset', max(0, (int) $offset), PDO::PARAM_INT);
+        $stmt->execute();
+
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
+            $row['tanggal_singkat'] = $this->formatTanggalIndonesia($row['tanggal_seminar'] ?? null, true);
+            $row['tanggal_lengkap'] = $this->formatTanggalIndonesia($row['tanggal_seminar'] ?? null, false);
+            $row['jam_display']     = $this->formatJamWib($row['jam_mulai'] ?? null);
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    public function getByIdPenguji($pesertaSidangId, $dosenId = null)
+    {
+        [$fromWhere, $params] = $this->fromWherePenguji($dosenId, '');
 
         $stmt = $this->db->prepare($this->selectColumns() . $fromWhere . ' AND ps.id = :id LIMIT 1');
         foreach ($params as $key => $value) {
