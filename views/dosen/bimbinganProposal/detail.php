@@ -39,11 +39,8 @@ if (is_file($formFile)) {
 ?>
 
 <style>
-.main:has(.bp-detail-page) { background:#F8FAFC; }
-.bp-detail-page { --color-text:#1E293B; --color-bg:#F8FAFC; width:100%; min-width:0; margin:0; padding:10px 4px 24px; color:var(--color-text); font-family:inherit; font-size:14px; }
-.bp-detail-title { color:var(--color-text); font-size:1.75rem; font-weight:700; margin:0 0 2px; }
-.bp-detail-subtitle { color: var(--color-text-desc); font-size: 12px; margin: 0 0 17px; }
-.bp-profile-card, .bp-session-card { background: #fff; border: 1px solid var(--color-secondary); border-radius: 8px; box-shadow: 0 1px 5px rgba(15, 23, 42, .04); }
+.bp-detail-page { width:100%; min-width:0; margin:0; padding:10px 4px 24px; color:var(--color-text); font-family:inherit; font-size:14px; }
+.bp-profile-card, .bp-session-card { background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
 .bp-profile-card { padding: 14px 16px; }
 .bp-overline { color: var(--primary); font-size: 12px; font-weight: 700; letter-spacing: .04em; margin-bottom: 5px; }
 .bp-profile-heading { align-items: center; display: flex; gap: 9px; }
@@ -61,7 +58,7 @@ if (is_file($formFile)) {
 .bp-status-line { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
 .bp-status-line strong { font-size: 14px; }
 .bp-status-line span { color: var(--color-text-desc); font-size: 12px; }
-.bp-requirement { color: #198754; font-size: 12px; font-weight: 700; margin-top: 4px; }
+.bp-requirement { color: var(--success); font-size: 12px; font-weight: 700; margin-top: 4px; }
 .bp-requirement.pending { color: var(--color-text-desc); }
 .bp-requirement.danger { color: var(--danger); }
 .bp-sessions-heading { align-items: center; color: var(--primary); display: flex; justify-content: space-between; margin: 17px 0 9px; }
@@ -74,37 +71,37 @@ if (is_file($formFile)) {
 .bp-session-number { align-items: center; background: var(--color-secondary); border-radius: 8px; color: var(--primary); display: inline-flex; flex: 0 0 24px; font-size: 12px; font-weight: 700; height: 24px; justify-content: center; }
 .bp-session-title h3 { color: var(--primary); font-size: 14px; font-weight: 700; margin: 0; }
 .bp-session-meta { color: var(--color-text-desc); font-size: 12px; margin-top: 2px; }
-.bp-review-badge { background: var(--color-bg); border: 1px solid var(--color-secondary); border-radius: 8px; color: var(--color-text-desc); font-size: 12px; padding: 3px 7px; white-space: nowrap; }
-.bp-review-badge.accepted { background: #EAF7EF; border-color: #198754; color: #198754; }
-.bp-review-badge.rejected { background: var(--color-bg); border-color: var(--danger); color: var(--danger); }
-.bp-summary { background: var(--color-bg); border: 1px solid var(--color-secondary); border-radius: 8px; margin-top: 9px; padding: 9px; }
+.bp-review-badge { background: var(--bg-input); border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text-desc); font-size: 12px; padding: 3px 7px; white-space: nowrap; }
+.bp-review-badge.accepted { background: #EAF7EF; border-color: var(--success); color: var(--success); }
+.bp-review-badge.rejected { background: var(--bg-input); border-color: var(--danger); color: var(--danger); }
+.bp-summary { background: var(--bg-input); border: 1px solid var(--color-border); border-radius: 8px; margin-top: 9px; padding: 9px; }
 .bp-summary label { color: var(--color-text-desc); display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
 .bp-summary p { color: var(--color-text); font-size: 14px; line-height: 1.45; margin: 0; }
 .bp-session-actions { align-items: center; display: flex; justify-content: space-between; margin-top: 9px; }
 .bp-action-group { display: flex; gap: 8px; }
 .bp-btn-detail, .bp-btn-accept, .bp-btn-reject { border: 0; border-radius: 8px; color: #fff; font-size: 14px; font-weight: 600; min-width: 74px; padding: 6px 10px; }
 .bp-btn-detail { background: var(--primary); }
-.bp-btn-accept { background: #198754; }
+.bp-btn-accept { background: var(--success); }
 .bp-btn-reject { background: var(--danger); }
 .bp-btn-detail:hover { background: var(--primary); }
-.bp-btn-accept:hover { background: #157347; }
+.bp-btn-accept:hover { background: #047857; }
 .bp-btn-reject:hover { background: var(--danger); }
-.bp-session-modal { --color-text:#1E293B; --color-bg:#F8FAFC; font-family:inherit; }
+.bp-session-modal { font-family:inherit; }
 .bp-session-modal .modal-dialog { max-width: min(828px, calc(100vw - 1rem)); }
-.bp-session-modal .modal-content { background:#fff; border:1px solid var(--color-secondary); border-radius:12px; overflow:hidden; }
-.bp-session-modal .modal-header,.bp-session-modal .modal-footer { background:#fff; border-color:var(--color-secondary); color:var(--color-text); }
+.bp-session-modal .modal-content { background:#fff; border:1px solid var(--color-border); border-radius:12px; overflow:hidden; }
+.bp-session-modal .modal-header,.bp-session-modal .modal-footer { background:#fff; border-color:var(--color-border); color:var(--color-text); }
 .bp-session-modal .modal-header { padding: 17px 20px 10px; }
 .bp-session-modal .modal-body { background:#fff; color:var(--color-text); padding: 12px 20px 15px; }
 .bp-session-modal .btn-close { filter:none; }
 .bp-modal-title { border-left: 4px solid var(--primary); color: var(--primary); font-size: 18px; font-weight: 700; line-height: 1.3; padding-left: 9px; }
 .bp-modal-subtitle { color: var(--color-text-desc); font-size: 12px; margin: 2px 0 0 13px; }
-.bp-modal-section { border: 1px solid var(--color-secondary); border-radius: 8px; margin-bottom: 9px; padding: 11px; }
-.bp-modal-section h4 { border-bottom: 1px solid var(--color-secondary); color: var(--primary); font-size: 12px; font-weight: 700; margin: 0 0 8px; padding-bottom: 7px; }
+.bp-modal-section { border: 1px solid var(--color-border); border-radius: 8px; margin-bottom: 9px; padding: 11px; }
+.bp-modal-section h4 { border-bottom: 1px solid var(--color-border); color: var(--primary); font-size: 12px; font-weight: 700; margin: 0 0 8px; padding-bottom: 7px; }
 .bp-modal-grid { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.bp-modal-field { background: var(--color-bg); border: 1px solid var(--color-secondary); border-radius: 8px; color: var(--color-text); font-size: 14px; line-height: 1.5; padding: 8px 9px; }
+.bp-modal-field { background: var(--bg-input); border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); font-size: 14px; line-height: 1.5; padding: 8px 9px; }
 .bp-modal-field small { color: var(--color-text-desc); display: block; font-size: 12px; margin-bottom: 3px; }
 .bp-modal-field.full { grid-column: 1 / -1; }
-.bp-empty { background: var(--color-bg); border: 1px dashed var(--color-secondary); border-radius: 8px; color: var(--color-text-desc); font-size: 14px; padding: 14px; }
+.bp-empty { background: var(--bg-input); border: 1px dashed var(--color-border); border-radius: 8px; color: var(--color-text-desc); font-size: 14px; padding: 14px; }
 @media (max-width: 850px) {
     .bp-detail-page { padding-left: 0; padding-right: 0; }
     .bp-profile-sections { grid-template-columns: 1fr; }
@@ -129,8 +126,10 @@ if (is_file($formFile)) {
 
         <div id="content" class="main-content">
             <main class="bp-detail-page">
-    <h1 class="bp-detail-title">Logbook Bimbingan Mahasiswa</h1>
-    <p class="bp-detail-subtitle">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
+    <div class="d-flex flex-column gap-1 mb-3">
+        <h3 class="mb-0 fw-bold">Logbook Bimbingan Mahasiswa</h3>
+        <p class="small m-0" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
+    </div>
 
     <section class="bp-profile-card" aria-label="Informasi mahasiswa">
         <div class="bp-overline">MAHASISWA</div>

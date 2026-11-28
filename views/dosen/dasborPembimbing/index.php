@@ -214,144 +214,100 @@ if (is_file($formFile)) {
                     </a>
                 </div>
 
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0" style="border-collapse: separate; border-spacing: 0;">
-                        <thead style="background-color: var(--color-secondary);">
-                            <tr>
-                                <th class="py-3 px-3 fw-bold small text-uppercase border-0 rounded-start"
-                                    style="color: var(--primary); font-size: 0.75rem; letter-spacing: 0.05em;">
-                                    NAMA & NIM
-                                </th>
-                                <th class="py-3 px-3 fw-bold small text-uppercase border-0"
-                                    style="color: var(--primary); font-size: 0.75rem; letter-spacing: 0.05em;">
-                                    PRODI & KELAS
-                                </th>
-                                <th class="py-3 px-3 fw-bold small text-uppercase border-0"
-                                    style="color: var(--primary); font-size: 0.75rem; letter-spacing: 0.05em;">
-                                    TOTAL BIMBINGAN
-                                </th>
-                                <th class="py-3 px-3 fw-bold small text-uppercase border-0 text-center"
-                                    style="color: var(--primary); font-size: 0.75rem; letter-spacing: 0.05em;">
-                                    DETAIL
-                                </th>
-                                <th class="py-3 px-3 fw-bold small text-uppercase border-0 text-center rounded-end"
-                                    style="color: var(--primary); font-size: 0.75rem; letter-spacing: 0.05em;">
-                                    AKSI
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if ($mahasiswaList === []): ?>
-                            <tr>
-                                <td colspan="5" class="py-4 text-center" style="color: var(--color-text-desc);">
-                                    Belum ada mahasiswa bimbingan aktif.
-                                </td>
-                            </tr>
-                            <?php endif; ?>
-                            <?php foreach ($mahasiswaList as $m): ?>
-                            <?php
-                                $logbookRoute = (($m['tahap'] ?? 'proposal') === 'skripsi')
-                                    ? 'dosen/bimbingan-skripsi'
-                                    : 'dosen/bimbingan-proposal';
-                            ?>
-                            <tr>
-                                <td class="py-3 px-3" style="border-bottom: 1px solid var(--color-border);">
-                                    <div class="fw-bold" style="font-size: 0.875rem; color: var(--color-text);">
-                                        <?= $e($m['nama']) ?>
-                                    </div>
-                                    <div style="font-size: 0.75rem; color: var(--color-text-desc);">
-                                        NIM: <?= $e($m['nim']) ?>
-                                    </div>
-                                </td>
-                                <td class="py-3 px-3 fw-medium" style="border-bottom: 1px solid var(--color-border); font-size: 0.8125rem; color: var(--color-text);">
-                                    <?= $e($m['prodi_kelas']) ?>
-                                </td>
-                                <td class="py-3 px-3 fw-medium" style="border-bottom: 1px solid var(--color-border); font-size: 0.8125rem; color: var(--color-text);">
-                                    <?= $e($m['total_bimbingan']) ?>
-                                </td>
-                                <td class="py-3 px-3 text-center" style="border-bottom: 1px solid var(--color-border);">
-                                    <?php $mhsId = $m['mahasiswa_id'] ?? $m['id']; ?>
-                                    <a href="<?= $e(BASE_URL . '/dosen/mahasiswa-bimbingan/' . rawurlencode((string) $mhsId)) ?>"
-                                       class="btn btn-sm rounded-pill px-3 py-1 fw-medium d-inline-flex align-items-center gap-1"
-                                       style="background-color: var(--color-secondary); color: var(--primary); border: none; font-size: 0.775rem;">
-                                        <i class="bi bi-eye"></i> Lihat
-                                    </a>
-                                </td>
-                                <td class="py-3 px-3 text-center" style="border-bottom: 1px solid var(--color-border);">
-                                    <a href="<?= $e(BASE_URL . '/' . $logbookRoute . '/' . rawurlencode((string) $mhsId)) ?>"
-                                       class="btn btn-sm text-white rounded-pill px-3 py-1 fw-medium d-inline-flex align-items-center gap-1"
-                                       style="background-color: var(--primary); border: none; font-size: 0.775rem;">
-                                        Logbook <i class="bi bi-chevron-right" style="font-size: 0.65rem;"></i>
-                                    </a>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Table Footer / Pagination -->
-                <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-3 gap-2">
-                    <div class="text-muted small" style="font-size: 0.8rem;">
-                        Menampilkan <?= $from ?> - <?= $to ?> dari <?= $totalMahasiswa ?> <?= $e($itemLabel) ?>
-                    </div>
-                    <nav aria-label="Pagination">
-                        <ul class="pagination pagination-sm mb-0 gap-1 align-items-center">
-                            <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
-                                <?php if ($currentPage <= 1): ?>
-                                    <span class="page-link rounded-2 border-0 px-2"
-                                          style="background-color: var(--color-secondary); color: #94a3b8; font-size: 0.8rem;">
-                                        Sebelumnya
-                                    </span>
-                                <?php else: ?>
-                                    <a class="page-link rounded-2 text-dark border px-2 bg-white"
-                                       href="<?= $pageUrl(max(1, $currentPage - 1)) ?>"
-                                       style="border-color: var(--color-border) !important; font-size: 0.8rem;">
-                                        Sebelumnya
-                                    </a>
+                <div class="border rounded overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table tbl-sidang table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="py-2">Nama &amp; NIM</th>
+                                    <th class="py-2">Prodi &amp; Kelas</th>
+                                    <th class="py-2">Total Bimbingan</th>
+                                    <th class="py-2 text-center">Detail</th>
+                                    <th class="py-2 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php if ($mahasiswaList === []): ?>
+                                <tr>
+                                    <td colspan="5" class="py-4 text-center" style="color: var(--color-text-desc);">
+                                        Belum ada mahasiswa bimbingan aktif.
+                                    </td>
+                                </tr>
                                 <?php endif; ?>
-                            </li>
-                            <?php foreach ($pageItems as $i): ?>
-                                <?php if ($i === null): ?>
-                                    <li class="page-item disabled" aria-hidden="true">
-                                        <span class="page-link border-0 bg-transparent px-1">…</span>
-                                    </li>
-                                    <?php continue; ?>
-                                <?php endif; ?>
-                                <li class="page-item <?= $i === $currentPage ? 'active' : '' ?>">
-                                    <?php if ($i === $currentPage): ?>
-                                        <span class="page-link rounded-2 px-2 fw-bold"
-                                              aria-current="page"
-                                              aria-label="Halaman <?= $i ?>, saat ini"
-                                              style="background-color: var(--primary); border-color: var(--primary); color: #fff; font-size: 0.8rem;">
-                                            <?= $i ?>
-                                        </span>
-                                    <?php else: ?>
-                                        <a class="page-link rounded-2 text-dark border px-2 bg-white"
-                                           href="<?= $pageUrl($i) ?>"
-                                           aria-label="Halaman <?= $i ?>"
-                                           style="border-color: var(--color-border) !important; font-size: 0.8rem;">
-                                            <?= $i ?>
+                                <?php foreach ($mahasiswaList as $m): ?>
+                                <?php
+                                    $mhsId = $m['mahasiswa_id'] ?? $m['id'];
+                                    $isSkripsi = ((int) ($m['has_skripsi'] ?? 0) === 1) || (($m['tahap'] ?? '') === 'skripsi');
+                                    $logbookRoute = $isSkripsi ? 'bimbingan-skripsi' : 'bimbingan-proposal';
+                                ?>
+                                <tr>
+                                    <td class="py-2 fw-semibold">
+                                        <div class="cell-ellipsis" title="<?= $e($m['nama']) ?>"><?= $e($m['nama']) ?></div>
+                                        <div class="cell-sub cell-ellipsis">NIM: <?= $e($m['nim']) ?></div>
+                                    </td>
+                                    <td class="py-2"><?= $e($m['prodi_kelas']) ?></td>
+                                    <td class="py-2"><?= $e($m['total_bimbingan']) ?></td>
+                                    <td class="py-2 text-center">
+                                        <a href="<?= $e(BASE_URL . '/dosen/mahasiswa-bimbingan/' . rawurlencode((string) $mhsId)) ?>"
+                                           class="btn btn-lihat btn-sm px-3">
+                                            <i class="bi bi-eye-fill me-1" aria-hidden="true"></i> Lihat
                                         </a>
-                                    <?php endif; ?>
+                                    </td>
+                                    <td class="py-2 text-center">
+                                        <a href="<?= $e(BASE_URL . '/dosen/' . $logbookRoute . '/' . rawurlencode((string) $mhsId)) ?>"
+                                           class="btn btn-sidang btn-sm px-3">
+                                            Logbook <i class="bi bi-chevron-right ms-1" aria-hidden="true"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Table Footer / Pagination -->
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2" style="background: var(--bg-input);">
+                        <small style="color: var(--color-text-desc);">
+                            Menampilkan <strong style="color: var(--color-text);"><?= $from ?> - <?= $to ?></strong>
+                            dari <strong style="color: var(--color-text);"><?= $totalMahasiswa ?></strong> <?= $e(strtolower($itemLabel)) ?>
+                        </small>
+                        <nav aria-label="Pagination">
+                            <ul class="pagination pagination-sm mb-0 gap-1">
+                                <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
+                                    <a class="page-link rounded" style="color: var(--color-text);"
+                                       href="<?= $pageUrl(max(1, $currentPage - 1)) ?>">Sebelumnya</a>
                                 </li>
-                            <?php endforeach; ?>
-                            <li class="page-item <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
-                                <?php if ($currentPage >= $totalPages): ?>
-                                    <span class="page-link rounded-2 border px-2 bg-white text-muted"
-                                          style="border-color: var(--color-border) !important; color: var(--color-text-desc) !important; font-size: 0.8rem;">
-                                        Selanjutnya
-                                    </span>
-                                <?php else: ?>
-                                    <a class="page-link rounded-2 text-dark border px-2 bg-white"
-                                       href="<?= $pageUrl(min($totalPages, $currentPage + 1)) ?>"
-                                       style="border-color: var(--color-border) !important; font-size: 0.8rem;">
-                                        Selanjutnya
-                                    </a>
-                                <?php endif; ?>
-                            </li>
-                        </ul>
-                    </nav>
+                                <?php foreach ($pageItems as $i): ?>
+                                    <?php if ($i === null): ?>
+                                        <li class="page-item disabled" aria-hidden="true">
+                                            <span class="page-link rounded">&hellip;</span>
+                                        </li>
+                                        <?php continue; ?>
+                                    <?php endif; ?>
+                                    <li class="page-item">
+                                        <?php if ($i === $currentPage): ?>
+                                            <span class="page-link rounded text-white"
+                                                  aria-current="page"
+                                                  aria-label="Halaman <?= $i ?>, saat ini"
+                                                  style="background: var(--primary); border-color: var(--primary);">
+                                                <?= $i ?>
+                                            </span>
+                                        <?php else: ?>
+                                            <a class="page-link rounded" style="color: var(--color-text);"
+                                               href="<?= $pageUrl($i) ?>"
+                                               aria-label="Halaman <?= $i ?>">
+                                                <?= $i ?>
+                                            </a>
+                                        <?php endif; ?>
+                                    </li>
+                                <?php endforeach; ?>
+                                <li class="page-item <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
+                                    <a class="page-link rounded" style="color: var(--color-text);"
+                                       href="<?= $pageUrl(min($totalPages, $currentPage + 1)) ?>">Selanjutnya</a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
                 </div>
             </div>
 
