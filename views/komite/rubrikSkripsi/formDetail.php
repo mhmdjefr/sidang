@@ -5,6 +5,9 @@ $rubrik = $rubrik ?? [];
 $kriteria = $kriteria ?? [];
 $jenisList = $jenisList ?? [];
 $rubrikId = (int) ($rubrik['id'] ?? 0);
+$e = $e ?? static function ($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+};
 
 $renderFields = function ($prefix, array $item = []) use ($e, $jenisList) {
     ob_start();
@@ -21,11 +24,11 @@ $renderFields = function ($prefix, array $item = []) use ($e, $jenisList) {
         </div>
 
         <div class="mb-3">
-            <label for="<?= $e($prefix . '-jenis') ?>" class="form-label fw-bold small text-uppercase">
+            <label id="<?= $e($prefix . '-jenis-label') ?>" for="<?= $e($prefix . '-jenis') ?>" class="form-label fw-bold small text-uppercase">
                 Jenis <span class="text-danger">*</span>
             </label>
-            <div class="position-relative">
-                <select class="form-select select-sidang" id="<?= $e($prefix . '-jenis') ?>" name="jenis" required>
+            <div class="position-relative js-rubrik-select">
+                <select class="form-control select-sidang js-rubrik-select-native" id="<?= $e($prefix . '-jenis') ?>" name="jenis" required>
                     <option value="">Pilih Jenis Kriteria</option>
                     <?php foreach ($jenisList as $jenis): ?>
                         <option value="<?= $e($jenis['jenis'] ?? '') ?>"
@@ -34,9 +37,22 @@ $renderFields = function ($prefix, array $item = []) use ($e, $jenisList) {
                         </option>
                     <?php endforeach; ?>
                 </select>
+                <button type="button" class="form-control js-rubrik-select-trigger pe-5 d-none"
+                        id="<?= $e($prefix . '-jenis-trigger') ?>"
+                        aria-labelledby="<?= $e($prefix . '-jenis-label') ?>"
+                        role="combobox"
+                        aria-haspopup="listbox" aria-expanded="false"
+                        aria-controls="<?= $e($prefix . '-jenis-options') ?>"
+                        aria-describedby="<?= $e($prefix . '-jenis-error') ?>"
+                        aria-required="true">
+                    <span class="js-rubrik-select-label"></span>
+                </button>
                 <span class="position-absolute end-0 top-50 translate-middle-y me-3 pe-none text-secondary">
-                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                    <i class="bi bi-chevron-down js-combobox-arrow" aria-hidden="true"></i>
                 </span>
+                <div class="list-group position-absolute start-0 w-100 shadow-sm d-none js-rubrik-select-options"
+                     id="<?= $e($prefix . '-jenis-options') ?>" role="listbox"></div>
+                <div class="invalid-feedback d-none js-rubrik-select-error" id="<?= $e($prefix . '-jenis-error') ?>" role="alert">Pilih jenis kriteria terlebih dahulu.</div>
             </div>
             <small class="form-text text-secondary">Pilih klasifikasi jenis rubrik untuk pengelompokan penilaian skripsi.</small>
         </div>

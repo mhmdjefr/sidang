@@ -27,6 +27,9 @@ $flash = $flash ?? null;
 $from = $total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0;
 $to = $total > 0 ? $from + count($rows) - 1 : 0;
 $pageUrl = fn($page) => BASE_URL . '/' . $slug . '?' . http_build_query(['page' => $page]);
+$e = $e ?? static function ($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+};
 
 $bulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -96,7 +99,7 @@ require __DIR__ . '/form.php';
                                                 <?php if ((int) ($row['boleh_ubah'] ?? 0) !== 1): ?>
                                                     <span class="badge rounded-pill badge-berlangsung fw-semibold"><i class="bi bi-circle-fill" aria-hidden="true"></i> Terkunci</span>
                                                 <?php else: ?>
-                                                    <span class="badge rounded-pill badge-terjadwal fw-semibold"><i class="bi bi-circle-fill" aria-hidden="true"></i> Draft</span>
+                                                    <span class="badge rounded-pill badge-draft fw-semibold"><i class="bi bi-circle-fill" aria-hidden="true"></i> Draft</span>
                                                 <?php endif; ?>
                                             </td>
                                             <td class="py-2"><?= $e($formatTanggal($row['dikunci_pada'] ?? null)) ?></td>

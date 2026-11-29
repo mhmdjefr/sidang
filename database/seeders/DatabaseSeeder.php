@@ -6,15 +6,15 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             // Run seed groups in dependency order.
-            Grup1AkunAksesSeeder::class,
-            Grup3MasterAkademikSeeder::class,
-            Grup2ProfilPenggunaSeeder::class,
-            Grup4KelompokSeeder::class,
-            Grup5PembahasanSeeder::class,
-            Grup6PendaftaranSeeder::class,
-            Grup7BimbinganSeeder::class,
-            Grup8RubrikSeeder::class,
-            Grup9SidangSeeder::class,
+            GrupAkunAksesSeeder::class,
+            GrupMasterAkademikSeeder::class,
+            GrupProfilPenggunaSeeder::class,
+            GrupKelompokSeeder::class,
+            GrupPembahasanSeeder::class,
+            GrupPendaftaranSeeder::class,
+            GrupBimbinganSeeder::class,
+            GrupRubrikSeeder::class,
+            GrupSidangSeeder::class,
             // [makeSeeder] <- do not remove, `composer makeSeeder` adds new seeders above this line
         ]);
     }

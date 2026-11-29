@@ -8,6 +8,9 @@ $flash = $flash ?? null;
 $rubrikId = (int) ($rubrik['id'] ?? 0);
 $bolehUbah = (int) ($rubrik['boleh_ubah'] ?? 0) === 1;
 $breadcrumb = 'Kriteria Penilaian Skripsi';
+$e = $e ?? static function ($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+};
 
 $formatNilai = function ($nilai) {
     $formatted = number_format((float) $nilai, 2, ',', '.');

@@ -287,7 +287,7 @@ class MahasiswaSeederComponent extends Seeder
     }
 }
 
-class Grup2ProfilPenggunaSeeder extends Seeder
+class GrupProfilPenggunaSeeder extends Seeder
 {
     public function run()
     {

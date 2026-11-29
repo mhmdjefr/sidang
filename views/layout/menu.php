@@ -30,6 +30,11 @@ return [
         ['label' => 'Manajemen Role',     'icon' => 'bi-shield-check', 'url' => 'komite/role'],
         ['label' => 'Manajemen Kegiatan', 'icon' => 'bi-calendar3',    'url' => 'komite/kegiatan'],
 
+        ['label' => 'Manajemen Nilai', 'icon' => 'bi-bar-chart', 'children' => [
+            ['label' => 'Rubrik Proposal', 'url' => 'komite/rubrik-proposal'],
+            ['label' => 'Rubrik Skripsi',  'url' => 'komite/rubrik-skripsi'],
+        ]],
+
         ['label' => 'Manajemen Skripsi', 'icon' => 'bi-mortarboard', 'children' => [
             ['label' => 'Pengajuan Proposal', 'url' => 'komite/pendaftaran-pembahasan'],
             ['label' => 'Data Skripsi Mahasiswa',            'url' => 'komite/pembahasan-skripsi'],

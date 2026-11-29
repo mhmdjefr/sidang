@@ -4,6 +4,9 @@ $slug = 'komite/rubrik-proposal';
 $rubrik = $rubrik ?? [];
 $kriteria = $kriteria ?? [];
 $rubrikId = (int) ($rubrik['id'] ?? 0);
+$e = $e ?? static function ($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+};
 
 $renderFields = function ($prefix, array $item = []) use ($e) {
     ob_start();

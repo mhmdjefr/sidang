@@ -140,7 +140,7 @@ class JadwalKegiatanSeederComponent extends Seeder
     }
 }
 
-class Grup3MasterAkademikSeeder extends Seeder
+class GrupMasterAkademikSeeder extends Seeder
 {
     public function run()
     {

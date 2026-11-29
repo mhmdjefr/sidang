@@ -447,7 +447,7 @@ class ReferensiPembahasanSeederComponent extends Seeder
     }
 }
 
-class Grup5PembahasanSeeder extends Seeder
+class GrupPembahasanSeeder extends Seeder
 {
     public function run()
     {

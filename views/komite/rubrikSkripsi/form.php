@@ -4,6 +4,9 @@ $slug = $slug ?? 'komite/rubrik-skripsi';
 $rows = $rows ?? [];
 $periodeList = $periodeList ?? [];
 $onlyEdit = $onlyEdit ?? false;
+$e = $e ?? static function ($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+};
 
 $renderFields = function ($prefix, array $row = []) use ($e, $periodeList) {
     $currentPeriodId = (int) ($row['periode_akademik_id'] ?? 0);
@@ -21,12 +24,12 @@ $renderFields = function ($prefix, array $row = []) use ($e, $periodeList) {
 
         <div class="row g-3">
             <div class="col-md-6">
-                <label for="<?= $e($prefix . '-periode') ?>" class="form-label fw-bold small text-uppercase" style="color: var(--primary);">
+                <label id="<?= $e($prefix . '-periode-label') ?>" for="<?= $e($prefix . '-periode') ?>" class="form-label fw-bold small text-uppercase" style="color: var(--primary);">
                     Periode <span class="text-danger">*</span>
                 </label>
-                <div class="position-relative">
-                    <select class="form-select select-sidang" id="<?= $e($prefix . '-periode') ?>" name="periode_akademik_id" required>
-                        <option value="">Pilih periode (contoh: 2025/2026)...</option>
+                <div class="position-relative js-rubrik-select">
+                    <select class="form-control select-sidang js-rubrik-select-native" id="<?= $e($prefix . '-periode') ?>" name="periode_akademik_id" required>
+                        <option value="">Pilih periode...</option>
                         <?php foreach ($periodeList as $periode): ?>
                             <?php
                             $periodeId = (int) $periode['id'];
@@ -40,9 +43,22 @@ $renderFields = function ($prefix, array $row = []) use ($e, $periodeList) {
                             </option>
                         <?php endforeach; ?>
                     </select>
+                    <button type="button" class="form-control js-rubrik-select-trigger pe-5 d-none"
+                            id="<?= $e($prefix . '-periode-trigger') ?>"
+                            aria-labelledby="<?= $e($prefix . '-periode-label') ?>"
+                            role="combobox"
+                            aria-haspopup="listbox" aria-expanded="false"
+                            aria-controls="<?= $e($prefix . '-periode-options') ?>"
+                            aria-describedby="<?= $e($prefix . '-periode-error') ?>"
+                            aria-required="true">
+                        <span class="js-rubrik-select-label"></span>
+                    </button>
                     <span class="position-absolute end-0 top-50 translate-middle-y me-3 pe-none text-secondary">
-                        <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                        <i class="bi bi-chevron-down js-combobox-arrow" aria-hidden="true"></i>
                     </span>
+                    <div class="list-group position-absolute start-0 w-100 shadow-sm d-none js-rubrik-select-options"
+                         id="<?= $e($prefix . '-periode-options') ?>" role="listbox"></div>
+                    <div class="invalid-feedback d-none js-rubrik-select-error" id="<?= $e($prefix . '-periode-error') ?>" role="alert">Pilih periode terlebih dahulu.</div>
                 </div>
             </div>
             <div class="col-md-6">
@@ -63,10 +79,10 @@ $renderFields = function ($prefix, array $row = []) use ($e, $periodeList) {
 <?php if (!$onlyEdit): ?>
 <div class="modal fade" id="<?= $e($modalId . '-tambah') ?>" tabindex="-1"
      aria-labelledby="<?= $e($modalId . '-tambah-label') ?>" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-scroll-body rubrik-modal-dialog">
-        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+    <div class="modal-dialog modal-dialog-centered rubrik-modal-dialog">
+        <div class="modal-content border-0 shadow-lg rounded-4">
             <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/store') ?>" class="d-flex flex-column flex-grow-1">
-                <div class="modal-header px-4 py-3 border-bottom">
+                <div class="modal-header px-4 py-3 border-bottom rounded-top-4">
                     <div class="d-flex align-items-center gap-3">
                         <span class="rubrik-form-accent" aria-hidden="true"></span>
                         <div>
@@ -81,7 +97,7 @@ $renderFields = function ($prefix, array $row = []) use ($e, $periodeList) {
                     <?= $renderFields($modalId . '-tambah') ?>
                 </div>
 
-                <div class="modal-footer px-4 py-3 bg-white border-top d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
+                <div class="modal-footer px-4 py-3 bg-white border-top rounded-bottom-4 d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
                     <small class="text-secondary"><i class="bi bi-info-circle me-1" aria-hidden="true"></i><span class="text-danger">*</span> Bidang wajib diisi</small>
                     <div class="d-flex flex-wrap justify-content-end gap-2">
                         <button type="button" class="btn btn-outline-danger text-nowrap" data-bs-dismiss="modal">Batal</button>
@@ -98,10 +114,10 @@ $renderFields = function ($prefix, array $row = []) use ($e, $periodeList) {
     <?php $editModalId = $modalId . '-ubah-' . (int) $row['id']; ?>
     <div class="modal fade" id="<?= $e($editModalId) ?>" tabindex="-1"
          aria-labelledby="<?= $e($editModalId . '-label') ?>" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-scroll-body rubrik-modal-dialog">
-            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-dialog modal-dialog-centered rubrik-modal-dialog">
+            <div class="modal-content border-0 shadow-lg rounded-4">
                 <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $row['id'] . '/update') ?>" class="d-flex flex-column flex-grow-1">
-                    <div class="modal-header px-4 py-3 border-bottom">
+                    <div class="modal-header px-4 py-3 border-bottom rounded-top-4">
                         <div class="d-flex align-items-center gap-3">
                             <span class="rubrik-form-accent" aria-hidden="true"></span>
                             <div>
@@ -116,7 +132,7 @@ $renderFields = function ($prefix, array $row = []) use ($e, $periodeList) {
                         <?= $renderFields($editModalId, $row) ?>
                     </div>
 
-                    <div class="modal-footer px-4 py-3 bg-white border-top d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
+                    <div class="modal-footer px-4 py-3 bg-white border-top rounded-bottom-4 d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2">
                         <small class="text-secondary"><i class="bi bi-info-circle me-1" aria-hidden="true"></i><span class="text-danger">*</span> Bidang wajib diisi</small>
                         <div class="d-flex flex-wrap justify-content-end gap-2">
                             <button type="button" class="btn btn-outline-danger text-nowrap" data-bs-dismiss="modal">Batal</button>

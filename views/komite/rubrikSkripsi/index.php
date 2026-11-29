@@ -16,6 +16,9 @@ $widths = [
     'dikunci' => 14,
     'dikunci_pada' => 17,
 ];
+$e = $e ?? static function ($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+};
 
 $rows = $rows ?? [];
 $periodeList = $periodeList ?? [];
@@ -92,7 +95,7 @@ require __DIR__ . '/form.php';
                                                 <?php if ((int) ($row['boleh_ubah'] ?? 0) !== 1): ?>
                                                     <span class="badge rounded-pill badge-berlangsung fw-semibold"><i class="bi bi-circle-fill" aria-hidden="true"></i> Terkunci</span>
                                                 <?php else: ?>
-                                                    <span class="badge rounded-pill badge-terjadwal fw-semibold"><i class="bi bi-circle-fill" aria-hidden="true"></i> Draft</span>
+                                                    <span class="badge rounded-pill badge-draft fw-semibold"><i class="bi bi-circle-fill" aria-hidden="true"></i> Draft</span>
                                                 <?php endif; ?>
                                             </td>
                                             <td class="py-2"><?= $e($formatTanggal($row['dikunci_pada'] ?? null)) ?></td>

@@ -9,36 +9,37 @@ class JadwalBimbinganSeederComponent extends Seeder
         $this->truncate('jadwal_bimbingan');
 
         $dosenAndi = $this->idOf('dosen', 'nip', '20390144503122011');
+        $dosenBudi  = $this->idOf('dosen', 'nip', '20390144503122022');
 
-        // 3 jadwal bimbingan tambahan untuk proposal Hendra (sebelum sidang proposal 2026-10-16)
-        $tanggalProposalHendra = ['2026-09-21', '2026-09-24', '2026-09-28'];
-        foreach ($tanggalProposalHendra as $tanggal) {
+        //proposal
+        $tanggalDosenBudi = ['2026-09-21', '2026-09-24', '2026-09-28'];
+        foreach ($tanggalDosenBudi as $tanggal) {
             $this->insert('jadwal_bimbingan', [[
-                'dosen_id'        => $dosenAndi,
+                'dosen_id'        => $dosenBudi,
                 'tanggal'         => $tanggal,
                 'jam_mulai'       => '09:00:00',
                 'jam_selesai'     => '10:30:00',
                 'tempat'          => 'Ruang Bimbingan Proposal TIK',
-                'kuota_bimbingan' => 1,
+                'kuota_bimbingan' => 2,
                 'status'          => 'tersedia',
             ]], false);
         }
 
-        // 3 jadwal bimbingan dengan kuota 4 untuk dosen Andi (tahap proposal)
-        $tanggalProposal = ['2026-10-05', '2026-10-08', '2026-10-12'];
-        foreach ($tanggalProposal as $tanggal) {
+        $tanggalDosenAndi = ['2026-09-21', '2026-09-24', '2026-09-28'];
+        foreach ($tanggalDosenAndi as $tanggal) {
             $this->insert('jadwal_bimbingan', [[
                 'dosen_id'        => $dosenAndi,
                 'tanggal'         => $tanggal,
                 'jam_mulai'       => '09:00:00',
-                'jam_selesai'     => '10:30:00',
+                'jam_selesai'     => '18:30:00',
                 'tempat'          => 'Ruang Bimbingan Proposal TIK',
-                'kuota_bimbingan' => 4,
+                'kuota_bimbingan' => 7,
                 'status'          => 'tersedia',
             ]], false);
         }
 
-        // 10 jadwal bimbingan dengan kuota 3 untuk dosen Andi (tahap skripsi)
+        
+        // skripsi - andi
         $tanggalSkripsi = [
             '2026-10-15', '2026-10-19', '2026-10-22', '2026-10-26', '2026-10-29',
             '2026-11-02', '2026-11-05', '2026-11-09', '2026-11-12', '2026-11-16',
@@ -48,7 +49,7 @@ class JadwalBimbinganSeederComponent extends Seeder
                 'dosen_id'        => $dosenAndi,
                 'tanggal'         => $tanggal,
                 'jam_mulai'       => '13:00:00',
-                'jam_selesai'     => '14:30:00',
+                'jam_selesai'     => '17:30:00',
                 'tempat'          => 'Ruang Bimbingan Skripsi TIK',
                 'kuota_bimbingan' => 3,
                 'status'          => 'tersedia',
@@ -62,51 +63,90 @@ class BimbinganSeederComponent extends Seeder
     public function run()
     {
         $dosenAndi = $this->idOf('dosen', 'nip', '20390144503122011');
+        $dosenBudi  = $this->idOf('dosen', 'nip', '20390144503122022');  
+        $nimAndi = ['2507411001','2507411002','2507411003','2507411004','2507411005','2507411008'];      
 
-        // Proposal Hendra (2507411008) -> 3 bimbingan proposal (syarat sidang proposal Hendra)
-        $tanggalProposalHendra = ['2026-09-21', '2026-09-24', '2026-09-28'];
-        $hendraId = $this->idOf('mahasiswa', 'nim', '2507411008');
-        foreach ($tanggalProposalHendra as $tanggal) {
+        foreach ($nimAndi as $nim) {
+            $mahasiswaId = $this->idOf('mahasiswa', 'nim', $nim);
             $jadwalId = $this->idWhere('jadwal_bimbingan', [
                 'dosen_id' => $dosenAndi,
-                'tanggal'  => $tanggal,
+                'tanggal'  => '2026-09-21',
             ]);
             $this->insert('bimbingan', [[
                 'jadwal_bimbingan_id' => $jadwalId,
-                'mahasiswa_id'        => $hendraId,
+                'mahasiswa_id'        => $mahasiswaId,
                 'tahap'               => 'proposal',
                 'status'              => 'selesai',
             ]], false);
         }
 
-        // Mahasiswa berkelompok terdaftar pendaftaran_sidang & terhubung dosen Andi -> 3 bimbingan proposal
-        $tanggalProposal = ['2026-10-05', '2026-10-08', '2026-10-12'];
-        $mhsProposal     = ['2507411002', '2507411004', '2507411003', '2507411005'];
-
-        foreach ($mhsProposal as $nim) {
+        foreach ($nimAndi as $nim) {
             $mahasiswaId = $this->idOf('mahasiswa', 'nim', $nim);
-            foreach ($tanggalProposal as $tanggal) {
-                $jadwalId = $this->idWhere('jadwal_bimbingan', [
-                    'dosen_id' => $dosenAndi,
-                    'tanggal'  => $tanggal,
-                ]);
-                $this->insert('bimbingan', [[
-                    'jadwal_bimbingan_id' => $jadwalId,
-                    'mahasiswa_id'        => $mahasiswaId,
-                    'tahap'               => 'proposal',
-                    'status'              => 'selesai',
-                ]], false);
-            }
+            $jadwalId = $this->idWhere('jadwal_bimbingan', [
+                'dosen_id' => $dosenAndi,
+                'tanggal'  => '2026-09-24',
+            ]);
+            $this->insert('bimbingan', [[
+                'jadwal_bimbingan_id' => $jadwalId,
+                'mahasiswa_id'        => $mahasiswaId,
+                'tahap'               => 'proposal',
+                'status'              => 'selesai',
+            ]], false);
         }
 
-        // Mahasiswa individu terdaftar pendaftaran_sidang & terhubung dosen Andi -> 10 bimbingan skripsi
+        foreach ($nimAndi as $nim) {
+            $mahasiswaId = $this->idOf('mahasiswa', 'nim', $nim);
+            $jadwalId = $this->idWhere('jadwal_bimbingan', [
+                'dosen_id' => $dosenAndi,
+                'tanggal'  => '2026-09-28',
+            ]);
+            $this->insert('bimbingan', [[
+                'jadwal_bimbingan_id' => $jadwalId,
+                'mahasiswa_id'        => $mahasiswaId,
+                'tahap'               => 'proposal',
+                'status'              => 'selesai',
+            ]], false);
+        }
+
+        //budi
+        $indahId = $this->idOf('mahasiswa', 'nim', '2507411009');
+        $jokoId = $this->idOf('mahasiswa', 'nim', '2507411010');
+        $tanggalDosenBudi = ['2026-09-21', '2026-09-24', '2026-09-28'];
+        
+        foreach ($tanggalDosenBudi as $tanggal) {
+            $jadwalId = $this->idWhere('jadwal_bimbingan', [
+                'dosen_id' => $dosenBudi,
+                'tanggal'  => $tanggal,
+            ]);
+            $this->insert('bimbingan', [[
+                'jadwal_bimbingan_id' => $jadwalId,
+                'mahasiswa_id'        => $indahId,
+                'tahap'               => 'proposal',
+                'status'              => 'selesai',
+            ]], false);
+        }
+
+        foreach ($tanggalDosenBudi as $tanggal) {
+            $jadwalId = $this->idWhere('jadwal_bimbingan', [
+                'dosen_id' => $dosenBudi,
+                'tanggal'  => $tanggal,
+            ]);
+            $this->insert('bimbingan', [[
+                'jadwal_bimbingan_id' => $jadwalId,
+                'mahasiswa_id'        => $jokoId,
+                'tahap'               => 'proposal',
+                'status'              => 'selesai',
+            ]], false);
+        }
+
+        //skripsi
+        $nimSkripsi = ['2507411001','2507411002','2507411008'];
         $tanggalSkripsi = [
             '2026-10-15', '2026-10-19', '2026-10-22', '2026-10-26', '2026-10-29',
             '2026-11-02', '2026-11-05', '2026-11-09', '2026-11-12', '2026-11-16',
         ];
-        $mhsSkripsi = ['2507411001', '2507411008'];
 
-        foreach ($mhsSkripsi as $nim) {
+        foreach ($nimSkripsi as $nim) {
             $mahasiswaId = $this->idOf('mahasiswa', 'nim', $nim);
             foreach ($tanggalSkripsi as $tanggal) {
                 $jadwalId = $this->idWhere('jadwal_bimbingan', [
@@ -181,22 +221,30 @@ class PersetujuanPembimbingSeederComponent extends Seeder
 {
     public function run()
     {
-        $persetujuan = [
-            // Berkelompok terdaftar pendaftaran_sidang & terhubung dosen Andi -> tahap proposal
+        $persetujuanAndi = [            
             ['nama_kelompok' => 'Kelompok Demo Pendaftaran 2026',   'nim' => '2507411002', 'tahap' => 'proposal'],
             ['nama_kelompok' => 'Kelompok Demo Pendaftaran 2026',   'nim' => '2507411004', 'tahap' => 'proposal'],
             ['nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B', 'nim' => '2507411003', 'tahap' => 'proposal'],
-            ['nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B', 'nim' => '2507411005', 'tahap' => 'proposal'],
-            // Hendra juga butuh persetujuan proposal agar bisa ikut sidang proposal sebelum skripsi
+            ['nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B', 'nim' => '2507411005', 'tahap' => 'proposal'],            
             ['nama_kelompok' => 'Pendaftaran Individu Hendra',      'nim' => '2507411008', 'tahap' => 'proposal'],
+            ['nama_kelompok' => 'Pendaftaran Individu Alya',        'nim' => '2507411001', 'tahap' => 'proposal'],            
+            
             // Individu terdaftar pendaftaran_sidang & terhubung dosen Andi -> tahap skripsi
             ['nama_kelompok' => 'Pendaftaran Individu Alya',        'nim' => '2507411001', 'tahap' => 'skripsi'],
+            
             ['nama_kelompok' => 'Pendaftaran Individu Hendra',      'nim' => '2507411008', 'tahap' => 'skripsi'],
         ];
+        $jokoId = $this->idOf('mahasiswa', 'nim', '2507411010');
 
         $dosenAndi = $this->idOf('dosen', 'nip', '20390144503122011');
+        $dosenBudi  = $this->idOf('dosen', 'nip', '20390144503122022');
+        $indahId = $this->idOf('mahasiswa', 'nim', '2507411009');
+        $jokoId = $this->idOf('mahasiswa', 'nim', '2507411010');
+        $bimaId = $this->idOf('mahasiswa', 'nim', '2507411002');
+        $kelompokC  = $this->idOf('kelompok', 'nama_kelompok', 'Kelompok Demo Pendaftaran 2026 C');
+        $kelompokA  = $this->idOf('kelompok', 'nama_kelompok', 'Kelompok Demo Pendaftaran 2026');
 
-        foreach ($persetujuan as $data) {
+        foreach ($persetujuanAndi as $data) {
             $kelompokId  = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
             $mahasiswaId = $this->idOf('mahasiswa', 'nim', $data['nim']);
 
@@ -208,11 +256,41 @@ class PersetujuanPembimbingSeederComponent extends Seeder
                 'status'       => 'disetujui',
                 'catatan'      => 'Disetujui untuk mengikuti sidang ' . $data['tahap'] . '.',
             ]], false);
-        }
+        }    
+
+        //skripsi belum setuju
+        $this->insert('persetujuan_pembimbing', [[
+            'kelompok_id'  => $kelompokA,
+            'mahasiswa_id' => $bimaId,
+            'tahap'        => 'skripsi',
+            'dosen_id'     => $dosenAndi,
+            'status'       => 'menunggu',
+            'catatan'      => 'Menunggu untuk mengikuti sidang skripsi.',
+        ]], false);
+
+        //budi
+        $this->insert('persetujuan_pembimbing', [[
+            'kelompok_id'  => $kelompokC,
+            'mahasiswa_id' => $jokoId,
+            'tahap'        => 'proposal',
+            'dosen_id'     => $dosenBudi,
+            'status'       => 'disetujui',
+            'catatan'      => 'Disetujui untuk mengikuti seminar proposal.',
+        ]], false);
+
+        $this->insert('persetujuan_pembimbing', [[
+            'kelompok_id'  => $kelompokC,
+            'mahasiswa_id' => $indahId,
+            'tahap'        => 'proposal',
+            'dosen_id'     => $dosenBudi,
+            'status'       => 'menunggu',
+            'catatan'      => 'Menunggu untuk mengikuti seminar proposal.',
+        ]], false);
+        
     }
 }
 
-class Grup7BimbinganSeeder extends Seeder
+class GrupBimbinganSeeder extends Seeder
 {
     public function run()
     {

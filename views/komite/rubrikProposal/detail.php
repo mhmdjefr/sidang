@@ -10,6 +10,9 @@ $bolehUbah = (int) ($rubrik['boleh_ubah'] ?? 0) === 1;
 $columns = ['nama' => 'Kriteria', 'deskripsi' => 'Indikator Penilaian', 'bobot' => 'Bobot'];
 $widths = ['nama' => 28, 'deskripsi' => 47, 'bobot' => 12];
 $breadcrumb = $rubrik['nama'] ?? 'Detail Rubrik';
+$e = $e ?? static function ($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+};
 
 $bulan = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];

@@ -181,8 +181,8 @@ class RubrikPenilaianModel
                 (int) $versiId,
                 $data['nama'],
                 $data['deskripsi'],
-                $data['batas_bawah'] ?? 0,
-                $data['batas_atas'] ?? 100,
+                $data['batas_bawah'] ?? 1,
+                $data['batas_atas'] ?? 5,
                 $jenisSidang === 'skripsi' ? 1 : $data['bobot'],
             ]);
 

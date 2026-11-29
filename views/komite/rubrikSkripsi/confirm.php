@@ -12,6 +12,9 @@ $backUrl = $isKriteria
     ? BASE_URL . '/' . $slug . '/' . (int) ($row['id'] ?? 0)
     : BASE_URL . '/' . $slug;
 $breadcrumb = 'Konfirmasi Hapus';
+$e = $e ?? static function ($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+};
 
 require_once __DIR__ . '/' . $up . '/layout/header.php';
 ?>

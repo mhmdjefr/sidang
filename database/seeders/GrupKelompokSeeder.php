@@ -170,7 +170,7 @@ class DosenPembimbingKelompokSeederComponent extends Seeder
     }
 }
 
-class Grup4KelompokSeeder extends Seeder
+class GrupKelompokSeeder extends Seeder
 {
     public function run()
     {

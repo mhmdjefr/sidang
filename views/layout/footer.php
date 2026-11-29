@@ -55,6 +55,194 @@ document.querySelectorAll('.js-flash-notification').forEach(function (notificati
     }, 2000);
 });
 
+(function () {
+    function setDropdownOpen(wrapper, open, focusChoice) {
+        var trigger = wrapper.querySelector('.js-rubrik-select-trigger');
+        var options = wrapper.querySelector('.js-rubrik-select-options');
+        var arrow = wrapper.querySelector('.js-combobox-arrow');
+
+        wrapper.classList.toggle('is-open', open);
+        options.classList.toggle('d-none', !open);
+        trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (arrow) arrow.classList.toggle('is-open', open);
+
+        if (open) {
+            options.classList.remove('dropup');
+            var modalBody = wrapper.closest('.modal-scroll-body .modal-body');
+            if (modalBody) {
+                var triggerRect = trigger.getBoundingClientRect();
+                var bodyRect = modalBody.getBoundingClientRect();
+                var below = bodyRect.bottom - triggerRect.bottom;
+                var above = triggerRect.top - bodyRect.top;
+                var listHeight = Math.min(options.scrollHeight, 256);
+                var openUp = below < listHeight && above > below;
+                var available = openUp ? above : below;
+
+                options.classList.toggle('dropup', openUp);
+                options.style.maxHeight = Math.max(0, Math.min(256, available - 4)) + 'px';
+            }
+        } else {
+            options.style.removeProperty('max-height');
+        }
+
+        if (open && focusChoice) {
+            var choices = Array.prototype.slice.call(options.querySelectorAll('.js-rubrik-select-choice:not(:disabled)'));
+            var selected = choices.find(function (choice) {
+                return choice.getAttribute('aria-selected') === 'true';
+            });
+            (selected || choices[0] || trigger).focus();
+        }
+    }
+
+    document.querySelectorAll('.js-rubrik-select').forEach(function (wrapper) {
+        var select = wrapper.querySelector('.js-rubrik-select-native');
+        var trigger = wrapper.querySelector('.js-rubrik-select-trigger');
+        var label = wrapper.querySelector('.js-rubrik-select-label');
+        var options = wrapper.querySelector('.js-rubrik-select-options');
+        var arrow = wrapper.querySelector('.js-combobox-arrow');
+        var error = wrapper.querySelector('.js-rubrik-select-error');
+        var form = select.form;
+        var fieldLabel = document.getElementById(select.id + '-label');
+        var required = select.required;
+
+        select.dataset.required = required ? 'true' : 'false';
+        select.required = false;
+        select.classList.add('d-none');
+        select.setAttribute('aria-hidden', 'true');
+        select.tabIndex = -1;
+        if (fieldLabel) fieldLabel.htmlFor = trigger.id;
+        trigger.classList.remove('d-none');
+
+        Array.prototype.forEach.call(select.options, function (option) {
+            var choice = document.createElement('button');
+            choice.type = 'button';
+            choice.className = 'list-group-item list-group-item-action text-start js-rubrik-select-choice';
+            choice.setAttribute('role', 'option');
+            choice.setAttribute('aria-selected', 'false');
+            choice.dataset.value = option.value;
+            choice.textContent = option.textContent.trim();
+            choice.disabled = option.disabled;
+            options.appendChild(choice);
+        });
+
+        function syncSelection() {
+            var selectedOption = select.options[select.selectedIndex];
+            label.textContent = selectedOption ? selectedOption.textContent.trim() : '';
+            Array.prototype.forEach.call(options.querySelectorAll('.js-rubrik-select-choice'), function (choice) {
+                var selected = selectedOption && choice.dataset.value === selectedOption.value;
+                choice.classList.toggle('active', Boolean(selected));
+                choice.setAttribute('aria-selected', selected ? 'true' : 'false');
+            });
+            if (select.value === '' && trigger.classList.contains('is-invalid')) {
+                trigger.setAttribute('aria-invalid', 'true');
+            } else {
+                trigger.removeAttribute('aria-invalid');
+            }
+            if (select.value !== '') {
+                trigger.classList.remove('is-invalid');
+                trigger.removeAttribute('aria-invalid');
+                error.classList.remove('d-block');
+                error.classList.add('d-none');
+            }
+        }
+
+        syncSelection();
+
+        trigger.addEventListener('click', function () {
+            var open = !wrapper.classList.contains('is-open');
+            document.querySelectorAll('.js-rubrik-select.is-open').forEach(function (other) {
+                if (other !== wrapper) setDropdownOpen(other, false, false);
+            });
+            setDropdownOpen(wrapper, open, false);
+        });
+
+        trigger.addEventListener('keydown', function (event) {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                setDropdownOpen(wrapper, true, true);
+            } else if (event.key === 'Escape') {
+                setDropdownOpen(wrapper, false, false);
+            }
+        });
+
+        options.addEventListener('click', function (event) {
+            var choice = event.target.closest('.js-rubrik-select-choice');
+            if (!choice || choice.disabled) return;
+
+            select.value = choice.dataset.value;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            syncSelection();
+            setDropdownOpen(wrapper, false, false);
+            trigger.focus();
+        });
+
+        options.addEventListener('keydown', function (event) {
+            var choice = event.target.closest('.js-rubrik-select-choice');
+            if (!choice) return;
+
+            var choices = Array.prototype.slice.call(options.querySelectorAll('.js-rubrik-select-choice:not(:disabled)'));
+            var index = choices.indexOf(choice);
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                setDropdownOpen(wrapper, false, false);
+                trigger.focus();
+            } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                var direction = event.key === 'ArrowDown' ? 1 : -1;
+                choices[(index + direction + choices.length) % choices.length].focus();
+            } else if (event.key === 'Home' || event.key === 'End') {
+                event.preventDefault();
+                choices[event.key === 'Home' ? 0 : choices.length - 1].focus();
+            }
+        });
+
+        select.addEventListener('change', syncSelection);
+
+        if (form && !form.dataset.rubrikSelectValidationBound) {
+            form.dataset.rubrikSelectValidationBound = 'true';
+            form.addEventListener('submit', function (event) {
+                var invalidSelect = Array.prototype.find.call(
+                    form.querySelectorAll('.js-rubrik-select-native[data-required="true"]'),
+                    function (field) {
+                        return field.value === '';
+                    }
+                );
+                if (!invalidSelect) return;
+
+                event.preventDefault();
+                var invalidWrapper = invalidSelect.closest('.js-rubrik-select');
+                var invalidTrigger = invalidWrapper.querySelector('.js-rubrik-select-trigger');
+                invalidTrigger.classList.add('is-invalid');
+                invalidTrigger.setAttribute('aria-invalid', 'true');
+                invalidWrapper.querySelector('.js-rubrik-select-error').classList.replace('d-none', 'd-block');
+                invalidTrigger.focus();
+            });
+        }
+
+        if (form) {
+            form.addEventListener('reset', function () {
+                window.setTimeout(function () {
+                    trigger.classList.remove('is-invalid');
+                    trigger.removeAttribute('aria-invalid');
+                    error.classList.remove('d-block');
+                    error.classList.add('d-none');
+                    syncSelection();
+                    setDropdownOpen(wrapper, false, false);
+                }, 0);
+            });
+        }
+
+        if (arrow) arrow.classList.remove('is-open');
+    });
+
+    document.addEventListener('click', function (event) {
+        if (event.target.closest('.js-rubrik-select')) return;
+        document.querySelectorAll('.js-rubrik-select.is-open').forEach(function (wrapper) {
+            setDropdownOpen(wrapper, false, false);
+        });
+    });
+})();
+
 document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
     // =============================================================
     // 1. COMBOBOX DOSEN (pada form Tambah)

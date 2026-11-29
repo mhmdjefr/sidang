@@ -156,29 +156,17 @@ class PendaftaranPembahasanSeederComponent extends Seeder
 
 class PendaftaranSidangSeederComponent extends Seeder
 {
-    private $mahasiswa = [
-        // 2 Kelompok -> jenis_sidang proposal
+    private $mahasiswa = [                        
         [
             'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026',
             'nim'           => '2507411002',
             'jenis_sidang'  => 'proposal',
-        ],
-        [
-            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026',
-            'nim'           => '2507411004',
-            'jenis_sidang'  => 'proposal',
-        ],
-        [
-            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',
-            'nim'           => '2507411003',
-            'jenis_sidang'  => 'proposal',
-        ],
+        ],    
         [
             'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',
             'nim'           => '2507411005',
             'jenis_sidang'  => 'proposal',
-        ],
-        // 2 Individu -> proposal dulu (skripsi Hendra didaftarkan di Grup9 setelah proposal final)
+        ],        
         [
             'nama_kelompok' => 'Pendaftaran Individu Alya',
             'nim'           => '2507411001',
@@ -189,12 +177,31 @@ class PendaftaranSidangSeederComponent extends Seeder
             'nim'           => '2507411008',
             'jenis_sidang'  => 'proposal',
         ],
+        [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 C',
+            'nim'           => '2507411010',
+            'jenis_sidang'  => 'proposal',
+        ],               
+    ];
+
+    private $mahasiswaPengajuan = [                
+        [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026',
+            'nim'           => '2507411004',
+            'jenis_sidang'  => 'proposal',
+        ],        
+        [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',
+            'nim'           => '2507411003',
+            'jenis_sidang'  => 'proposal',
+        ],                  
     ];
 
     public function run()
     {
         // pendaftaran_sidang = induk dari sidang dan turunannya (diisi komponen berikutnya). Semuanya
         // dikosongkan lebih dulu, anak lebih dulu, karena memiliki FK ke pendaftaran_sidang.
+        $this->truncate('revisi');
         $this->truncate('riwayat_penilaian');
         $this->truncate('penilaian_sidang');
         $this->truncate('peserta_sidang');
@@ -202,7 +209,7 @@ class PendaftaranSidangSeederComponent extends Seeder
         $this->truncate('sidang');
         $this->truncate('pendaftaran_sidang');
 
-        foreach ($this->mahasiswa as $data) {
+        foreach ($this->mahasiswaPengajuan as $data) {
             $kelompokId    = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
             $mahasiswaId   = $this->idOf('mahasiswa', 'nim', $data['nim']);
             $pendaftaranId = $this->idOf('pendaftaran', 'kelompok_id', $kelompokId);
@@ -216,10 +223,25 @@ class PendaftaranSidangSeederComponent extends Seeder
                 'status'         => 'diajukan',
             ]], false);
         }
+
+        foreach ($this->mahasiswa as $data) {
+            $kelompokId    = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
+            $mahasiswaId   = $this->idOf('mahasiswa', 'nim', $data['nim']);
+            $pendaftaranId = $this->idOf('pendaftaran', 'kelompok_id', $kelompokId);
+
+            $this->insert('pendaftaran_sidang', [[
+                'pendaftaran_id' => $pendaftaranId,
+                'kelompok_id'    => $kelompokId,
+                'mahasiswa_id'   => $mahasiswaId,
+                'jenis_sidang'   => $data['jenis_sidang'],
+                'percobaan_ke'   => 1,
+                'status'         => 'diterima',
+            ]], false);
+        }
     }
 }
 
-class Grup6PendaftaranSeeder extends Seeder
+class GrupPendaftaranSeeder extends Seeder
 {
     public function run()
     {

@@ -1,10 +1,10 @@
 DOKUMENTASI PENGELOMPOKAN TABEL - DATABASE pbl_sidang
 ============================================================
 Sumber: pbl_sidang.dbml (TableGroup) dan dump SQL pbl_sidang.
-Total: 40 tabel, 9 grup, 55 foreign key.
+Total: 41 tabel, 9 grup, 57 foreign key.
 Bagian 4-8 mendokumentasikan 6 view, 5 function, 6 procedure, dan 35 trigger.
-Bagian 9 mendokumentasikan detail perubahan dari dua migrasi terbaru:
-PreparePenilaianSidang dan UbahSidangPermahasiswa.
+Bagian 9 mendokumentasikan detail perubahan dari tiga migrasi terbaru:
+PreparePenilaianSidang, UbahSidangPermahasiswa, dan CreateRevisiTable.
 
 
 1. ISI DARI 9 GRUP
@@ -70,13 +70,15 @@ GRUP 8 - RUBRIK  (2 tabel)
   - versi_kriteria              versi rubrik penilaian per periode dan jenis sidang
   - kriteria_nilai              kriteria, deskripsi, dan bobot dalam satu versi rubrik
 
-GRUP 9 - SIDANG & PENILAIAN  (5 tabel)
+GRUP 9 - SIDANG & PENILAIAN  (6 tabel)
 ------------------------------------------------------------
   - sidang                      jadwal sidang per mahasiswa dan status finalisasi nilai
   - penguji_sidang              dosen penguji pada sebuah sidang
   - peserta_sidang              peserta sidang (satu peserta per sidang), nilai akhir, hasil
-  - penilaian_sidang            nilai per penguji, per peserta, per kriteria
-  - riwayat_penilaian           log perubahan nilai (append-only, tanpa FK)
+  - penilaian_sidang            nilai per penguji, per peserta, per kriteria (tanpa kolom catatan)
+  - revisi                      catatan revisi dari penguji untuk peserta pada sebuah sidang
+                                (tipe, status)
+  - riwayat_penilaian           log perubahan nilai saja (append-only, tanpa FK)
 
 
 2. LETAK 9 GRUP DI DBDIAGRAM (SARAN)
@@ -96,7 +98,8 @@ Catatan penempatan:
     Taruh di sisi kanan atas grup 3, jangan di tengah.
   - Grup 9 di pojok bawah karena paling banyak FK komposit. Beri ruang kosong.
   - Di dalam grup 9: sidang di kiri, penguji_sidang dan peserta_sidang di
-    tengah, penilaian_sidang di kanan, riwayat_penilaian di bawahnya.
+    tengah, penilaian_sidang di kanan, riwayat_penilaian dan revisi di
+    bawahnya (revisi merujuk peserta_sidang dan penguji_sidang).
   - Grup 6 bergantung pada grup 5 (kiri atas) dan grup 4 (tengah), jadi
     garis dari grup 5 ke grup 6 akan menyilang. Itu normal.
   - pilihan_dosen taruh di sisi pendaftaran (grup 6); garis ke dosen (grup 2)
@@ -213,6 +216,8 @@ GRUP 9 - SIDANG & PENILAIAN
   penilaian_sidang.(peserta_sidang_id,sidang_id) -> peserta_sidang.(id,sidang_id)
   penilaian_sidang.(penguji_sidang_id,sidang_id) -> penguji_sidang.(id,sidang_id)
   penilaian_sidang.(sidang_id,versi_kriteria_id) -> sidang.(id,versi_kriteria_id)
+  revisi.(peserta_sidang_id,sidang_id) -> peserta_sidang.(id,sidang_id)
+  revisi.(penguji_sidang_id,sidang_id) -> penguji_sidang.(id,sidang_id)
 
 3d. Urutan migrasi Phinx (mengikuti dependensi FK)
 ------------------------------------------------------------
@@ -240,6 +245,9 @@ Perubahan relasi terbaru (detail lengkap ada di bagian 9):
     FK peserta_sidang -> sidang kini memuat mahasiswa_id; sidang dan
     pendaftaran_sidang mendapat FK baru ke anggota_kelompok.
     peserta_sidang unik per sidang (satu sidang = satu peserta).
+  - Migrasi CreateRevisiTable: tabel revisi dibuat dengan FK komposit ke
+    peserta_sidang dan penguji_sidang (2 FK baru); kolom catatan dihapus dari
+    penilaian_sidang dan riwayat_penilaian.
 
 
 4. VIEW (6)  - migrasi 20261114070013_create_views
@@ -411,7 +419,7 @@ penilaian_sidang  (trg_penilaian_bi, _bu, _bd, _ai, _au, _ad)
   - bi/bu: memanggil sp_validasi_penilaian.
   - bd: nilai tidak bisa dihapus bila sidang sudah final.
   - ai/au/ad: setiap insert/update/delete dicatat ke riwayat_penilaian
-    (aksi, nilai lama/baru, catatan lama/baru). Pelaku diambil dari variabel
+    (aksi, nilai lama/baru; catatan tidak lagi dicatat). Pelaku diambil dari variabel
     sesi @app_akun_id, jadi aplikasi harus menjalankan
     SET @app_akun_id = <id akun> sebelum menulis nilai.
 
@@ -480,15 +488,16 @@ Urutan migrasi: 10 kolom generated, 11 function, 12 procedure, 13 view,
 14 trigger. Rollback berjalan terbalik (14 -> 10).
 
 
-9. RIWAYAT MIGRASI TERBARU (2 migrasi perubahan skema)
+9. RIWAYAT MIGRASI TERBARU (3 migrasi perubahan skema)
 ============================================================
-Kedua migrasi dijalankan SETELAH migrasi dasar (grup 1-9) dan migrasi 10-14
-(generated column, function, procedure, view, trigger). Urutan antar keduanya
-tidak saling bergantung pada tabel yang sama, kecuali sidang/pendaftaran_sidang
-(hanya UbahSidangPermahasiswa) dan pendaftaran/kriteria_nilai (hanya
-PreparePenilaianSidang). Catatan: DDL MySQL tidak atomik (implicit commit),
-jadi bila migrasi gagal di tengah jalan, kondisi skema bisa setengah berubah
-dan perlu diperiksa manual sebelum menjalankan ulang.
+Ketiga migrasi dijalankan SETELAH migrasi dasar (grup 1-9) dan migrasi 10-14
+(generated column, function, procedure, view, trigger). Urutan antar ketiganya
+tidak saling bergantung: sidang/pendaftaran_sidang hanya diubah
+UbahSidangPermahasiswa, pendaftaran/kriteria_nilai hanya PreparePenilaianSidang,
+dan penilaian_sidang/riwayat_penilaian/revisi hanya CreateRevisiTable.
+Catatan: DDL MySQL tidak atomik (implicit commit), jadi bila migrasi gagal di
+tengah jalan, kondisi skema bisa setengah berubah dan perlu diperiksa manual
+sebelum menjalankan ulang.
 
 
 9a. PreparePenilaianSidang
@@ -622,7 +631,7 @@ Ringkasan kolom dan constraint (sesudah migrasi)
   sidang             : +mahasiswa_id NOT NULL; FK ke pendaftaran_sidang kini
                        memuat mahasiswa_id; FK baru ke anggota_kelompok.
   peserta_sidang     : unik per sidang; FK ke sidang kini memuat mahasiswa_id.
-  Jumlah FK: 55 (sudah termasuk FK dari kedua migrasi di bagian 9).
+  Jumlah FK sesudah migrasi ini: 55 (belum termasuk 2 FK revisi dari 9c).
 
 Dampak pada objek lain
   - Trigger peserta_sidang_bi dan fungsi lain tidak diubah; trg_peserta_sidang_bi
@@ -644,3 +653,70 @@ Rollback (down)
     sidang per pendaftaran kelompok (dua mahasiswa pada percobaan yang
     sama), pemulihan index unik lama (pendaftaran_id, jenis_sidang,
     percobaan_ke) akan gagal. Gabungkan atau hapus data itu dulu.
+
+9c. CreateRevisiTable
+------------------------------------------------------------
+Tujuan: catatan penguji dipisah dari nilai. Kolom catatan di penilaian_sidang
+dihapus, dan catatan perbaikan disimpan di tabel baru revisi.
+
+Langkah up (berurutan)
+  0. SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci.
+  1. Melepas trigger trg_penilaian_ai, trg_penilaian_au, trg_penilaian_ad
+     (trigger lama membaca kolom catatan, jadi harus dilepas sebelum kolom
+     dihapus).
+  2. Membuat tabel revisi (utf8mb4 / utf8mb4_unicode_ci):
+       id                 BIGINT UNSIGNED, PK, auto increment
+       sidang_id          BIGINT UNSIGNED, NOT NULL
+       peserta_sidang_id  BIGINT UNSIGNED, NOT NULL
+       penguji_sidang_id  BIGINT UNSIGNED, NOT NULL
+       catatan            TEXT, NOT NULL
+       tipe               VARCHAR(20), NOT NULL, tanpa default (wajib diisi)
+       status             VARCHAR(30), NOT NULL, default 'menunggu'
+       created_at         DATETIME, NOT NULL, default CURRENT_TIMESTAMP
+       updated_at         DATETIME, NOT NULL, default CURRENT_TIMESTAMP,
+                          diperbarui otomatis saat baris diubah
+     Index:
+       idx_revisi_peserta_sidang  (peserta_sidang_id, sidang_id)
+       idx_revisi_penguji_sidang  (penguji_sidang_id, sidang_id)
+       idx_revisi_sidang_status   (sidang_id, status)
+     Foreign key (keduanya ON DELETE RESTRICT):
+       fk_revisi_peserta_sidang  (peserta_sidang_id, sidang_id)
+                                 -> peserta_sidang(id, sidang_id)
+       fk_revisi_penguji_sidang  (penguji_sidang_id, sidang_id)
+                                 -> penguji_sidang(id, sidang_id)
+     Karena kedua FK memuat sidang_id, peserta dan penguji pada satu baris
+     revisi dijamin berasal dari sidang yang sama (pola yang sama dengan
+     penilaian_sidang). Tidak ada unique: satu penguji boleh memberi
+     beberapa revisi pada satu peserta.
+  3. Menghapus penilaian_sidang.catatan.
+  4. Menghapus riwayat_penilaian.catatan_lama dan catatan_baru.
+  5. Membuat ulang trg_penilaian_ai, trg_penilaian_au, trg_penilaian_ad tanpa
+     kolom catatan. Trigger tetap mencatat aksi, nilai lama/baru, dan pelaku
+     (@app_akun_id) ke riwayat_penilaian.
+
+Nilai kolom
+  - tipe dan status tidak dijaga CHECK atau trigger; nilainya dijaga aplikasi.
+  - status default 'menunggu'. Daftar nilai lain (mis. 'diperbaiki',
+    'disetujui') dan nilai tipe (mis. 'minor'/'mayor') belum ditetapkan di
+    skema; tetapkan di aplikasi dan seeder.
+
+Dampak pada objek lain
+  - View, function, procedure, dan generated column tidak memakai kolom
+    catatan, jadi tidak berubah.
+  - Trigger penilaian ai/au/ad berubah (lihat bagian 7).
+  - Revisi tidak dikunci oleh finalisasi nilai: belum ada trigger pada
+    revisi, jadi revisi tetap bisa ditambah atau diubah setelah sidang
+    berstatus final.
+  - Seeder grup 9: kolom catatan di penilaian_sidang tidak boleh diisi lagi.
+    Catatan penguji dipindahkan menjadi baris revisi (wajib mengisi
+    sidang_id, peserta_sidang_id, penguji_sidang_id, catatan, tipe).
+  - Aplikasi: komentar penguji ditulis ke revisi, bukan ke penilaian_sidang.
+  - Jumlah: 41 tabel dan 57 FK sesudah migrasi ini.
+
+Rollback (down)
+  - Melepas trigger penilaian, menambah kembali penilaian_sidang.catatan
+    (TEXT, NULL, setelah nilai) dan riwayat_penilaian.catatan_lama /
+    catatan_baru (TEXT, NULL), menghapus tabel revisi, lalu memasang trigger
+    versi lama yang mencatat catatan.
+  - PERINGATAN: isi catatan yang sudah dihapus dan seluruh data revisi tidak
+    dapat dipulihkan. Kolom catatan kembali kosong.

@@ -93,7 +93,7 @@ class AkunRoleSeederComponent extends Seeder
     }
 }
 
-class Grup1AkunAksesSeeder extends Seeder
+class GrupAkunAksesSeeder extends Seeder
 {
     public function run()
     {
