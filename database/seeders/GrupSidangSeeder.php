@@ -30,7 +30,7 @@ class SidangSeederComponent extends Seeder
         [
             'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 C',
             'nim'           => '2507411010', // Joko
-            'tanggal'       => '2026-10-15',
+            'tanggal'       => '2026-11-30',
             'jam_mulai'     => '09:00:00',
             'jam_selesai'   => '10:30:00',
             'lokasi'        => 'Ruang Seminar TIK 1',
@@ -453,6 +453,85 @@ class PendaftaranSkripsiSeederComponent extends Seeder
     }
 }
 
+class SidangSkripsiSeederComponent extends Seeder
+{
+    // Jadwal sidang skripsi Hendra. Ditambahkan di akhir (setelah pendaftaran skripsi dibuat) dan
+    // tidak men-truncate apa pun, sehingga sidang proposal di atas tidak terpengaruh.
+    // Tanggal dipilih cukup jauh setelah sidang proposal (2026-10-14) agar jeda
+    // aturan_tahap('skripsi') terlewati (sampai 2 bulan).
+    private $mahasiswa = [
+        [
+            'nama_kelompok' => 'Pendaftaran Individu Hendra',
+            'nim'           => '2507411008',
+            'tanggal'       => '2026-12-15',
+            'jam_mulai'     => '09:00:00',
+            'jam_selesai'   => '11:00:00',
+            'lokasi'        => 'Ruang Sidang Skripsi TIK',
+            // Pembimbing Hendra = Andi (...011), jadi tidak boleh menjadi penguji
+            'penguji'       => [
+                'ketua_penguji' => '20390144503122022', // demo.dosen002
+                'anggota_1'     => '20390144503122033', // demo.dosen003
+                'anggota_2'     => '20390144503122044', // demo.dosen004
+            ],
+        ],
+    ];
+
+    public function run()
+    {
+        $periodeId = $this->idWhere('periode_akademik', [
+            'tahun_ajaran' => '2026/2027',
+            'semester'     => 'ganjil',
+        ]);
+        $versiSkripsiId = $this->idWhere('versi_kriteria', [
+            'periode_akademik_id' => $periodeId,
+            'jenis_sidang'        => 'skripsi',
+            'status'              => 'aktif',
+        ]);
+
+        foreach ($this->mahasiswa as $data) {
+            $kelompokId          = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
+            $mahasiswaId         = $this->idOf('mahasiswa', 'nim', $data['nim']);
+            $pendaftaranId       = $this->idOf('pendaftaran', 'kelompok_id', $kelompokId);
+            $pendaftaranSidangId = $this->idWhere('pendaftaran_sidang', [
+                'pendaftaran_id' => $pendaftaranId,
+                'mahasiswa_id'   => $mahasiswaId,
+                'jenis_sidang'   => 'skripsi',
+            ]);
+
+            $this->insert('sidang', [[
+                'pendaftaran_sidang_id' => $pendaftaranSidangId,
+                'kelompok_id'           => $kelompokId,
+                'mahasiswa_id'          => $mahasiswaId,
+                'jenis_sidang'          => 'skripsi',
+                'versi_kriteria_id'     => $versiSkripsiId,
+                'periode_akademik_id'   => $periodeId,
+                'tanggal'               => $data['tanggal'],
+                'jam_mulai'             => $data['jam_mulai'],
+                'jam_selesai'           => $data['jam_selesai'],
+                'lokasi'                => $data['lokasi'],
+                'status'                => 'terjadwal',
+                'mode_penjadwalan'      => 'manual',
+            ]], false);
+            $sidangId = (int) $this->db->lastInsertId();
+
+            foreach ($data['penguji'] as $peran => $nipPenguji) {
+                $this->insert('penguji_sidang', [[
+                    'sidang_id'     => $sidangId,
+                    'dosen_id'      => $this->idOf('dosen', 'nip', $nipPenguji),
+                    'peran_penguji' => $peran,
+                ]], false);
+            }
+
+            // Kehadiran belum dikonfirmasi (default): dikonfirmasi pada hari sidang
+            $this->insert('peserta_sidang', [[
+                'sidang_id'    => $sidangId,
+                'kelompok_id'  => $kelompokId,
+                'mahasiswa_id' => $mahasiswaId,
+            ]], false);
+        }
+    }
+}
+
 class GrupSidangSeeder extends Seeder
 {
     public function run()
@@ -464,5 +543,6 @@ class GrupSidangSeeder extends Seeder
         (new RevisiSeederComponent())->run();
         (new FinalisasiSidangSeederComponent())->run();
         (new PendaftaranSkripsiSeederComponent())->run();
+        (new SidangSkripsiSeederComponent())->run();
     }
 }
