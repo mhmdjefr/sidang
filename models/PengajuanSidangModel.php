@@ -22,18 +22,16 @@ class PengajuanSidangModel
 
     // ------------------------------------------------------------------
     // query dasar: pengajuan sidang yang belum dijadwalkan
-    //   mahasiswa utama = ketua kelompok (kalau tidak ada: anggota pertama yang disetujui)
+    //   satu baris = satu mahasiswa yang terdaftar pada pengajuan sidang
     // ------------------------------------------------------------------
     private function fromWhere($search)
     {
         $sql = " FROM pendaftaran_sidang ps
-                 JOIN anggota_kelompok ak ON ak.id = (
-                        SELECT ak2.id FROM anggota_kelompok ak2
-                         WHERE ak2.kelompok_id = ps.kelompok_id
-                           AND ak2.status_konfirmasi = 'disetujui'
-                         ORDER BY (ak2.peran = 'ketua') DESC, ak2.id ASC
-                         LIMIT 1)
-                 JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+                 JOIN anggota_kelompok ak
+                   ON ak.kelompok_id = ps.kelompok_id
+                  AND ak.mahasiswa_id = ps.mahasiswa_id
+                  AND ak.status_konfirmasi = 'disetujui'
+                 JOIN mahasiswa m ON m.id = ps.mahasiswa_id
                  JOIN pendaftaran p
                    ON p.id = ps.pendaftaran_id
                   AND p.kelompok_id = ps.kelompok_id
@@ -159,7 +157,7 @@ class PengajuanSidangModel
     // helper: ambil data pendukung untuk banyak baris sekaligus
     // ------------------------------------------------------------------
 
-    /** @return array kelompok_id => [['mahasiswa_id','nama','nim'], ...] (ketua lebih dulu) */
+    /** @return array kelompok_id => approved student details (ketua lebih dulu) */
     private function getAnggota(array $kelompokIds)
     {
         $kelompokIds = array_values(array_unique(array_map('intval', $kelompokIds)));
@@ -169,9 +167,12 @@ class PengajuanSidangModel
 
         $in   = implode(',', array_fill(0, count($kelompokIds), '?'));
         $stmt = $this->db->prepare(
-            "SELECT ak.kelompok_id, m.id AS mahasiswa_id, m.nama, m.nim
+            "SELECT ak.kelompok_id, m.id AS mahasiswa_id, m.nama, m.nim,
+                    prodi.nama AS program_studi, kls.nama AS kelas
                FROM anggota_kelompok ak
                JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+               LEFT JOIN program_studi prodi ON prodi.id = m.program_studi_id
+               LEFT JOIN kelas kls ON kls.id = m.kelas_id
               WHERE ak.kelompok_id IN ($in) AND ak.status_konfirmasi = 'disetujui'
               ORDER BY (ak.peran = 'ketua') DESC, ak.id ASC"
         );

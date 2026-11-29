@@ -115,14 +115,13 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
                         <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
                             <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
                                 <h6 class="fw-bold mb-0 js-edit-only" style="color: var(--primary);">Pengajuan dan Jadwal Seminar</h6>
-                                <h6 class="fw-bold mb-0 js-detail-only d-none" style="color: var(--primary);">Informasi Pelaksanaan Seminar</h6>
+                                <h6 class="fw-bold mb-0 js-detail-only d-none" style="color: var(--primary);">Peserta Seminar</h6>
                                 <span class="js-edit-only" style="<?= $badgeStyle ?>">Tahap 1 dari 2</span>
                             </div>
 
-                            <div class="mb-3">
+                            <div class="mb-3 js-edit-only">
                                 <label class="form-label fw-semibold small" style="color: var(--primary);" for="field-pendaftaran-sidang-search">
-                                    <span class="js-edit-only">Pengajuan Seminar <span class="text-danger">*</span></span>
-                                    <span class="js-detail-only d-none">Nama Mahasiswa</span>
+                                    Pengajuan Seminar <span class="text-danger">*</span>
                                 </label>
                                 <div class="position-relative js-application-wrapper js-edit-only">
                                     <input type="text" id="field-pendaftaran-sidang-search"
@@ -142,15 +141,16 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
                                 <input type="hidden" id="field-pendaftaran-sidang-value"
                                        name="pendaftaran_sidang_id" class="js-edit-only js-application-select"
                                        value="<?= (int) $selectedApplicationId ?>">
-                                <input type="text" id="field-pendaftaran-sidang-detail" class="form-control bg-detail form-control-custom js-detail-only d-none" readonly>
                                 <div class="form-text js-edit-only" style="font-size: .72rem;">Daftar ini diambil dari pengajuan yang belum memiliki jadwal.</div>
                             </div>
+
+                            <div id="detail-peserta" class="d-flex flex-column gap-2 js-detail-only d-none"></div>
 
                             <!-- Mode Tambah: Lokasi, Tanggal, Jam Mulai, Jam Selesai -->
                             <div class="row g-3 js-edit-only">
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold small" for="field-lokasi">
-                                        Tempat (Lokasi Ruangan) <span class="text-danger">*</span>
+                                        Tempat (Tautan Pertemuan) <span class="text-danger">*</span>
                                     </label>
                                     <input type="text" id="field-lokasi" name="lokasi" class="form-control bg-detail form-control-custom" maxlength="150" required>
                                     <div class="form-text" style="font-size: .72rem;">Pastikan ruangan tidak berbenturan jadwal lain.</div>
@@ -177,16 +177,17 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
                                     <input type="time" id="field-jam-selesai" name="jam_selesai" class="form-control bg-detail form-control-custom" required>
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- Mode Detail: Tempat & Tanggal Waktu Seminar -->
-                            <div class="row g-3 js-detail-only d-none">
+                        <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3 js-detail-only d-none">
+                            <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Informasi Pelaksanaan Sempro</h6>
+                            <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" style="color: var(--primary);">Tempat (Lokasi Ruangan)</label>
+                                    <label class="form-label fw-semibold small" style="color: var(--primary);">Tempat (Tautan Pertemuan)</label>
                                     <input type="text" id="detail-lokasi" class="form-control bg-detail form-control-custom" readonly>
                                 </div>
-
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" style="color: var(--primary);">Tanggal &amp; Waktu Seminar</label>
+                                    <label class="form-label fw-semibold small" style="color: var(--primary);">Tanggal &amp; Waktu Sidang</label>
                                     <div class="row g-2">
                                         <div class="col-6">
                                             <input type="text" id="detail-tanggal" class="form-control bg-detail form-control-custom text-center" readonly>
@@ -199,11 +200,11 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
                             </div>
                         </div>
 
-                        <!-- ---------- Kartu 2: Tim Pembimbing & Dewan Penguji ---------- -->
+                        <!-- ---------- Kartu Dewan Penguji ---------- -->
                         <div class="card border bg-white shadow-sm rounded-3 p-4">
                             <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
                                 <h6 class="fw-bold mb-0 js-edit-only" style="color: var(--primary);">Dewan Penguji</h6>
-                                <h6 class="fw-bold mb-0 js-detail-only d-none" style="color: var(--primary);">Tim Pembimbing &amp; Dewan Penguji</h6>
+                                <h6 class="fw-bold mb-0 js-detail-only d-none" style="color: var(--primary);">Dewan Penguji</h6>
                                 <span class="js-edit-only" style="<?= $badgeStyle ?>">Tahap 2 dari 2</span>
                             </div>
 
@@ -224,14 +225,7 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
                                 <div class="form-text" style="font-size: .72rem;">Dosen pembimbing diambil otomatis dari pengajuan mahasiswa.</div>
                             </div>
 
-                            <!-- Dosen Pembimbing (mode Detail) -->
-                            <div class="mb-3 js-detail-only d-none">
-                                <label class="form-label fw-semibold small" style="color: var(--primary);">Dosen Pembimbing</label>
-                                <input type="text" id="detail-pembimbing" class="form-control bg-detail form-control-custom" readonly>
-                                <div class="form-text" style="font-size: .72rem;">Dosen pembimbing utama tugas akhir mahasiswa.</div>
-                            </div>
-
-                            <div class="mb-3">
+                            <div class="mb-3 js-edit-only">
                                 <label class="form-label fw-semibold small" style="color: var(--primary);" for="field-penguji1-search">
                                     Dosen Penguji 1 (Ketua Penguji) <span class="text-danger js-edit-only">*</span>
                                 </label>
@@ -303,8 +297,11 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
                                 </div>
                             </div>
 
-                            <!-- Mode Detail: Penguji 2 & 3 ke bawah -->
                             <div class="js-detail-only d-none">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold small" style="color: var(--primary);">Dosen Penguji 1 (Ketua Penguji)</label>
+                                    <input type="text" id="detail-penguji1" class="form-control bg-detail form-control-custom" readonly>
+                                </div>
                                 <div class="mb-3">
                                     <label class="form-label fw-semibold small" style="color: var(--primary);">Dosen Penguji 2</label>
                                     <input type="text" id="detail-penguji2" class="form-control bg-detail form-control-custom" readonly>
@@ -576,6 +573,72 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
             var mode = event.detail ? event.detail.mode : 'add';
             var row = event.detail ? event.detail.row : null;
             editingApplication = null;
+            var participantContainer = modalEl.querySelector('#detail-peserta');
+            if (participantContainer) {
+                participantContainer.textContent = '';
+                var participants = row && Array.isArray(row.peserta) ? row.peserta : [];
+                if (!participants.length && row && row.mahasiswa) {
+                    participants = [{
+                        nama: row.mahasiswa,
+                        nim: row.nim || '',
+                        program_studi: row.prodi || '',
+                        kelas: row.kelas || ''
+                    }];
+                }
+
+                if (mode === 'detail') {
+                    participants.forEach(function (participant, index) {
+                        var card = document.createElement('div');
+                        card.className = 'border rounded-3 p-3';
+                        card.style.borderColor = 'var(--color-border)';
+
+                        var identity = document.createElement('div');
+                        identity.className = 'd-flex align-items-center gap-2 mb-2';
+
+                        var number = document.createElement('span');
+                        number.className = 'd-inline-flex align-items-center justify-content-center rounded-circle text-white small flex-shrink-0';
+                        number.style.cssText = 'width: 28px; height: 28px; background: var(--primary);';
+                        number.textContent = String(index + 1);
+
+                        var nameBlock = document.createElement('div');
+                        var name = document.createElement('div');
+                        name.className = 'fw-semibold small';
+                        name.textContent = participant.nama || '-';
+                        var nim = document.createElement('small');
+                        nim.className = 'd-block text-muted';
+                        nim.textContent = 'NIM: ' + (participant.nim || '-');
+                        nameBlock.append(name, nim);
+                        identity.append(number, nameBlock);
+
+                        var fields = document.createElement('div');
+                        fields.className = 'row g-2';
+                        [
+                            ['Program Studi', participant.program_studi],
+                            ['Kelas', participant.kelas]
+                        ].forEach(function (field) {
+                            var column = document.createElement('div');
+                            column.className = 'col-md-6';
+
+                            var label = document.createElement('label');
+                            label.className = 'form-label small mb-1';
+                            label.textContent = field[0];
+
+                            var value = document.createElement('input');
+                            value.type = 'text';
+                            value.className = 'form-control form-control-sm bg-detail form-control-custom';
+                            value.readOnly = true;
+                            value.value = field[1] || '-';
+
+                            column.append(label, value);
+                            fields.appendChild(column);
+                        });
+
+                        card.append(identity, fields);
+                        participantContainer.appendChild(card);
+                    });
+                }
+            }
+
             applicationInput.readOnly = mode === 'edit';
             applicationInput.setAttribute('aria-readonly', mode === 'edit' ? 'true' : 'false');
 

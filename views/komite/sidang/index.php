@@ -13,7 +13,6 @@ $rows = $rows ?? [];
 // KONFIGURASI TABEL
 // ====================================================================
 $columns = [
-    'mahasiswa' => 'Mahasiswa',
     'jenis_sidang' => 'Jenis',
     'tempat'    => 'Tempat',
     'tanggal'   => 'Tanggal',
@@ -23,25 +22,17 @@ $columns = [
 ];
 
 $widths = [
-    'mahasiswa' => 18,
-    'jenis_sidang' => 10,
-    'tempat'    => 15,
-    'tanggal'   => 14,
-    'penguji1'  => 12,
-    'penguji2'  => 12,
-    'penguji3'  => 12,
+    'jenis_sidang' => 8,
+    'tempat'    => 14,
+    'tanggal'   => 13,
+    'penguji1'  => 14,
+    'penguji2'  => 14,
+    'penguji3'  => 14,
 ];
 
 // teks kecil di bawah isi sel:  kolom => [kunci data, awalan, akhiran]
 $subText = [
-    'mahasiswa' => ['key' => 'nim',   'prefix' => 'NIM: ',  'suffix' => ''],
     'tanggal'   => ['key' => 'waktu', 'prefix' => 'Pukul ', 'suffix' => ' WIB'],
-];
-
-$formFields = [
-    'pendaftaran_sidang_id', 'lokasi', 'tanggal', 'jam_mulai', 'jam_selesai',
-    'penguji1', 'penguji2', 'penguji3', 'mahasiswa', 'nim', 'jenis_sidang',
-    'pembimbing', 'pembimbing_nip',
 ];
 
 $sortOptions = [
@@ -232,19 +223,34 @@ if (is_file($formFile)) {
                                             <?= htmlspecialchars($label) ?>
                                         </th>
                                     <?php endforeach; ?>
-                                    <th class="py-2 text-center" style="width: 10%;">Aksi</th>
+                                    <th class="py-2 text-center" style="width: 10%;">Detail</th>
+                                    <th class="py-2 text-center" style="width: 13%;">Aksi</th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 <?php foreach ($rows as $row): ?>
                                     <?php
-                                    $rowData = array_intersect_key($row, array_flip(array_merge(['id'], $formFields)));
-                                    $rowData['tanggal'] = $row['tanggal_value'] ?? '';
-                                    $rowData['lokasi'] = $row['tempat'] ?? '';
-                                    $rowData['jam_mulai'] = $row['waktu'] ?? '';
-                                    foreach (['penguji1', 'penguji2', 'penguji3'] as $penguji) {
-                                        $rowData[$penguji] = $row[$penguji . '_id'] ?? '';
-                                    }
+                                    $rowData = [
+                                        'id' => $row['id'] ?? '',
+                                        'pendaftaran_sidang_id' => $row['pendaftaran_sidang_id'] ?? '',
+                                        'jenis_sidang' => $row['jenis_sidang'] ?? '',
+                                        'mahasiswa' => $row['mahasiswa'] ?? '',
+                                        'nim' => $row['nim'] ?? '',
+                                        'prodi' => $row['prodi'] ?? '',
+                                        'kelas' => $row['kelas'] ?? '',
+                                        'peserta' => $row['peserta'] ?? [],
+                                        'waktu_finalisasi' => $row['waktu_finalisasi'] ?? null,
+                                        'lokasi' => $row['tempat'] ?? '',
+                                        'tanggal' => $row['tanggal_value'] ?? '',
+                                        'jam_mulai' => $row['waktu'] ?? '',
+                                        'jam_selesai' => $row['jam_selesai'] ?? '',
+                                        'pembimbing' => $row['pembimbing'] ?? '',
+                                        'pembimbing_nip' => $row['pembimbing_nip'] ?? '',
+                                        'pembimbing_id' => $row['pembimbing_id'] ?? '',
+                                        'penguji1' => $row['penguji1_id'] ?? '',
+                                        'penguji2' => $row['penguji2_id'] ?? '',
+                                        'penguji3' => $row['penguji3_id'] ?? '',
+                                    ];
                                     ?>
                                     <tr data-row="<?= htmlspecialchars(json_encode($rowData, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>">
 
@@ -265,6 +271,17 @@ if (is_file($formFile)) {
                                                     data-mode="detail" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
                                                 <i class="bi bi-eye-fill"></i> Lihat
                                             </button>
+                                        </td>
+                                        <td class="py-2 text-center">
+                                            <?php if (!empty($row['waktu_finalisasi'])): ?>
+                                                <span class="badge rounded-pill bg-secondary">Difinalisasi</span>
+                                            <?php else: ?>
+                                                <button type="button" class="btn btn-outline-primary btn-sm px-2"
+                                                        title="Edit jadwal" aria-label="Edit jadwal"
+                                                        data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </button>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -413,14 +430,20 @@ if (is_file($formFile)) {
                                     <?php
                                     $uRow = [
                                         'id'             => $u['id'] ?? '',
+                                        'pendaftaran_sidang_id' => $u['pendaftaran_sidang_id'] ?? '',
                                         'mahasiswa'      => $u['mahasiswa'] ?? $u['nama'] ?? '',
                                         'nim'            => $u['nim'] ?? '',
+                                        'prodi'          => $u['prodi'] ?? '',
+                                        'kelas'          => $u['kelas'] ?? '',
+                                        'peserta'        => $u['peserta'] ?? [],
                                         'jenis_sidang'   => $u['jenis_sidang'] ?? $u['jenis'] ?? '',
                                         'lokasi'         => $u['tempat'] ?? $u['ruang'] ?? '',
                                         'tanggal'        => $u['tanggal'] ?? '',
                                         'jam_mulai'      => $u['waktu'] ?? '',
+                                        'jam_selesai'    => $u['jam_selesai'] ?? '',
                                         'pembimbing'     => $u['pembimbing'] ?? '',
                                         'pembimbing_nip' => $u['pembimbing_nip'] ?? '',
+                                        'pembimbing_id'  => $u['pembimbing_id'] ?? '',
                                         'penguji1'       => $u['penguji1_id'] ?? '',
                                         'penguji2'       => $u['penguji2_id'] ?? '',
                                         'penguji3'       => $u['penguji3_id'] ?? '',
@@ -434,7 +457,11 @@ if (is_file($formFile)) {
                                             </span>
                                         </div>
                                         <div class="fw-bold"><?= htmlspecialchars($u['nama']) ?></div>
-                                        <div class="small text-muted mb-2">NIM: <?= htmlspecialchars($u['nim']) ?> | <?= htmlspecialchars($u['prodi']) ?></div>
+                                        <div class="small text-muted mb-2">
+                                            NIM: <?= htmlspecialchars($u['nim']) ?> |
+                                            <?= htmlspecialchars($u['prodi']) ?> |
+                                            <?= htmlspecialchars($u['kelas'] ?? '-') ?>
+                                        </div>
                                         <div class="small p-2 mb-2 rounded" style="background: #f6f8fa; font-style: italic;">
                                             "<?= htmlspecialchars($u['judul'] ?? '') ?>"
                                         </div>
@@ -478,7 +505,7 @@ if (is_file($formFile)) {
             });
         });
 
-        // ---------- modal form: Tambah & Detail ----------
+        // ---------- modal form: Tambah, Edit, & Detail ----------
         var modalEl = document.getElementById('<?= $modalFormId ?>');
         if (modalEl) {
             modalEl.addEventListener('show.bs.modal', function (e) {
@@ -488,21 +515,48 @@ if (is_file($formFile)) {
                 var fieldset = modalEl.querySelector('.js-fieldset');
                 if (!form) return;
 
-                var mode     = (btn && btn.dataset.mode) || 'add';   // add | detail
+                var mode     = (btn && btn.dataset.mode) || 'add';
                 var isDetail = mode === 'detail';
+                var isEdit   = mode === 'edit';
                 var row      = null;
+                var applicationSelect = modalEl.querySelector('#field-pendaftaran-sidang');
+                var applicationEditId = modalEl.querySelector('.js-edit-application-id');
                 var applicationDetail = modalEl.querySelector('#field-pendaftaran-sidang-detail');
 
                 form.reset();
+
+                modalEl.querySelectorAll('option[data-current-schedule]').forEach(function (option) {
+                    option.remove();
+                });
 
                 if (mode === 'add') {
                     form.action = baseUrl + '/<?= $slug ?>/store';
                     if (applicationDetail) applicationDetail.value = '';
                 } else {
                     row = JSON.parse(btn.closest('[data-row]').dataset.row);
+                    if (applicationSelect && row.pendaftaran_sidang_id) {
+                        var option = Array.prototype.find.call(
+                            applicationSelect.options,
+                            function (item) { return item.value === String(row.pendaftaran_sidang_id); }
+                        );
+                        if (!option) {
+                            option = document.createElement('option');
+                            option.value = String(row.pendaftaran_sidang_id);
+                            option.dataset.currentSchedule = '1';
+                            option.textContent = (row.mahasiswa || '-') + ' (' + (row.nim || '-') + ') - '
+                                + String(row.jenis_sidang || '').charAt(0).toUpperCase()
+                                + String(row.jenis_sidang || '').slice(1);
+                            option.dataset.pembimbingId = String(row.pembimbing_id || '');
+                            option.dataset.participants = JSON.stringify(row.peserta || []);
+                            applicationSelect.appendChild(option);
+                        }
+                        applicationSelect.value = String(row.pendaftaran_sidang_id);
+                    }
+
                     Object.keys(row).forEach(function (key) {
                         var val = (row[key] === null ? '' : row[key]);
                         form.querySelectorAll('[name="' + key + '"]').forEach(function (field) {
+                            if (key === 'peserta' || key === 'waktu_finalisasi') return;
                             if (field.type === 'radio') field.checked = (field.value === String(val));
                             else field.value = val;
                         });
@@ -520,25 +574,27 @@ if (is_file($formFile)) {
                     setVal('#detail-lokasi', row.lokasi || '-');
                     setVal('#detail-tanggal', row.tanggal ? row.tanggal.split('-').reverse().join('/') : '-');
                     setVal('#detail-waktu', row.jam_mulai ? (row.jam_mulai + ' WIB') : '-');
+                    setVal('#detail-jam-selesai', row.jam_selesai ? (row.jam_selesai + ' WIB') : '-');
                     setVal('#detail-pembimbing', row.pembimbing ? (row.pembimbing + (row.pembimbing_nip ? ' (NIP: ' + row.pembimbing_nip + ')' : '')) : '-');
                     ['penguji2', 'penguji3'].forEach(function (p) {
                         var sel = modalEl.querySelector('#field-' + p);
                         setVal('#detail-' + p, (sel && sel.selectedIndex > 0) ? sel.options[sel.selectedIndex].text : '-');
                     });
 
-                    form.action = '';
-                    form.action = '';
+                    form.action = isEdit
+                        ? baseUrl + '/<?= $slug ?>/' + encodeURIComponent(row.id) + '/update'
+                        : '';
                 }
 
                 if (title) {
-                    var key = isDetail ? 'titleDetail' : 'titleAdd';
+                    var key = isDetail ? 'titleDetail' : (isEdit ? 'titleEdit' : 'titleAdd');
                     if (title.dataset[key]) title.textContent = title.dataset[key];
                 }
 
                 var submitText = modalEl.querySelector('.js-submit-text');
                 if (submitText) {
                     var submitBtn = submitText.closest('button');
-                    submitText.textContent = submitBtn.dataset.textAdd;
+                    submitText.textContent = isEdit ? submitBtn.dataset.textEdit : submitBtn.dataset.textAdd;
                 }
 
                 form.classList.toggle('form-detail', isDetail);
@@ -547,11 +603,17 @@ if (is_file($formFile)) {
                     el.disabled = isDetail;
                 });
                 if (fieldset) fieldset.disabled = isDetail;
+                if (applicationSelect) applicationSelect.disabled = isDetail || isEdit;
+                if (applicationEditId) {
+                    applicationEditId.value = row ? row.pendaftaran_sidang_id : '';
+                    applicationEditId.disabled = !isEdit;
+                }
 
                 modalEl.querySelectorAll('.js-edit-only').forEach(function (el) { el.classList.toggle('d-none', isDetail); });
                 modalEl.querySelectorAll('.js-detail-only').forEach(function (el) { el.classList.toggle('d-none', !isDetail); });
                 modalEl.querySelectorAll('.bg-detail').forEach(function (el) { el.classList.toggle('form-detail', isDetail); });
 
+                if (applicationSelect) applicationSelect.dispatchEvent(new Event('change', { bubbles: true }));
                 modalEl.dispatchEvent(new CustomEvent('form:filled', { detail: { mode: mode, row: row } }));
             });
 

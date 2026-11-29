@@ -362,6 +362,7 @@ class ManajemenSeminarModel
                     m.nama AS mahasiswa,
                     m.nim,
                     pr.nama AS prodi,
+                    kls.nama AS kelas,
                     COALESCE(NULLIF(pb.sub_judul, ''), NULLIF(pb.judul, ''), '') AS sub_judul,
                     COALESCE(NULLIF(pb.sub_judul, ''), NULLIF(pb.judul, ''), '') AS judul,
                     s.lokasi AS ruang,
@@ -380,6 +381,7 @@ class ManajemenSeminarModel
                JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
                JOIN mahasiswa m ON m.id = s.mahasiswa_id
                JOIN program_studi pr ON pr.id = m.program_studi_id
+               LEFT JOIN kelas kls ON kls.id = m.kelas_id
                LEFT JOIN pendaftaran_pembahasan pp
                  ON pp.pendaftaran_id = pds.pendaftaran_id AND pp.mahasiswa_id = s.mahasiswa_id
                LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
@@ -623,9 +625,12 @@ class ManajemenSeminarModel
 
         $placeholders = implode(',', array_fill(0, count($groupIds), '?'));
         $stmt = $this->db->prepare(
-            "SELECT ak.kelompok_id, m.id AS mahasiswa_id, m.nama, m.nim
+            "SELECT ak.kelompok_id, m.id AS mahasiswa_id, m.nama, m.nim,
+                    prodi.nama AS program_studi, kls.nama AS kelas
                FROM anggota_kelompok ak
                JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+               LEFT JOIN program_studi prodi ON prodi.id = m.program_studi_id
+               LEFT JOIN kelas kls ON kls.id = m.kelas_id
               WHERE ak.kelompok_id IN ($placeholders)
                 AND ak.status_konfirmasi = 'disetujui'
            ORDER BY (ak.peran = 'ketua') DESC, ak.id ASC"
