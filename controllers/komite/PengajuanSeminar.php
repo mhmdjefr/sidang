@@ -42,6 +42,13 @@ class PengajuanSeminar
             'pageTitle' => 'Pengajuan Seminar Proposal',
             'scheduledView' => false,
             'rows' => $rows,
+            'applications' => $this->model->getAllPengajuanSeminar(
+                '',
+                'tanggal_asc',
+                max(1, $this->model->countPengajuanSeminar()),
+                0
+            ),
+            'dosenList' => $this->model->getDosenList(),
             'search' => $search,
             'sort' => $sort,
             'total' => $total,

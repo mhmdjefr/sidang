@@ -12,6 +12,7 @@
 //   referensi : [['tipe'=>'nasional|internasional', 'penulis'=>, 'judul'=>, 'sumber'=>, 'url'=>], ...]
 
 $modalId       = $modalFormId ?? ($modalId ?? 'modalForm');      // awalan id modal
+$scheduleModalId = $scheduleModalId ?? 'modalFormJadwalSidang';
 $rows          = $rows ?? [];
 $slug          = $slug ?? '';
 $formatTanggal = $formatTanggal ?? fn($d) => $d ?: '-';
@@ -91,8 +92,14 @@ $semuaJenis = $jenisReferensi + ['lainnya' => 'Daftar Referensi'];
                                 <div class="d-flex align-items-center gap-3 rounded-2 border bg-light px-3 py-2">
                                     <span class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold small flex-shrink-0"
                                           style="width: 28px; height: 28px; background: var(--color-secondary); color: var(--primary);"><?= $i + 1 ?></span>
-                                    <span class="flex-grow-1"><?= $show($a['nama'] ?? '') ?></span>
-                                    <small class="text-nowrap">NIM: <?= $show($a['nim'] ?? '') ?></small>
+                                    <span class="flex-grow-1">
+                                        <span class="d-block"><?= $show($a['nama'] ?? '') ?></span>
+                                        <small class="text-muted">
+                                            NIM: <?= $show($a['nim'] ?? '') ?> |
+                                            <?= $show($a['program_studi'] ?? '') ?> |
+                                            <?= $show($a['kelas'] ?? '') ?>
+                                        </small>
+                                    </span>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -193,8 +200,12 @@ $semuaJenis = $jenisReferensi + ['lainnya' => 'Daftar Referensi'];
                 <!-- FOOTER MODAL -->
                 <div class="modal-footer px-4 py-2 bg-white border-top">
                     <button type="button" class="btn btn-sidang-outline" style="font-size: 14px;" data-bs-dismiss="modal">Tutup</button>
-                    <a href="<?= BASE_URL ?>/<?= $slug ?>/<?= urlencode((string) $item['id']) ?>/jadwalkan"
-                       class="btn btn-sidang" style="font-size: 14px;">Jadwalkan</a>
+                    <button type="button" class="btn btn-sidang" style="font-size: 14px;"
+                            data-bs-dismiss="modal" data-bs-toggle="modal"
+                            data-bs-target="#<?= htmlspecialchars($scheduleModalId, ENT_QUOTES, 'UTF-8') ?>"
+                            data-application-id="<?= (int) $item['id'] ?>">
+                        Jadwalkan
+                    </button>
                 </div>
             </div>
         </div>

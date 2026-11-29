@@ -38,6 +38,7 @@ class Sidang
             $row['tanggal_value'] = $row['tanggal'];
             $row['tanggal']       = $this->formatTanggal($row['tanggal']);
             $row['waktu']         = substr((string) $row['waktu'], 0, 5);   // 13:30:00 -> 13:30
+            $row['jam_selesai']   = substr((string) $row['jam_selesai'], 0, 5);
         }
         unset($row);
 
@@ -95,10 +96,15 @@ class Sidang
 
     public function update($id)
     {
-        if ($this->model->getById($id) === null) {
+        $sidang = ctype_digit((string) $id) ? $this->model->getById($id) : null;
+        if ($sidang === null) {
             http_response_code(404);
             echo '404 - Data not found';
             return;
+        }
+        if ($sidang['waktu_finalisasi'] !== null) {
+            $this->flash('danger', 'Sidang sudah difinalisasi dan tidak dapat diubah.');
+            $this->redirect();
         }
 
         $data = $this->collectInput();
@@ -108,14 +114,20 @@ class Sidang
             $this->redirect();
         }
 
-        $this->model->update($id, $data);
-        require_once __DIR__ . '/../../core/NotificationMailer.php';
-        $mailRes = NotificationMailer::sendJadwalSidangById((int) $id, true);
-        $msg = 'Jadwal sidang berhasil diperbarui.';
-        if ($mailRes['sent'] > 0) {
-            $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
+        try {
+            $this->model->update($id, $data);
+            require_once __DIR__ . '/../../core/NotificationMailer.php';
+            $mailRes = NotificationMailer::sendJadwalSidangById((int) $id, true);
+            $msg = 'Jadwal sidang berhasil diperbarui.';
+            if ($mailRes['sent'] > 0) {
+                $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
+            }
+            $this->flash('success', $msg);
+        } catch (PDOException $e) {
+            $this->flash('danger', 'Database menolak perubahan jadwal sidang: ' . $e->getMessage());
+        } catch (RuntimeException $e) {
+            $this->flash('danger', $e->getMessage());
         }
-        $this->flash('success', $msg);
         $this->redirect();
     }
 
@@ -127,8 +139,14 @@ class Sidang
             return;
         }
 
-        $this->model->delete($id);
-        $this->flash('success', 'Jadwal sidang berhasil dihapus.');
+        try {
+            $this->model->delete($id);
+            $this->flash('success', 'Jadwal sidang berhasil dihapus.');
+        } catch (PDOException $e) {
+            $this->flash('danger', 'Database menolak penghapusan jadwal sidang: ' . $e->getMessage());
+        } catch (RuntimeException $e) {
+            $this->flash('danger', $e->getMessage());
+        }
         $this->redirect();
     }
 
@@ -154,6 +172,10 @@ class Sidang
             if ($data[$wajib] === '') {
                 return null;
             }
+        }
+
+        if (strlen($data['lokasi']) > 150) {
+            return null;
         }
 
         if (!ctype_digit($data['pendaftaran_sidang_id']) || !ctype_digit($data['penguji1'])

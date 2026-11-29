@@ -6,6 +6,8 @@ $pageTitle = $pageTitle ?? 'Pengajuan Seminar Proposal';
 $scheduledView = $scheduledView ?? false;
 
 $rows = $rows ?? [];
+$applications = $applications ?? [];
+$dosenList = $dosenList ?? [];
 
 $columns = [
     'mahasiswa' => 'Mahasiswa',
@@ -189,9 +191,14 @@ if (is_file($formFile)) {
                                             <?php if ($scheduledView): ?>
                                                 <span class="badge rounded-pill badge-aktif fw-semibold">Terjadwal</span>
                                             <?php else: ?>
-                                                <a href="<?= BASE_URL ?>/<?= $slug ?>/<?= urlencode((string) ($row['id'] ?? '')) ?>/jadwalkan"
-                                                   class="btn btn-sidang btn-sm px-3"
-                                                   style="border-radius: 8px; font-size: 14px;">Jadwalkan</a>
+                                                <button type="button"
+                                                        class="btn btn-sidang btn-sm px-3"
+                                                        style="border-radius: 8px; font-size: 14px;"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#<?= htmlspecialchars($modalFormId . '-tambah', ENT_QUOTES, 'UTF-8') ?>"
+                                                        data-application-id="<?= (int) ($row['pendaftaran_sidang_id'] ?? $row['id'] ?? 0) ?>">
+                                                    Jadwalkan
+                                                </button>
                                             <?php endif; ?>
                                         </td>
                                     </tr>

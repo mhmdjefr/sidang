@@ -6,7 +6,6 @@ $up        = '../..';
 $rows = $rows ?? [];
 
 $columns = [
-    'mahasiswa' => 'Mahasiswa',
     'tempat'    => 'Tempat',
     'tanggal'   => 'Tanggal',
     'penguji1'  => 'Penguji 1',
@@ -15,16 +14,14 @@ $columns = [
 ];
 
 $widths = [
-    'mahasiswa' => 16,
-    'tempat'    => 14,
-    'tanggal'   => 12,
-    'penguji1'  => 12,
-    'penguji2'  => 12,
-    'penguji3'  => 12,
+    'tempat'    => 18,
+    'tanggal'   => 14,
+    'penguji1'  => 15,
+    'penguji2'  => 15,
+    'penguji3'  => 15,
 ];
 
 $subText = [
-    'mahasiswa' => ['key' => 'nim',   'prefix' => 'NIM: ',  'suffix' => ''],
     'tanggal'   => ['key' => 'waktu', 'prefix' => 'Pukul ', 'suffix' => ' WIB'],
 ];
 
@@ -204,11 +201,26 @@ if (is_file($formFile)) {
                                 <?php foreach ($rows as $row): ?>
                                     <?php
                                     $pembimbing = $row['dosen'][0] ?? [];
+                                    $peserta = [[
+                                        'nama' => $row['mahasiswa'] ?? '',
+                                        'nim' => $row['nim'] ?? '',
+                                        'program_studi' => $row['prodi'] ?? '',
+                                        'kelas' => $row['kelas'] ?? '',
+                                    ]];
+                                    foreach ($row['anggota'] ?? [] as $anggota) {
+                                        $peserta[] = [
+                                            'nama' => $anggota['nama'] ?? '',
+                                            'nim' => $anggota['nim'] ?? '',
+                                            'program_studi' => $anggota['program_studi'] ?? '',
+                                            'kelas' => $anggota['kelas'] ?? '',
+                                        ];
+                                    }
                                     $rowData = [
                                         'id' => $row['id'] ?? '',
                                         'pendaftaran_sidang_id' => $row['pendaftaran_sidang_id'] ?? '',
                                         'mahasiswa' => $row['mahasiswa'] ?? '',
                                         'nim' => $row['nim'] ?? '',
+                                        'peserta' => $peserta,
                                         'jenis_sidang' => $row['jenis_sidang'] ?? 'proposal',
                                         'lokasi' => $row['tempat'] ?? '',
                                         'tanggal' => $row['tanggal'] ?? '',
@@ -231,6 +243,27 @@ if (is_file($formFile)) {
                                                     <div class="cell-sub cell-ellipsis">
                                                         <?= htmlspecialchars($subText['tanggal']['prefix'] . ($row['waktu'] ?? '') . $subText['tanggal']['suffix']) ?>
                                                     </div>
+                                                <?php elseif ($key === 'tempat' && (
+                                                    preg_match('#^(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:/|$)#i', trim($cell))
+                                                    || preg_match('/^(?:gmeet|google\s*meet|online)$/i', trim($cell))
+                                                )): ?>
+                                                    <?php
+                                                    $isMeetingUrl = preg_match('#^(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+)?(?:/|$)#i', trim($cell));
+                                                    $meetingUrl = preg_match('#^https?://#i', trim($cell)) ? trim($cell) : 'https://' . trim($cell);
+                                                    ?>
+                                                    <div class="cell-ellipsis fw-semibold">ONLINE</div>
+                                                    <?php if ($isMeetingUrl): ?>
+                                                        <a class="cell-sub cell-ellipsis d-block"
+                                                           href="<?= htmlspecialchars($meetingUrl, ENT_QUOTES, 'UTF-8') ?>"
+                                                           title="<?= htmlspecialchars($cell, ENT_QUOTES, 'UTF-8') ?>"
+                                                           target="_blank" rel="noopener noreferrer">
+                                                            <?= htmlspecialchars($cell, ENT_QUOTES, 'UTF-8') ?>
+                                                        </a>
+                                                    <?php else: ?>
+                                                        <div class="cell-sub cell-ellipsis" title="<?= htmlspecialchars($cell, ENT_QUOTES, 'UTF-8') ?>">
+                                                            <?= htmlspecialchars($cell, ENT_QUOTES, 'UTF-8') ?>
+                                                        </div>
+                                                    <?php endif; ?>
                                                 <?php else: ?>
                                                     <div class="cell-ellipsis" title="<?= htmlspecialchars($cell) ?>"><?= htmlspecialchars($cell) ?></div>
                                                     <?php if (isset($subText[$key])): ?>
@@ -392,6 +425,8 @@ if (is_file($formFile)) {
                                         'pendaftaran_sidang_id' => $agenda['pendaftaran_sidang_id'] ?? '',
                                         'mahasiswa' => $agenda['mahasiswa'] ?? ($agenda['nama'] ?? ''),
                                         'nim' => $agenda['nim'] ?? '',
+                                        'prodi' => $agenda['prodi'] ?? '',
+                                        'kelas' => $agenda['kelas'] ?? '',
                                         'jenis_sidang' => $agenda['jenis_sidang'] ?? 'proposal',
                                         'lokasi' => $agenda['lokasi'] ?? ($agenda['ruang'] ?? ''),
                                         'tanggal' => $agenda['tanggal'] ?? '',
@@ -468,7 +503,6 @@ if (is_file($formFile)) {
             var isEdit = mode === 'edit';
             var isDetail = mode === 'detail';
             var row = null;
-            var applicationDetail = modalEl.querySelector('#field-pendaftaran-sidang-detail');
 
             form.reset();
 
@@ -480,12 +514,6 @@ if (is_file($formFile)) {
                         field.value = value;
                     });
                 });
-                if (applicationDetail) {
-                    applicationDetail.value = row.mahasiswa + ' (' + row.nim + ') - '
-                        + String(row.jenis_sidang || '').charAt(0).toUpperCase()
-                        + String(row.jenis_sidang || '').slice(1);
-                }
-
                 if (isDetail) {
                     var setValue = function (selector, value) {
                         var element = modalEl.querySelector(selector);
@@ -494,10 +522,7 @@ if (is_file($formFile)) {
                     setValue('#detail-lokasi', row.lokasi || '-');
                     setValue('#detail-tanggal', row.tanggal ? row.tanggal.split('-').reverse().join('/') : '-');
                     setValue('#detail-waktu', row.jam_mulai ? row.jam_mulai + ' WIB' : '-');
-                    setValue('#detail-pembimbing', row.pembimbing
-                        ? row.pembimbing + (row.pembimbing_nip ? ' (NIP: ' + row.pembimbing_nip + ')' : '')
-                        : '-');
-                    ['penguji2', 'penguji3'].forEach(function (examiner) {
+                    ['penguji1', 'penguji2', 'penguji3'].forEach(function (examiner) {
                         var select = modalEl.querySelector('#field-' + examiner);
                         setValue('#detail-' + examiner, select && select.selectedIndex > 0
                             ? select.options[select.selectedIndex].text
@@ -509,7 +534,6 @@ if (is_file($formFile)) {
                 }
             } else {
                 form.action = baseUrl + '/<?= $slug ?>/store';
-                if (applicationDetail) applicationDetail.value = '';
             }
 
             if (title) {
