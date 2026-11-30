@@ -41,7 +41,7 @@ class MahasiswaBimbinganModel
                 AND dpk.dosen_id = :dosen_id
                 AND dpk.status = 'aktif'
               WHERE m.id = :mahasiswa_id
-                AND m.status_mahasiswa = 'aktif'
+                AND m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')
               LIMIT 1"
         );
         $stmt->execute([
@@ -251,13 +251,16 @@ class MahasiswaBimbinganModel
                        LEFT JOIN kelas k ON k.id = m.kelas_id
                        LEFT JOIN data_pribadi_mahasiswa dp ON dp.mahasiswa_id = m.id
                        LEFT JOIN (
-                            SELECT mahasiswa_id,
-                                   MAX(tahap = 'skripsi') AS has_skripsi,
-                                   SUM(tahap = 'proposal' AND status = 'selesai') AS proposal_selesai,
-                                   SUM(tahap = 'skripsi' AND status = 'selesai') AS skripsi_selesai,
-                                   SUM(status = 'selesai') AS total_selesai
-                              FROM bimbingan
-                             GROUP BY mahasiswa_id
+                            SELECT b.mahasiswa_id,
+                                   MAX(b.tahap = 'skripsi') AS has_skripsi,
+                                   SUM(b.tahap = 'proposal' AND l.status = 'disetujui') AS proposal_selesai,
+                                   SUM(b.tahap = 'skripsi' AND l.status = 'disetujui') AS skripsi_selesai,
+                                   SUM(l.status = 'disetujui') AS total_selesai
+                              FROM bimbingan b
+                              JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                              LEFT JOIN logbook_mahasiswa l ON l.bimbingan_id = b.id
+                             WHERE j.dosen_id = :logbook_dosen_id
+                             GROUP BY b.mahasiswa_id
                        ) bg ON bg.mahasiswa_id = m.id
                        LEFT JOIN pembahasan pb ON pb.id = (
                             SELECT pb_terbaru.id
@@ -273,8 +276,11 @@ class MahasiswaBimbinganModel
                                 ELSE 'proposal'
                             END
                       WHERE 1 = 1";
-        $params = [':dosen_id' => (int) $dosenId];
-        $fromWhere .= " AND m.status_mahasiswa = 'aktif'";
+        $params = [
+            ':dosen_id' => (int) $dosenId,
+            ':logbook_dosen_id' => (int) $dosenId,
+        ];
+        $fromWhere .= " AND m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')";
 
         if ($search !== '') {
             $like = '%' . $search . '%';
@@ -311,6 +317,6 @@ class MahasiswaBimbinganModel
                   JOIN mahasiswa m ON m.id = ak.mahasiswa_id
                  WHERE dpk.dosen_id = {$dosenIdPlaceholder}
                    AND dpk.status = 'aktif'
-                   AND m.status_mahasiswa = 'aktif'";
+                   AND m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')";
     }
 }

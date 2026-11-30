@@ -384,10 +384,15 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                             <span>Rincian Topik &amp; Judul Penelitian</span>
                         </div>
 
+                        <div class="alert alert-light border rounded-3 py-2 px-3 mb-3 small text-muted">
+                            <i class="bi bi-info-circle me-1 text-primary"></i>
+                            <strong>Topik dari Dosen</strong> dan <strong>Topik / Judul Usulan</strong> wajib diisi <strong>salah satu</strong>.
+                        </div>
+
                         <div class="mb-3">
-                            <label class="pm-label" for="topik_id">Topik dari Dosen</label>
+                            <label class="pm-label" for="topik_id">Topik dari Dosen <span class="text-muted fw-normal">(Opsional jika isi judul usulan)</span></label>
                             <?php $selTopik = (int) ($draft['topik_id'] ?? 0); ?>
-                            <select class="form-select form-select-sm rounded-3" name="topik_id" id="topik_id" required>
+                            <select class="form-select form-select-sm rounded-3" name="topik_id" id="topik_id">
                                 <option value="">Pilih topik penelitian...</option>
                                 <?php foreach ($topikList as $t): ?>
                                     <option value="<?= (int) $t['id'] ?>" <?= $selTopik === (int) $t['id'] ? 'selected' : '' ?>>
@@ -398,10 +403,10 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                         </div>
 
                         <div class="mb-3">
-                            <label class="pm-label" for="judul">Topik / Judul Usulan</label>
+                            <label class="pm-label" for="judul">Topik / Judul Usulan <span class="text-muted fw-normal">(Opsional jika pilih topik dosen)</span></label>
                             <input type="text" class="form-control form-control-sm rounded-3" name="judul" id="judul"
                                    placeholder="Masukkan judul usulan skripsi"
-                                   value="<?= $e($draft['judul'] ?? '') ?>" required>
+                                   value="<?= $e($draft['judul'] ?? '') ?>">
                         </div>
 
                         <div class="mb-3">

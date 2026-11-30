@@ -169,11 +169,8 @@ class PengajuanMateri
             $errors[] = 'Ketiga pilihan dosen pembimbing harus berbeda.';
         }
 
-        if ($topikId < 1) {
-            $errors[] = 'Topik dari dosen wajib dipilih.';
-        }
-        if ($judul === '') {
-            $errors[] = 'Topik / Judul Usulan wajib diisi.';
+        if ($topikId < 1 && $judul === '') {
+            $errors[] = 'Topik dari dosen atau Topik / Judul Usulan wajib diisi salah satu.';
         }
         if ($abstrak === '') {
             $errors[] = 'Abstrak ringkas wajib diisi.';
@@ -238,7 +235,11 @@ class PengajuanMateri
             unset($_SESSION['pengajuan_materi_draft']);
 
             if (!empty($invitedRows)) {
-                $mailSummary = $this->sendInvitationEmails($mhs, $draft['judul'] ?? '-', $invitedRows);
+                $judulEmail = trim((string) ($draft['judul'] ?? ''));
+                if ($judulEmail === '' && !empty($draft['topik_id'])) {
+                    $judulEmail = 'Topik Pilihan #' . (int) $draft['topik_id'];
+                }
+                $mailSummary = $this->sendInvitationEmails($mhs, $judulEmail !== '' ? $judulEmail : '-', $invitedRows);
                 $sentCount   = $mailSummary['sent'];
                 $failedCount = count($mailSummary['errors']);
                 if ($failedCount === 0) {

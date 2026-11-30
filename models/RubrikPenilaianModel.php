@@ -380,6 +380,16 @@ class RubrikPenilaianModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function hasKegiatanForPeriode($periodeId)
+    {
+        $stmt = $this->db->prepare(
+            "SELECT 1 FROM jadwal_kegiatan WHERE periode_akademik_id = ? LIMIT 1"
+        );
+        $stmt->execute([(int) $periodeId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
     public function create($jenisSidang, array $data)
     {
         $this->db->beginTransaction();
@@ -387,6 +397,7 @@ class RubrikPenilaianModel
         try {
             $periodeId = (int) $data['periode_akademik_id'];
             if (!$this->kunciPeriode($periodeId)
+                || !$this->hasKegiatanForPeriode($periodeId)
                 || $this->periodeSudahDipakai($periodeId, $jenisSidang)) {
                 $this->db->rollBack();
                 return false;

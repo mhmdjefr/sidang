@@ -13,16 +13,46 @@ class AuthModel
     }
 
     /**
-     * Cari akun berdasar email, verifikasi password, dan kembalikan
+     * Cari akun berdasar email / NIM / NIP, verifikasi password, dan kembalikan
      * data akun + nama dari tabel profil (dosen / komite / mahasiswa).
+     *
+     * Urutan pencocokan:
+     *   1. email (akun.email)
+     *   2. NIM   (mahasiswa.nim  JOIN akun)
+     *   3. NIP   (dosen.nip      JOIN akun)
      */
-    public function login($email, $password)
+    public function login($identifier, $password)
     {
-        $query = "SELECT * FROM akun WHERE email = :email";
-        $stmt = $this->db->prepare($query);
-        $stmt->bindParam(':email', $email);
-        $stmt->execute();
+        // 1. Coba cocokkan sebagai email
+        $stmt = $this->db->prepare("SELECT * FROM akun WHERE email = :val LIMIT 1");
+        $stmt->execute([':val' => $identifier]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        // 2. Coba cocokkan sebagai NIM mahasiswa
+        if (!$user) {
+            $stmt = $this->db->prepare(
+                "SELECT a.*
+                   FROM akun a
+                   JOIN mahasiswa m ON m.akun_id = a.id
+                  WHERE m.nim = :val
+                  LIMIT 1"
+            );
+            $stmt->execute([':val' => $identifier]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        }
+
+        // 3. Coba cocokkan sebagai NIP dosen
+        if (!$user) {
+            $stmt = $this->db->prepare(
+                "SELECT a.*
+                   FROM akun a
+                   JOIN dosen d ON d.akun_id = a.id
+                  WHERE d.nip = :val
+                  LIMIT 1"
+            );
+            $stmt->execute([':val' => $identifier]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        }
 
         if ($user && password_verify($password, $user['password'])) {
             // Ambil nama dari tabel profil yang sesuai

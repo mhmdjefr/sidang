@@ -129,6 +129,9 @@ class RubrikProposal
         }
 
         if (!$created) {
+            if (!$this->model->hasKegiatanForPeriode($data['periode_akademik_id'])) {
+                $this->redirect('warning', 'Periode akademik ini belum memiliki kegiatan akademik. Buat kegiatan akademik terlebih dahulu.');
+            }
             $this->redirect('warning', 'Satu periode hanya dapat digunakan pada satu rubrik proposal.');
         }
 

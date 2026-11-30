@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../../core/NotificationMailer.php';
+
 class BimbinganProposal
 {
     private $load;
@@ -171,6 +173,26 @@ class BimbinganProposal
             );
         }
 
+        // Kirim notifikasi email ke mahasiswa
+        $catatan = trim((string) ($_POST['catatan'] ?? ''));
+        try {
+            NotificationMailer::sendLogbookReviewed($logbookId, $status, $catatan);
+        } catch (\Throwable $ignored) {}
+
+        // Auto-persetujuan: cek apakah mahasiswa sudah memenuhi syarat minimal bimbingan
+        if ($status === 'disetujui') {
+            try {
+                $minimal = $this->model->getMinimumSessions($pageConfig['tahap']);
+                if ($minimal !== null) {
+                    // Hitung logbook disetujui menggunakan BimbinganMahasiswaModel (lewat subquery)
+                    $approvedCount = $this->countApprovedLogbooks($mahasiswaId, $dosenId, $pageConfig['tahap']);
+                    if ($approvedCount >= $minimal) {
+                        $this->maybeCreateAutoPersetujuan($mahasiswaId, $dosenId, $pageConfig['tahap'], $approvedCount, $minimal);
+                    }
+                }
+            } catch (\Throwable $ignored) {}
+        }
+
         $message = $status === 'disetujui' ? 'Logbook berhasil disetujui.' : 'Logbook berhasil ditolak.';
         $this->redirectWithFlash($pageConfig, $mahasiswaId, 'success', $message);
     }
@@ -223,6 +245,92 @@ class BimbinganProposal
     private function flashKey($tahap)
     {
         return 'flash_bimbingan_dosen_' . $tahap;
+    }
+
+    /**
+     * Hitung logbook 'disetujui' milik mahasiswa yang diajar dosen ini.
+     */
+    private function countApprovedLogbooks($mahasiswaId, $dosenId, $tahap)
+    {
+        global $conn;
+        $stmt = $conn->prepare(
+            "SELECT COUNT(DISTINCT l.id)
+               FROM logbook_mahasiswa l
+               JOIN bimbingan b ON b.id = l.bimbingan_id
+               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+              WHERE b.mahasiswa_id = :mhs
+                AND b.tahap = :tahap
+                AND j.dosen_id = :dosen
+                AND l.status = 'disetujui'"
+        );
+        $stmt->execute([
+            ':mhs'   => (int) $mahasiswaId,
+            ':tahap' => $tahap,
+            ':dosen' => (int) $dosenId,
+        ]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * Buat persetujuan pembimbing otomatis jika belum ada yang menunggu/disetujui.
+     */
+    private function maybeCreateAutoPersetujuan($mahasiswaId, $dosenId, $tahap, $approvedCount, $minimal)
+    {
+        global $conn;
+
+        // Cari kelompok_id mahasiswa
+        $stmtKelompok = $conn->prepare(
+            "SELECT ak.kelompok_id
+               FROM anggota_kelompok ak
+              WHERE ak.mahasiswa_id = :mhs
+                AND ak.status_konfirmasi = 'disetujui'
+              ORDER BY ak.id DESC LIMIT 1"
+        );
+        $stmtKelompok->execute([':mhs' => (int) $mahasiswaId]);
+        $kelompokId = (int) $stmtKelompok->fetchColumn();
+        if ($kelompokId < 1) {
+            return;
+        }
+
+        // Cek apakah sudah ada persetujuan aktif (menunggu atau disetujui)
+        $stmtCek = $conn->prepare(
+            "SELECT COUNT(*) FROM persetujuan_pembimbing
+              WHERE mahasiswa_id = :mhs AND tahap = :tahap
+                AND status IN ('menunggu','disetujui')"
+        );
+        $stmtCek->execute([':mhs' => (int) $mahasiswaId, ':tahap' => $tahap]);
+        if ((int) $stmtCek->fetchColumn() > 0) {
+            return; // Sudah ada, skip
+        }
+
+        // Buat persetujuan otomatis
+        $stmtInsert = $conn->prepare(
+            "INSERT INTO persetujuan_pembimbing
+                 (kelompok_id, mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
+             VALUES
+                 (:kelompok_id, :mhs, :tahap, :dosen, 'menunggu', NULL, NULL)
+             ON DUPLICATE KEY UPDATE
+                 dosen_id = VALUES(dosen_id),
+                 status = 'menunggu',
+                 catatan = NULL,
+                 waktu_keputusan = NULL"
+        );
+        $stmtInsert->execute([
+            ':kelompok_id' => $kelompokId,
+            ':mhs'         => (int) $mahasiswaId,
+            ':tahap'       => $tahap,
+            ':dosen'       => (int) $dosenId,
+        ]);
+
+        // Update status mahasiswa
+        $targetStatus = $tahap === 'proposal' ? 'pengajuan_proposal' : 'pengajuan_skripsi';
+        $conn->prepare("UPDATE mahasiswa SET status_mahasiswa = :s WHERE id = :id")
+             ->execute([':s' => $targetStatus, ':id' => (int) $mahasiswaId]);
+
+        // Kirim notifikasi ke mahasiswa
+        try {
+            NotificationMailer::sendAutoPersetujuanDibuat($mahasiswaId, $tahap, $approvedCount, $minimal);
+        } catch (\Throwable $ignored) {}
     }
 
     protected function getPageConfig()

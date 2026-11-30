@@ -240,19 +240,12 @@ class BimbinganMahasiswaModel
         $this->assertStage($tahap);
 
         $stmt = $this->db->prepare(
-            "SELECT COUNT(DISTINCT b.id)
-               FROM bimbingan b
+            "SELECT COUNT(DISTINCT l.id)
+               FROM logbook_mahasiswa l
+               JOIN bimbingan b ON b.id = l.bimbingan_id
               WHERE b.mahasiswa_id = :mahasiswa_id
                 AND b.tahap = :tahap
-                AND (
-                    b.status = 'selesai'
-                    OR EXISTS (
-                        SELECT 1
-                          FROM logbook_mahasiswa l
-                         WHERE l.bimbingan_id = b.id
-                           AND l.status = 'disetujui'
-                    )
-                )"
+                AND l.status = 'disetujui'"
         );
         $stmt->execute([
             ':mahasiswa_id' => (int) $mahasiswaId,

@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../../core/NotificationMailer.php';
+
 class BimbinganProposal
 {
     protected $load;
@@ -75,7 +77,7 @@ class BimbinganProposal
         }
 
         try {
-            $this->model->createBooking($mahasiswaId, $jadwalId, $page['tahap']);
+            $bimbinganId = $this->model->createBooking($mahasiswaId, $jadwalId, $page['tahap']);
         } catch (PDOException $e) {
             if ($e->getCode() === '45000' && !empty($e->errorInfo[2])) {
                 $message = $e->errorInfo[2];
@@ -85,6 +87,13 @@ class BimbinganProposal
                 $message = 'Pengajuan jadwal bimbingan gagal. Silakan coba kembali.';
             }
             $this->redirectWithFlash($page, 'danger', $message);
+        }
+
+        // Kirim notifikasi email ke dosen pembimbing
+        try {
+            NotificationMailer::sendBimbinganDiajukan($bimbinganId);
+        } catch (\Throwable $ignored) {
+            // Jangan gagalkan proses jika email gagal terkirim
         }
 
         $this->redirectWithFlash($page, 'success', 'Pengajuan jadwal bimbingan berhasil dibuat dengan status Menunggu.');

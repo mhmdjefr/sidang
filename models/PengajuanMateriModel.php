@@ -442,6 +442,45 @@ class PengajuanMateriModel
         ));
         $isKelompok = count($invitedIds) > 0;
 
+        $topikId = (int) ($data['topik_id'] ?? 0);
+        $judul   = trim((string) ($data['judul'] ?? ''));
+
+        if ($topikId < 1 && $judul === '') {
+            throw new RuntimeException('Topik dari dosen atau Topik / Judul Usulan wajib diisi salah satu.');
+        }
+
+        // Pastikan kolom pembahasan.topik_id nullable jika mahasiswa hanya mengisi judul usulan
+        $resolvedTopikId = $topikId > 0 ? $topikId : null;
+        if ($resolvedTopikId === null) {
+            try {
+                $colCheck = $this->db->query(
+                    "SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS
+                      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembahasan' AND COLUMN_NAME = 'topik_id' LIMIT 1"
+                )->fetchColumn();
+                if ($colCheck === 'NO') {
+                    $this->db->exec("ALTER TABLE pembahasan MODIFY COLUMN topik_id BIGINT UNSIGNED NULL");
+                }
+            } catch (\Throwable $ignored) {
+                // Fallback jika tidak memiliki izin ALTER TABLE: cari/buat topik 'Usulan Mahasiswa'
+                $fallbackId = (int) $this->db->query(
+                    "SELECT id FROM topik WHERE nama = 'Usulan Mahasiswa' LIMIT 1"
+                )->fetchColumn();
+                if ($fallbackId < 1) {
+                    $this->db->exec("INSERT INTO topik (nama, deskripsi, status) VALUES ('Usulan Mahasiswa', 'Topik usulan mandiri oleh mahasiswa', 'aktif')");
+                    $fallbackId = (int) $this->db->lastInsertId();
+                }
+                $resolvedTopikId = $fallbackId;
+            }
+        }
+
+        // Jika judul usulan dikosongkan dan mahasiswa memilih topik dosen, gunakan nama topik sebagai judul
+        $resolvedJudul = $judul;
+        if ($resolvedJudul === '' && $topikId > 0) {
+            $stmtTopikNama = $this->db->prepare("SELECT nama FROM topik WHERE id = :id LIMIT 1");
+            $stmtTopikNama->execute([':id' => $topikId]);
+            $resolvedJudul = (string) ($stmtTopikNama->fetchColumn() ?: 'Topik Pilihan');
+        }
+
         $this->db->beginTransaction();
         try {
             // Lepaskan keanggotaan lama pada periode yang sama jika pendaftarannya berstatus ditolak/dibatalkan (Ajukan Ulang)
@@ -529,8 +568,8 @@ class PengajuanMateriModel
             );
             $stmtPmb->execute([
                 ':mahasiswa_id' => $mahasiswaId,
-                ':topik_id'     => (int) $data['topik_id'],
-                ':judul'        => $data['judul'],
+                ':topik_id'     => $resolvedTopikId,
+                ':judul'        => $resolvedJudul,
                 ':sub_judul'    => $data['sub_judul'] !== '' ? $data['sub_judul'] : null,
                 ':abstrak'      => $data['abstrak'],
                 ':studi_kasus'  => $data['studi_kasus'] !== '' ? $data['studi_kasus'] : null,

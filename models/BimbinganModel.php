@@ -211,7 +211,7 @@ class BimbinganModel
             "SELECT id
                FROM mahasiswa
               WHERE akun_id = ?
-                AND status_mahasiswa = 'aktif'
+                AND status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')
               LIMIT 1"
         );
         $stmt->execute([(int) $akunId]);
@@ -356,7 +356,7 @@ class BimbinganModel
                        )
                         LEFT JOIN topik t ON t.id = pb.topik_id
                        {$extraJoin}
-                      WHERE m.status_mahasiswa = 'aktif'";
+                      WHERE m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')";
         $params = [':dosen_id' => (int) $dosenId];
 
         if ($search !== '') {

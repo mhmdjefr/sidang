@@ -109,7 +109,7 @@ class KegiatanModel
         }
 
         $stmt = $this->db->prepare("INSERT INTO {$this->table} (periode_akademik_id, nama, deskripsi, jenis_kegiatan, tanggal_mulai, tanggal_selesai, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
-        return $stmt->execute([
+        $ok = $stmt->execute([
             $periodeId,
             $data['nama_kegiatan'] ?? $data['nama'],
             $data['deskripsi'] ?? null,
@@ -118,6 +118,59 @@ class KegiatanModel
             $data['selesai'] ?? $data['tanggal_selesai'],
             $data['status'] ?? 'aktif'
         ]);
+
+        if ($ok) {
+            $this->syncRubrikFromKegiatan(
+                (int) $periodeId,
+                (string) ($data['nama_kegiatan'] ?? $data['nama'] ?? ''),
+                (string) ($data['jenis_kegiatan'] ?? 'umum'),
+                (string) ($data['mulai'] ?? $data['tanggal_mulai'] ?? '')
+            );
+        }
+
+        return $ok;
+    }
+
+    /**
+     * Buat otomatis rubrik penilaian (versi_kriteria) jika kegiatan akademik
+     * terkait Seminar Proposal atau Sidang Skripsi dan belum memiliki rubrik di periode tersebut.
+     */
+    private function syncRubrikFromKegiatan($periodeId, $namaKegiatan, $jenisKegiatan, $tanggalMulai)
+    {
+        $haystack = strtolower($jenisKegiatan . ' ' . $namaKegiatan);
+        $targetJenis = [];
+
+        if (strpos($haystack, 'proposal') !== false || strpos($haystack, 'sempro') !== false) {
+            $targetJenis[] = 'proposal';
+        }
+        if (strpos($haystack, 'skripsi') !== false || (strpos($haystack, 'sidang') !== false && strpos($haystack, 'proposal') === false)) {
+            $targetJenis[] = 'skripsi';
+        }
+
+        if (empty($targetJenis)) {
+            return;
+        }
+
+        $dikunciPada = ($tanggalMulai !== '' && strtotime($tanggalMulai) !== false) ? $tanggalMulai : null;
+
+        foreach ($targetJenis as $jenisSidang) {
+            $stmtCek = $this->db->prepare(
+                "SELECT 1 FROM versi_kriteria WHERE periode_akademik_id = ? AND jenis_sidang = ? LIMIT 1"
+            );
+            $stmtCek->execute([$periodeId, $jenisSidang]);
+            if ($stmtCek->fetchColumn() !== false) {
+                continue;
+            }
+
+            $label = $jenisSidang === 'proposal' ? 'Rubrik Seminar Proposal' : 'Rubrik Sidang Skripsi';
+            $namaRubrik = $namaKegiatan !== '' ? "{$label} - {$namaKegiatan}" : $label;
+
+            $stmtIns = $this->db->prepare(
+                "INSERT INTO versi_kriteria (periode_akademik_id, jenis_sidang, nama, status, dikunci, dikunci_pada)
+                 VALUES (?, ?, ?, 'draft', 0, ?)"
+            );
+            $stmtIns->execute([$periodeId, $jenisSidang, $namaRubrik, $dikunciPada]);
+        }
     }
 
     /**

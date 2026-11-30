@@ -43,10 +43,10 @@ class Auth
             exit();
         }
 
-        $email    = trim($_POST['email'] ?? '');
-        $password = $_POST['password'] ?? '';
+        $identifier = trim($_POST['identifier'] ?? $_POST['email'] ?? '');
+        $password   = $_POST['password'] ?? '';
 
-        $user = $this->model->login($email, $password);
+        $user = $this->model->login($identifier, $password);
 
         if ($user) {
             if (session_status() === PHP_SESSION_NONE) {
@@ -65,7 +65,7 @@ class Auth
             exit();
         }
 
-        $error_message = 'Email atau password salah.';
+        $error_message = 'Email / NIM / NIP atau password salah.';
         $this->load->view('views/auth/index.php', ['error_message' => $error_message]);
     }
 

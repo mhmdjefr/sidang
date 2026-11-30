@@ -481,4 +481,177 @@ class NotificationMailer
 
         return ['sent' => $sent, 'errors' => $errors];
     }
+
+    // ─────────────────────────────────────────────────────────────────
+    //  BIMBINGAN NOTIFICATIONS
+    // ─────────────────────────────────────────────────────────────────
+
+    /**
+     * Notifikasi ke DOSEN ketika mahasiswa memesan slot bimbingan.
+     * Dipanggil oleh controllers/mahasiswa/BimbinganProposal.php setelah createBooking().
+     *
+     * @param int    $bimbinganId  ID baris di tabel `bimbingan`
+     */
+    public static function sendBimbinganDiajukan(int $bimbinganId)
+    {
+        global $conn;
+        $db = $conn;
+
+        $stmt = $db->prepare(
+            "SELECT
+                 b.tahap,
+                 m.nama  AS nama_mhs,
+                 m.nim,
+                 a_mhs.email AS email_mhs,
+                 d.nama  AS nama_dosen,
+                 a_dos.email AS email_dosen,
+                 j.tanggal,
+                 TIME_FORMAT(j.jam_mulai,'%H:%i')  AS jam_mulai,
+                 TIME_FORMAT(j.jam_selesai,'%H:%i') AS jam_selesai,
+                 j.tempat
+               FROM bimbingan b
+               JOIN mahasiswa m   ON m.id  = b.mahasiswa_id
+               JOIN akun a_mhs    ON a_mhs.id = m.akun_id
+               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+               JOIN dosen d       ON d.id  = j.dosen_id
+               JOIN akun a_dos    ON a_dos.id = d.akun_id
+              WHERE b.id = :id LIMIT 1"
+        );
+        $stmt->execute([':id' => $bimbinganId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return ['ok' => false, 'error' => 'Bimbingan tidak ditemukan'];
+        }
+
+        $tahapLabel = $row['tahap'] === 'skripsi' ? 'Skripsi' : 'Proposal';
+        $tgl = date('d F Y', strtotime($row['tanggal']));
+
+        return MailHelper::sendTemplate(
+            $row['email_dosen'],
+            "Permintaan Bimbingan {$tahapLabel} — {$row['nama_mhs']}",
+            "Permintaan Bimbingan {$tahapLabel} Baru",
+            $row['nama_dosen'],
+            "Mahasiswa berikut mengajukan permintaan jadwal bimbingan {$tahapLabel}:",
+            [
+                'Mahasiswa' => $row['nama_mhs'] . ' (' . $row['nim'] . ')',
+                'Tanggal'   => $tgl,
+                'Waktu'     => $row['jam_mulai'] . ' – ' . $row['jam_selesai'] . ' WIB',
+                'Tempat'    => $row['tempat'] ?: '-',
+                'Tahap'     => $tahapLabel,
+            ],
+            'Silakan tinjau dan konfirmasi jadwal bimbingan pada portal.',
+            'Lihat Bimbingan',
+            '/dosen/bimbingan-' . strtolower($tahapLabel)
+        );
+    }
+
+    /**
+     * Notifikasi ke MAHASISWA ketika dosen menyetujui atau menolak logbook.
+     * Dipanggil oleh controllers/dosen/BimbinganProposal.php setelah reviewLogbook().
+     *
+     * @param int    $logbookId  ID baris di tabel `logbook_mahasiswa`
+     * @param string $status     'disetujui' | 'ditolak'
+     * @param string $catatan    Catatan dosen (opsional)
+     */
+    public static function sendLogbookReviewed(int $logbookId, string $status, string $catatan = '')
+    {
+        global $conn;
+        $db = $conn;
+
+        $stmt = $db->prepare(
+            "SELECT
+                 l.materi_pembahasan,
+                 l.status AS logbook_status,
+                 b.tahap,
+                 m.nama  AS nama_mhs,
+                 a_mhs.email AS email_mhs,
+                 d.nama  AS nama_dosen,
+                 j.tanggal,
+                 TIME_FORMAT(j.jam_mulai,'%H:%i')  AS jam_mulai,
+                 TIME_FORMAT(j.jam_selesai,'%H:%i') AS jam_selesai
+               FROM logbook_mahasiswa l
+               JOIN bimbingan b ON b.id = l.bimbingan_id
+               JOIN mahasiswa m ON m.id = b.mahasiswa_id
+               JOIN akun a_mhs  ON a_mhs.id = m.akun_id
+               JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+               JOIN dosen d     ON d.id = j.dosen_id
+              WHERE l.id = :id LIMIT 1"
+        );
+        $stmt->execute([':id' => $logbookId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return ['ok' => false, 'error' => 'Logbook tidak ditemukan'];
+        }
+
+        $tahapLabel   = $row['tahap'] === 'skripsi' ? 'Skripsi' : 'Proposal';
+        $statusLabel  = $status === 'disetujui' ? 'Disetujui ✓' : 'Ditolak ✗';
+        $tgl          = date('d F Y', strtotime($row['tanggal']));
+        $detailCatatan = ($catatan !== '') ? $catatan : '-';
+
+        return MailHelper::sendTemplate(
+            $row['email_mhs'],
+            "Logbook Bimbingan {$tahapLabel} — {$statusLabel}",
+            "Review Logbook Bimbingan {$tahapLabel}",
+            $row['nama_mhs'],
+            "Dosen pembimbing Anda ({$row['nama_dosen']}) telah me-review logbook bimbingan {$tahapLabel}:",
+            [
+                'Status'            => $statusLabel,
+                'Tanggal Bimbingan' => $tgl,
+                'Waktu'             => $row['jam_mulai'] . ' – ' . $row['jam_selesai'] . ' WIB',
+                'Materi'            => mb_substr($row['materi_pembahasan'], 0, 120),
+                'Catatan Dosen'     => $detailCatatan,
+            ],
+            $status === 'ditolak'
+                ? 'Silakan perbaiki logbook sesuai catatan dosen dan ajukan kembali.'
+                : 'Logbook Anda telah disetujui. Terus semangat!',
+            'Lihat Logbook',
+            '/mahasiswa/bimbingan-' . strtolower($tahapLabel)
+        );
+    }
+
+    /**
+     * Notifikasi ke MAHASISWA (dan opsional ke DOSEN) ketika persetujuan pembimbing
+     * dibuat secara otomatis (setelah memenuhi minimal bimbingan).
+     *
+     * @param int    $mahasiswaId
+     * @param string $tahap        'proposal' | 'skripsi'
+     * @param int    $jumlahDisetujui
+     * @param int    $minimal
+     */
+    public static function sendAutoPersetujuanDibuat(int $mahasiswaId, string $tahap, int $jumlahDisetujui, int $minimal)
+    {
+        global $conn;
+        $db = $conn;
+
+        $stmt = $db->prepare(
+            "SELECT m.nama, a.email
+               FROM mahasiswa m
+               JOIN akun a ON a.id = m.akun_id
+              WHERE m.id = :id LIMIT 1"
+        );
+        $stmt->execute([':id' => $mahasiswaId]);
+        $mhs = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$mhs) {
+            return ['ok' => false, 'error' => 'Mahasiswa tidak ditemukan'];
+        }
+
+        $tahapLabel  = $tahap === 'skripsi' ? 'Skripsi' : 'Proposal';
+        $ajukanLabel = $tahap === 'skripsi' ? 'Sidang Skripsi' : 'Seminar Proposal';
+
+        return MailHelper::sendTemplate(
+            $mhs['email'],
+            "Persetujuan Pembimbing {$tahapLabel} Telah Dibuat Otomatis",
+            "Persetujuan Pembimbing {$tahapLabel} Dibuat",
+            $mhs['nama'],
+            "Selamat! Anda telah memenuhi syarat minimal bimbingan {$tahapLabel} ({$jumlahDisetujui}/{$minimal} logbook disetujui). Persetujuan pembimbing telah dibuat secara otomatis dan menunggu konfirmasi dosen.",
+            [
+                'Tahap'              => $tahapLabel,
+                'Logbook Disetujui'  => "{$jumlahDisetujui} dari {$minimal} minimal",
+                'Status Persetujuan' => 'Menunggu Konfirmasi Dosen',
+            ],
+            "Pantau status persetujuan pada halaman Bimbingan {$tahapLabel} Anda.",
+            "Lihat Bimbingan {$tahapLabel}",
+            '/mahasiswa/bimbingan-' . strtolower($tahapLabel)
+        );
+    }
 }

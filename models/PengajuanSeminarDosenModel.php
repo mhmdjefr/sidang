@@ -35,19 +35,12 @@ class PengajuanSeminarDosenModel
                    SET m.status_mahasiswa = :status_target
                  WHERE m.status_mahasiswa = 'aktif'
                    AND (
-                       SELECT COUNT(*)
-                         FROM bimbingan b
+                       SELECT COUNT(DISTINCT l.id)
+                         FROM logbook_mahasiswa l
+                         JOIN bimbingan b ON b.id = l.bimbingan_id
                         WHERE b.mahasiswa_id = m.id
                           AND b.tahap = 'proposal'
-                          AND (
-                              b.status = 'selesai'
-                              OR EXISTS (
-                                  SELECT 1
-                                    FROM logbook_mahasiswa l
-                                   WHERE l.bimbingan_id = b.id
-                                     AND l.status = 'disetujui'
-                              )
-                          )
+                          AND l.status = 'disetujui'
                    ) >= :min_bimbingan";
         $params = [
             ':status_target' => self::STATUS_PENGAJUAN_PROPOSAL,
@@ -89,18 +82,11 @@ class PengajuanSeminarDosenModel
                       GROUP BY ak.mahasiswa_id
                  ) ak_mhs ON ak_mhs.mahasiswa_id = m.id
                  LEFT JOIN (
-                     SELECT b.mahasiswa_id, COUNT(*) AS total_bimbingan
-                       FROM bimbingan b
+                     SELECT b.mahasiswa_id, COUNT(DISTINCT l.id) AS total_bimbingan
+                       FROM logbook_mahasiswa l
+                       JOIN bimbingan b ON b.id = l.bimbingan_id
                       WHERE b.tahap = 'proposal'
-                        AND (
-                            b.status = 'selesai'
-                            OR EXISTS (
-                                SELECT 1
-                                  FROM logbook_mahasiswa l
-                                 WHERE l.bimbingan_id = b.id
-                                   AND l.status = 'disetujui'
-                            )
-                        )
+                        AND l.status = 'disetujui'
                       GROUP BY b.mahasiswa_id
                  ) bg ON bg.mahasiswa_id = m.id
                  LEFT JOIN pembahasan pb ON pb.id = (
@@ -273,26 +259,84 @@ class PengajuanSeminarDosenModel
             return false;
         }
 
-        $stmt = $this->db->prepare(
-            "INSERT INTO persetujuan_pembimbing
-                (kelompok_id, mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
-             VALUES
-                (:kelompok_id, :mahasiswa_id, 'proposal', :dosen_id, :status, :catatan, NOW())
-             ON DUPLICATE KEY UPDATE
-                dosen_id = VALUES(dosen_id),
-                status = VALUES(status),
-                catatan = VALUES(catatan),
-                waktu_keputusan = NOW()"
-        );
-        $stmt->execute([
-            ':kelompok_id'  => $kelompokId,
-            ':mahasiswa_id' => (int) $mahasiswaId,
-            ':dosen_id'     => $effectiveDosenId,
-            ':status'       => $status,
-            ':catatan'      => $catatan,
-        ]);
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "INSERT INTO persetujuan_pembimbing
+                    (kelompok_id, mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
+                 VALUES
+                    (:kelompok_id, :mahasiswa_id, 'proposal', :dosen_id, :status, :catatan, NOW())
+                 ON DUPLICATE KEY UPDATE
+                    dosen_id = VALUES(dosen_id),
+                    status = VALUES(status),
+                    catatan = VALUES(catatan),
+                    waktu_keputusan = NOW()"
+            );
+            $stmt->execute([
+                ':kelompok_id'  => $kelompokId,
+                ':mahasiswa_id' => (int) $mahasiswaId,
+                ':dosen_id'     => $effectiveDosenId,
+                ':status'       => $status,
+                ':catatan'      => $catatan,
+            ]);
 
-        return true;
+            if ($status === 'disetujui') {
+                $stmtPend = $this->db->prepare(
+                    "SELECT id FROM pendaftaran
+                      WHERE kelompok_id = :kelompok_id AND status = 'diterima'
+                      ORDER BY id DESC LIMIT 1"
+                );
+                $stmtPend->execute([':kelompok_id' => $kelompokId]);
+                $pendaftaranId = (int) $stmtPend->fetchColumn();
+                if ($pendaftaranId < 1) {
+                    throw new RuntimeException('Pendaftaran kelompok berstatus diterima tidak ditemukan.');
+                }
+
+                $stmtCek = $this->db->prepare(
+                    "SELECT id FROM pendaftaran_sidang
+                      WHERE kelompok_id = :kelompok_id
+                        AND mahasiswa_id = :mahasiswa_id
+                        AND jenis_sidang = 'proposal'
+                        AND status IN ('diajukan', 'dijadwalkan', 'diterima')
+                      LIMIT 1"
+                );
+                $stmtCek->execute([
+                    ':kelompok_id'  => $kelompokId,
+                    ':mahasiswa_id' => (int) $mahasiswaId,
+                ]);
+                if ($stmtCek->fetchColumn() === false) {
+                    $stmtTry = $this->db->prepare(
+                        "SELECT COALESCE(MAX(percobaan_ke), 0) + 1
+                           FROM pendaftaran_sidang
+                          WHERE mahasiswa_id = :mahasiswa_id
+                            AND jenis_sidang = 'proposal'"
+                    );
+                    $stmtTry->execute([':mahasiswa_id' => (int) $mahasiswaId]);
+                    $percobaanKe = max(1, (int) $stmtTry->fetchColumn());
+
+                    $stmtInsertSidang = $this->db->prepare(
+                        "INSERT INTO pendaftaran_sidang
+                            (pendaftaran_id, kelompok_id, mahasiswa_id, jenis_sidang, percobaan_ke, tanggal_pengajuan, status)
+                         VALUES
+                            (:pendaftaran_id, :kelompok_id, :mahasiswa_id, 'proposal', :percobaan_ke, NOW(), 'diajukan')"
+                    );
+                    $stmtInsertSidang->execute([
+                        ':pendaftaran_id' => $pendaftaranId,
+                        ':kelompok_id'    => $kelompokId,
+                        ':mahasiswa_id'   => (int) $mahasiswaId,
+                        ':percobaan_ke'   => $percobaanKe,
+                    ]);
+                }
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
     }
 
     private function getActivePembimbingId($kelompokId)
