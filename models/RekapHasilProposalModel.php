@@ -217,19 +217,18 @@ class RekapHasilProposalModel
             ],
         ];
 
-        // 4. Catatan penguji (jika ada)
+        // 4. Catatan penguji dari tabel revisi (jika ada)
         $stmtCatatan = $this->db->prepare(
             "SELECT pj.peran_penguji,
                     d.nama AS dosen_nama,
-                    kn.nama AS kriteria_nama,
-                    pn.catatan
-               FROM penilaian_sidang pn
-               JOIN penguji_sidang pj ON pj.id = pn.penguji_sidang_id
+                    TRIM(r.tipe) AS kriteria_nama,
+                    r.catatan
+               FROM revisi r
+               JOIN penguji_sidang pj ON pj.id = r.penguji_sidang_id
                JOIN dosen d ON d.id = pj.dosen_id
-               JOIN kriteria_nilai kn ON kn.id = pn.kriteria_nilai_id
-              WHERE pn.peserta_sidang_id = :peserta_sidang_id
-                AND TRIM(COALESCE(pn.catatan, '')) <> ''
-              ORDER BY pj.peran_penguji ASC, kn.id ASC"
+              WHERE r.peserta_sidang_id = :peserta_sidang_id
+                AND TRIM(COALESCE(r.catatan, '')) <> ''
+              ORDER BY pj.peran_penguji ASC, r.id ASC"
         );
         $stmtCatatan->execute([':peserta_sidang_id' => $pesertaSidangId]);
         $catatanList = $stmtCatatan->fetchAll(PDO::FETCH_ASSOC);

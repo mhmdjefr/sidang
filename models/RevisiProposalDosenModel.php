@@ -21,8 +21,8 @@ class RevisiProposalDosenModel
     ];
 
     private $pengujiSorts = [
-        'status_menunggu' => "(CASE WHEN ps.hasil = 'lulus_revisi' THEN 1 WHEN ps.hasil = 'lulus' THEN 0 WHEN s.status = 'selesai' THEN 0 ELSE 1 END) DESC, s.tanggal DESC, m.nama ASC, ps.id DESC",
-        'status_selesai'  => "(CASE WHEN ps.hasil = 'lulus' THEN 1 WHEN ps.hasil = 'lulus_revisi' THEN 0 WHEN s.status = 'selesai' THEN 1 ELSE 0 END) DESC, s.tanggal DESC, m.nama ASC, ps.id DESC",
+        'status_menunggu' => "(status_revisi = 'menunggu') DESC, s.tanggal DESC, m.nama ASC, ps.id DESC",
+        'status_selesai'  => "(status_revisi = 'selesai') DESC, s.tanggal DESC, m.nama ASC, ps.id DESC",
         'nama_asc'        => "m.nama ASC, ps.id DESC",
         'nama_desc'       => "m.nama DESC, ps.id DESC",
         'tanggal_desc'    => "s.tanggal DESC, m.nama ASC, ps.id DESC",
@@ -42,6 +42,30 @@ class RevisiProposalDosenModel
         $id = $stmt->fetchColumn();
 
         return $id !== false ? (int) $id : null;
+    }
+
+    private function statusRevisiCase($pendingLabel)
+    {
+        return "CASE
+                    WHEN EXISTS (
+                        SELECT 1
+                          FROM revisi rv_pending
+                         WHERE rv_pending.peserta_sidang_id = ps.id
+                           AND TRIM(COALESCE(rv_pending.catatan, '')) <> ''
+                           AND rv_pending.status <> 'diterima'
+                    ) THEN '{$pendingLabel}'
+                    WHEN EXISTS (
+                        SELECT 1
+                          FROM revisi rv_done
+                         WHERE rv_done.peserta_sidang_id = ps.id
+                           AND TRIM(COALESCE(rv_done.catatan, '')) <> ''
+                           AND rv_done.status = 'diterima'
+                    ) THEN 'selesai'
+                    WHEN ps.hasil = 'lulus_revisi' THEN '{$pendingLabel}'
+                    WHEN ps.hasil = 'lulus' THEN 'selesai'
+                    WHEN s.status = 'selesai' THEN 'selesai'
+                    ELSE '{$pendingLabel}'
+                END AS status_revisi";
     }
 
     private function fromWhere($dosenId = null, $search = '')
@@ -66,9 +90,9 @@ class RevisiProposalDosenModel
                       OR s.status IN ('berlangsung', 'selesai')
                       OR EXISTS (
                           SELECT 1
-                            FROM penilaian_sidang pn
-                           WHERE pn.peserta_sidang_id = ps.id
-                             AND TRIM(COALESCE(pn.catatan, '')) <> ''
+                            FROM revisi rv
+                           WHERE rv.peserta_sidang_id = ps.id
+                             AND TRIM(COALESCE(rv.catatan, '')) <> ''
                       )
                   )";
         $params = [];
@@ -139,12 +163,7 @@ class RevisiProposalDosenModel
                        COALESCE(NULLIF(pb.judul, ''), t.nama, '') AS judul,
                        COALESCE(NULLIF(pb.sub_judul, ''), '') AS sub_judul,
                        COALESCE(NULLIF(pb.studi_kasus, ''), '-') AS studi_kasus,
-                       CASE
-                           WHEN ps.hasil = 'lulus_revisi' THEN 'berjalan'
-                           WHEN ps.hasil = 'lulus' THEN 'selesai'
-                           WHEN s.status = 'selesai' THEN 'selesai'
-                           ELSE 'berjalan'
-                       END AS status_revisi";
+                       " . $this->statusRevisiCase('berjalan');
     }
 
     public function countAll($dosenId = null, $search = '')
@@ -166,12 +185,7 @@ class RevisiProposalDosenModel
 
         $sql = $this->selectColumns()
              . $fromWhere
-             . " ORDER BY (CASE
-                               WHEN ps.hasil = 'lulus_revisi' THEN 1
-                               WHEN ps.hasil = 'lulus' THEN 0
-                               WHEN s.status = 'selesai' THEN 0
-                               ELSE 1
-                           END) DESC,
+             . " ORDER BY (status_revisi = 'berjalan') DESC,
                           s.tanggal DESC,
                           m.nama ASC,
                           ps.id DESC"
@@ -249,9 +263,9 @@ class RevisiProposalDosenModel
                       OR s.status IN ('berlangsung', 'selesai')
                       OR EXISTS (
                           SELECT 1
-                            FROM penilaian_sidang pn
-                           WHERE pn.peserta_sidang_id = ps.id
-                             AND TRIM(COALESCE(pn.catatan, '')) <> ''
+                            FROM revisi rv
+                           WHERE rv.peserta_sidang_id = ps.id
+                             AND TRIM(COALESCE(rv.catatan, '')) <> ''
                       )
                   )";
         $params = [];
@@ -325,12 +339,7 @@ class RevisiProposalDosenModel
                        COALESCE(NULLIF(pb.sub_judul, ''), '') AS sub_judul,
                        COALESCE(NULLIF(pb.abstrak, ''), '') AS abstrak,
                        COALESCE(NULLIF(pb.studi_kasus, ''), '') AS studi_kasus,
-                       CASE
-                           WHEN ps.hasil = 'lulus_revisi' THEN 'menunggu'
-                           WHEN ps.hasil = 'lulus' THEN 'selesai'
-                           WHEN s.status = 'selesai' THEN 'selesai'
-                           ELSE 'menunggu'
-                       END AS status_revisi";
+                       " . $this->statusRevisiCase('menunggu');
     }
 
     public function countAllPenguji($dosenId = null, $search = '')
@@ -410,42 +419,64 @@ class RevisiProposalDosenModel
             return false;
         }
 
-        if (!empty($row['waktu_finalisasi'])) {
-            throw new RuntimeException('Sidang seminar proposal sudah difinalisasi sehingga status revisi tidak dapat diubah.');
-        }
-
         $startedTx = !$this->db->inTransaction();
         if ($startedTx) {
             $this->db->beginTransaction();
         }
 
         try {
-            $stmtPeserta = $this->db->prepare(
-                "UPDATE peserta_sidang
-                    SET hasil = 'lulus'
-                  WHERE id = :id
-                    AND (hasil IS NULL OR hasil <> 'lulus')"
-            );
-            $stmtPeserta->bindValue(':id', (int) $row['id'], PDO::PARAM_INT);
-            $stmtPeserta->execute();
+            $updated = false;
 
-            if ($stmtPeserta->rowCount() < 1) {
+            // 1. Terima seluruh catatan revisi peserta pada tabel revisi
+            $stmtRevisi = $this->db->prepare(
+                "UPDATE revisi
+                    SET status = 'diterima'
+                  WHERE peserta_sidang_id = :peserta_id
+                    AND sidang_id = :sidang_id
+                    AND status <> 'diterima'"
+            );
+            $stmtRevisi->execute([
+                ':peserta_id' => (int) $row['id'],
+                ':sidang_id'  => (int) $row['sidang_id'],
+            ]);
+            if ($stmtRevisi->rowCount() > 0) {
+                $updated = true;
+            }
+
+            // 2. Jika sidang belum difinalisasi, perbarui juga hasil peserta_sidang & status sidang
+            if (empty($row['waktu_finalisasi'])) {
+                $stmtPeserta = $this->db->prepare(
+                    "UPDATE peserta_sidang
+                        SET hasil = 'lulus'
+                      WHERE id = :id
+                        AND (hasil IS NULL OR hasil <> 'lulus')"
+                );
+                $stmtPeserta->bindValue(':id', (int) $row['id'], PDO::PARAM_INT);
+                $stmtPeserta->execute();
+                if ($stmtPeserta->rowCount() > 0) {
+                    $updated = true;
+                }
+
+                if (($row['status_sidang'] ?? '') === 'berlangsung') {
+                    $stmtSidang = $this->db->prepare(
+                        "UPDATE sidang
+                            SET status = 'selesai'
+                          WHERE id = :sidang_id
+                            AND status = 'berlangsung'
+                            AND waktu_finalisasi IS NULL"
+                    );
+                    $stmtSidang->bindValue(':sidang_id', (int) $row['sidang_id'], PDO::PARAM_INT);
+                    $stmtSidang->execute();
+                }
+            } elseif (!$updated) {
+                throw new RuntimeException('Sidang seminar proposal sudah difinalisasi dan tidak ada catatan revisi yang menunggu persetujuan.');
+            }
+
+            if (!$updated) {
                 if ($startedTx) {
                     $this->db->rollBack();
                 }
                 return false;
-            }
-
-            if (($row['status_sidang'] ?? '') === 'berlangsung') {
-                $stmtSidang = $this->db->prepare(
-                    "UPDATE sidang
-                        SET status = 'selesai'
-                      WHERE id = :sidang_id
-                        AND status = 'berlangsung'
-                        AND waktu_finalisasi IS NULL"
-                );
-                $stmtSidang->bindValue(':sidang_id', (int) $row['sidang_id'], PDO::PARAM_INT);
-                $stmtSidang->execute();
             }
 
             if ($startedTx) {
@@ -464,18 +495,18 @@ class RevisiProposalDosenModel
     public function getCatatanRevisi($pesertaSidangId)
     {
         $stmt = $this->db->prepare(
-            "SELECT pn.id,
-                    pn.catatan,
-                    kn.nama AS kriteria_nama,
+            "SELECT r.id,
+                    r.catatan,
+                    r.tipe,
+                    r.status,
                     pj.peran_penguji,
                     d.nama AS penguji_nama
-               FROM penilaian_sidang pn
-               JOIN kriteria_nilai kn ON kn.id = pn.kriteria_nilai_id
-               JOIN penguji_sidang pj ON pj.id = pn.penguji_sidang_id
+               FROM revisi r
+               JOIN penguji_sidang pj ON pj.id = r.penguji_sidang_id
                JOIN dosen d ON d.id = pj.dosen_id
-              WHERE pn.peserta_sidang_id = :peserta_id
-                AND TRIM(COALESCE(pn.catatan, '')) <> ''
-              ORDER BY kn.id ASC, pj.id ASC, pn.id ASC"
+              WHERE r.peserta_sidang_id = :peserta_id
+                AND TRIM(COALESCE(r.catatan, '')) <> ''
+              ORDER BY r.id ASC"
         );
         $stmt->bindValue(':peserta_id', (int) $pesertaSidangId, PDO::PARAM_INT);
         $stmt->execute();
@@ -484,20 +515,26 @@ class RevisiProposalDosenModel
         $laporan = [];
 
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $rawCatatan   = trim((string) ($row['catatan'] ?? ''));
-            $kriteriaNama = trim((string) ($row['kriteria_nama'] ?? ''));
+            $rawCatatan  = trim((string) ($row['catatan'] ?? ''));
+            $tipeClean   = trim((string) ($row['tipe'] ?? ''));
+            $pengujiNama = trim((string) ($row['penguji_nama'] ?? ''));
             if ($rawCatatan === '') {
                 continue;
             }
 
+            $fallbackJudul = $pengujiNama !== '' ? 'Catatan Revisi - ' . $pengujiNama : 'Catatan Revisi';
+            $tipeKategori  = $this->detectKategoriFromTipe($tipeClean);
+
             $decoded = $this->decodeJsonCatatan($rawCatatan);
             if ($decoded !== null) {
-                $this->collectStructuredCatatan($decoded, $kriteriaNama, $alat, $laporan);
+                $this->collectStructuredCatatan($decoded, $fallbackJudul, $tipeKategori, $alat, $laporan);
                 continue;
             }
 
-            $parsed   = $this->parseTextCatatan($rawCatatan, $kriteriaNama);
-            $kategori = $parsed['kategori'] ?? $this->detectKategori($kriteriaNama . ' ' . $parsed['judul']);
+            $parsed   = $this->parseTextCatatan($rawCatatan, $fallbackJudul);
+            $kategori = $parsed['kategori']
+                ?? $tipeKategori
+                ?? $this->detectKategori($tipeClean . ' ' . $parsed['judul'] . ' ' . $parsed['deskripsi']);
 
             $item = [
                 'judul'           => $parsed['judul'],
@@ -518,6 +555,22 @@ class RevisiProposalDosenModel
         ];
     }
 
+    private function detectKategoriFromTipe($tipe)
+    {
+        $clean = trim((string) $tipe);
+        if ($clean === '') {
+            return null;
+        }
+        if (preg_match('/\b(alat|program|aplikasi)\b/i', $clean)) {
+            return 'alat';
+        }
+        if (preg_match('/\blaporan\b/i', $clean)) {
+            return 'laporan';
+        }
+
+        return null;
+    }
+
     private function decodeJsonCatatan($raw)
     {
         $first = $raw[0] ?? '';
@@ -529,7 +582,7 @@ class RevisiProposalDosenModel
         return (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) ? $decoded : null;
     }
 
-    private function collectStructuredCatatan(array $decoded, $fallbackJudul, array &$alat, array &$laporan)
+    private function collectStructuredCatatan(array $decoded, $fallbackJudul, $defaultKategori, array &$alat, array &$laporan)
     {
         if (isset($decoded['alat']) || isset($decoded['laporan'])) {
             foreach ((array) ($decoded['alat'] ?? []) as $entry) {
@@ -565,6 +618,10 @@ class RevisiProposalDosenModel
             if ($katRaw === 'alat' || preg_match('/\b(alat|program|aplikasi)\b/i', $katRaw)) {
                 $alat[] = $item;
             } elseif ($katRaw === 'laporan' || preg_match('/\blaporan\b/i', $katRaw)) {
+                $laporan[] = $item;
+            } elseif ($defaultKategori === 'alat') {
+                $alat[] = $item;
+            } elseif ($defaultKategori === 'laporan') {
                 $laporan[] = $item;
             } elseif ($this->detectKategori($fallbackJudul . ' ' . $item['judul']) === 'alat') {
                 $alat[] = $item;

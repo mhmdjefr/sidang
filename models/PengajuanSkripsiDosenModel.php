@@ -40,7 +40,35 @@ class PengajuanSkripsiDosenModel
                         WHERE ps_prop.mahasiswa_id = m.id
                           AND s_prop.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
                           AND s_prop.status <> 'dibatalkan'
-                          AND ps_prop.hasil = 'lulus'
+                          AND (
+                              (
+                                  ps_prop.hasil = 'lulus'
+                                  AND NOT EXISTS (
+                                      SELECT 1
+                                        FROM revisi rv_p
+                                       WHERE rv_p.peserta_sidang_id = ps_prop.id
+                                         AND TRIM(COALESCE(rv_p.catatan, '')) <> ''
+                                         AND rv_p.status <> 'diterima'
+                                  )
+                              )
+                              OR (
+                                  ps_prop.hasil = 'lulus_revisi'
+                                  AND EXISTS (
+                                      SELECT 1
+                                        FROM revisi rv_ok
+                                       WHERE rv_ok.peserta_sidang_id = ps_prop.id
+                                         AND TRIM(COALESCE(rv_ok.catatan, '')) <> ''
+                                         AND rv_ok.status = 'diterima'
+                                  )
+                                  AND NOT EXISTS (
+                                      SELECT 1
+                                        FROM revisi rv_p2
+                                       WHERE rv_p2.peserta_sidang_id = ps_prop.id
+                                         AND TRIM(COALESCE(rv_p2.catatan, '')) <> ''
+                                         AND rv_p2.status <> 'diterima'
+                                  )
+                              )
+                          )
                    )
                    AND (
                        SELECT COUNT(DISTINCT l.id)
@@ -118,7 +146,35 @@ class PengajuanSkripsiDosenModel
                        WHERE ps_prop.mahasiswa_id = m.id
                          AND s_prop.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
                          AND s_prop.status <> 'dibatalkan'
-                         AND ps_prop.hasil = 'lulus'
+                         AND (
+                             (
+                                 ps_prop.hasil = 'lulus'
+                                 AND NOT EXISTS (
+                                     SELECT 1
+                                       FROM revisi rv_p
+                                      WHERE rv_p.peserta_sidang_id = ps_prop.id
+                                        AND TRIM(COALESCE(rv_p.catatan, '')) <> ''
+                                        AND rv_p.status <> 'diterima'
+                                 )
+                             )
+                             OR (
+                                 ps_prop.hasil = 'lulus_revisi'
+                                 AND EXISTS (
+                                     SELECT 1
+                                       FROM revisi rv_ok
+                                      WHERE rv_ok.peserta_sidang_id = ps_prop.id
+                                        AND TRIM(COALESCE(rv_ok.catatan, '')) <> ''
+                                        AND rv_ok.status = 'diterima'
+                                 )
+                                 AND NOT EXISTS (
+                                     SELECT 1
+                                       FROM revisi rv_p2
+                                      WHERE rv_p2.peserta_sidang_id = ps_prop.id
+                                        AND TRIM(COALESCE(rv_p2.catatan, '')) <> ''
+                                        AND rv_p2.status <> 'diterima'
+                                 )
+                             )
+                         )
                   )";
         $params = [
             ':status_pengajuan' => self::STATUS_PENGAJUAN_SKRIPSI,

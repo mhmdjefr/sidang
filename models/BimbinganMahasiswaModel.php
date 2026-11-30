@@ -174,7 +174,35 @@ class BimbinganMahasiswaModel
               WHERE ps.mahasiswa_id = :mahasiswa_id
                 AND s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
                 AND s.status <> 'dibatalkan'
-                AND ps.hasil = 'lulus'
+                AND (
+                    (
+                        ps.hasil = 'lulus'
+                        AND NOT EXISTS (
+                            SELECT 1
+                              FROM revisi rv_p
+                             WHERE rv_p.peserta_sidang_id = ps.id
+                               AND TRIM(COALESCE(rv_p.catatan, '')) <> ''
+                               AND rv_p.status <> 'diterima'
+                        )
+                    )
+                    OR (
+                        ps.hasil = 'lulus_revisi'
+                        AND EXISTS (
+                            SELECT 1
+                              FROM revisi rv_ok
+                             WHERE rv_ok.peserta_sidang_id = ps.id
+                               AND TRIM(COALESCE(rv_ok.catatan, '')) <> ''
+                               AND rv_ok.status = 'diterima'
+                        )
+                        AND NOT EXISTS (
+                            SELECT 1
+                              FROM revisi rv_p2
+                             WHERE rv_p2.peserta_sidang_id = ps.id
+                               AND TRIM(COALESCE(rv_p2.catatan, '')) <> ''
+                               AND rv_p2.status <> 'diterima'
+                        )
+                    )
+                )
               LIMIT 1"
         );
         $stmtLulus->execute([':mahasiswa_id' => (int) $mahasiswaId]);
@@ -193,7 +221,16 @@ class BimbinganMahasiswaModel
               WHERE ps.mahasiswa_id = :mahasiswa_id
                 AND s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
                 AND s.status <> 'dibatalkan'
-                AND ps.hasil = 'lulus_revisi'
+                AND (
+                    ps.hasil = 'lulus_revisi'
+                    OR EXISTS (
+                        SELECT 1
+                          FROM revisi rv_p
+                         WHERE rv_p.peserta_sidang_id = ps.id
+                           AND TRIM(COALESCE(rv_p.catatan, '')) <> ''
+                           AND rv_p.status <> 'diterima'
+                    )
+                )
               LIMIT 1"
         );
         $stmtRevisi->execute([':mahasiswa_id' => (int) $mahasiswaId]);

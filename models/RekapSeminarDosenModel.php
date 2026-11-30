@@ -21,8 +21,8 @@ class RekapSeminarDosenModel
     ];
 
     private $pengujiSorts = [
-        'status_revisi'  => "(CASE WHEN ps.hasil = 'lulus_revisi' THEN 1 WHEN ps.hasil = 'lulus' THEN 0 WHEN s.status = 'selesai' THEN 0 ELSE 1 END) DESC, s.tanggal DESC, s.jam_mulai DESC, m.nama ASC, ps.id DESC",
-        'status_selesai' => "(CASE WHEN ps.hasil = 'lulus' THEN 1 WHEN ps.hasil = 'lulus_revisi' THEN 0 WHEN s.status = 'selesai' THEN 1 ELSE 0 END) DESC, s.tanggal DESC, s.jam_mulai DESC, m.nama ASC, ps.id DESC",
+        'status_revisi'  => "(status_rekap = 'revisi') DESC, s.tanggal DESC, s.jam_mulai DESC, m.nama ASC, ps.id DESC",
+        'status_selesai' => "(status_rekap = 'selesai') DESC, s.tanggal DESC, s.jam_mulai DESC, m.nama ASC, ps.id DESC",
         'nama_asc'       => "m.nama ASC, ps.id DESC",
         'nama_desc'      => "m.nama DESC, ps.id DESC",
         'tanggal_desc'   => "s.tanggal DESC, s.jam_mulai DESC, m.nama ASC, ps.id DESC",
@@ -135,8 +135,22 @@ class RekapSeminarDosenModel
                        END AS prodi_kelas,
                        COALESCE(NULLIF(pb.judul, ''), t.nama, '') AS judul,
                        CASE
-                           WHEN ps.hasil = 'lulus_revisi' THEN 'revisi'
                            WHEN ps.hasil = 'tidak_lulus' THEN 'tidak_lulus'
+                           WHEN EXISTS (
+                               SELECT 1
+                                 FROM revisi rv_pending
+                                WHERE rv_pending.peserta_sidang_id = ps.id
+                                  AND TRIM(COALESCE(rv_pending.catatan, '')) <> ''
+                                  AND rv_pending.status <> 'diterima'
+                           ) THEN 'revisi'
+                           WHEN EXISTS (
+                               SELECT 1
+                                 FROM revisi rv_done
+                                WHERE rv_done.peserta_sidang_id = ps.id
+                                  AND TRIM(COALESCE(rv_done.catatan, '')) <> ''
+                                  AND rv_done.status = 'diterima'
+                           ) THEN 'selesai'
+                           WHEN ps.hasil = 'lulus_revisi' THEN 'revisi'
                            WHEN ps.hasil = 'lulus' THEN 'selesai'
                            WHEN s.status = 'selesai' THEN 'selesai'
                            ELSE 'revisi'
@@ -162,12 +176,7 @@ class RekapSeminarDosenModel
 
         $sql = $this->selectColumns()
              . $fromWhere
-             . " ORDER BY (CASE
-                               WHEN ps.hasil = 'lulus_revisi' THEN 1
-                               WHEN ps.hasil = 'lulus' THEN 0
-                               WHEN s.status = 'selesai' THEN 0
-                               ELSE 1
-                           END) DESC,
+             . " ORDER BY (status_rekap = 'revisi') DESC,
                           s.tanggal DESC,
                           s.jam_mulai DESC,
                           m.nama ASC,
