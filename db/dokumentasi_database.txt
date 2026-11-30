@@ -1,10 +1,11 @@
 DOKUMENTASI PENGELOMPOKAN TABEL - DATABASE pbl_sidang
 ============================================================
 Sumber: pbl_sidang.dbml (TableGroup) dan dump SQL pbl_sidang.
-Total: 41 tabel, 9 grup, 57 foreign key.
+Total: 41 tabel, 9 grup, 56 foreign key.
 Bagian 4-8 mendokumentasikan 6 view, 5 function, 6 procedure, dan 35 trigger.
-Bagian 9 mendokumentasikan detail perubahan dari tiga migrasi terbaru:
-PreparePenilaianSidang, UbahSidangPermahasiswa, dan CreateRevisiTable.
+Bagian 9 mendokumentasikan detail perubahan dari empat migrasi terbaru:
+PreparePenilaianSidang, UbahSidangPermahasiswa, CreateRevisiTable, dan
+SupportMultiPesertaSidang.
 
 
 1. ISI DARI 9 GRUP
@@ -76,7 +77,7 @@ GRUP 9 - SIDANG & PENILAIAN  (6 tabel)
   - penguji_sidang              dosen penguji pada sebuah sidang
   - peserta_sidang              peserta sidang (satu peserta per sidang), nilai akhir, hasil
   - penilaian_sidang            nilai per penguji, per peserta, per kriteria (tanpa kolom catatan)
-  - revisi                      catatan revisi dari penguji untuk peserta pada sebuah sidang
+  - revisi                      catatan revisi dari penguji untuk peserta pada sebuah sidang (catatan boleh NULL)
                                 (tipe, status)
   - riwayat_penilaian           log perubahan nilai saja (append-only, tanpa FK)
 
@@ -212,7 +213,7 @@ GRUP 8 - RUBRIK
 
 GRUP 9 - SIDANG & PENILAIAN
   penguji_sidang.(sidang_id) -> sidang.(id)
-  peserta_sidang.(sidang_id,kelompok_id,mahasiswa_id) -> sidang.(id,kelompok_id,mahasiswa_id)
+  (peserta_sidang tidak lagi punya FK ke sidang sejak SupportMultiPesertaSidang, lihat 9d)
   penilaian_sidang.(peserta_sidang_id,sidang_id) -> peserta_sidang.(id,sidang_id)
   penilaian_sidang.(penguji_sidang_id,sidang_id) -> penguji_sidang.(id,sidang_id)
   penilaian_sidang.(sidang_id,versi_kriteria_id) -> sidang.(id,versi_kriteria_id)
@@ -248,6 +249,11 @@ Perubahan relasi terbaru (detail lengkap ada di bagian 9):
   - Migrasi CreateRevisiTable: tabel revisi dibuat dengan FK komposit ke
     peserta_sidang dan penguji_sidang (2 FK baru); kolom catatan dihapus dari
     penilaian_sidang dan riwayat_penilaian.
+  - Migrasi SupportMultiPesertaSidang: satu sidang boleh punya banyak peserta.
+    FK fk_peserta_sidang_mhs (peserta_sidang -> sidang) dan unik
+    uq_peserta_satu_per_sidang dihapus; sidang.mahasiswa_id boleh NULL.
+    Jumlah FK menjadi 56. Poin "satu sidang = satu peserta" di atas tidak
+    berlaku lagi.
 
 
 4. VIEW (6)  - migrasi 20261114070013_create_views
@@ -291,7 +297,13 @@ v_kompen_skripsi
 v_nilai_peserta
   Nilai hasil hitung per peserta sidang: nilai tiap kriteria dirata-ratakan
   antar penguji, lalu dibobot dengan kriteria_nilai.bobot:
-  nilai_hitung = ROUND(SUM(rata_nilai x bobot) / SUM(bobot), 2).
+  Sejak SupportMultiPesertaSidang rumusnya bergantung jenis sidang
+  (view digabung dengan sidang):
+    proposal : nilai_hitung = ROUND(SUM(rata_nilai x bobot), 2)
+               (jumlah nilai x bobot; rubrik proposal 5 kriteria, bobot
+               total 100, nilai 1-5, sehingga skala 100-500)
+    skripsi  : nilai_hitung = ROUND(SUM(rata_nilai x bobot) / SUM(bobot), 2)
+               (rata-rata tertimbang, rumus lama)
   jumlah_penguji_min = jumlah penguji paling sedikit pada satu kriteria.
 
 v_validasi_nilai_akhir
@@ -447,14 +459,20 @@ sidang  (trg_sidang_bi, _bu, _ai)
     divalidasi ulang.
   - Saat waktu_finalisasi diisi, syaratnya: tepat 3 penguji; ada peserta
     hadir; kehadiran semua peserta sudah dikonfirmasi; tiap peserta hadir
-    punya 3 x jumlah kriteria nilai dan nilai_akhir + hasil terisi.
+    punya nilai lengkap dan hasil terisi. Jumlah nilai wajib bergantung jenis:
+      proposal : 1 x jumlah kriteria (hanya ketua penguji yang menilai);
+                 hasil wajib terisi, nilai_akhir tidak diwajibkan.
+      skripsi  : 3 x jumlah kriteria (tiga penguji); nilai_akhir dan hasil
+                 wajib terisi.
     Status otomatis menjadi 'selesai'.
 
 versi_kriteria  (trg_versi_kriteria_bu)
   - Versi yang sudah dikunci: tidak boleh dibuka kuncinya, dan jenis_sidang
     atau periode tidak boleh diubah (buat versi baru).
-  - Saat dikunci: total bobot kriteria harus tepat 100; dikunci_pada diisi
-    NOW() otomatis.
+  - Saat dikunci: untuk jenis 'proposal' total bobot kriteria harus tepat 100
+    (pesan: "Total bobot kriteria proposal dalam satu versi harus tepat 100");
+    untuk 'skripsi' total bobot tidak dicek. dikunci_pada diisi NOW()
+    otomatis. (Diubah oleh SupportMultiPesertaSidang, lihat 9d.)
 
 
 8. PETA PEMANGGILAN (siapa memakai siapa)
@@ -488,9 +506,9 @@ Urutan migrasi: 10 kolom generated, 11 function, 12 procedure, 13 view,
 14 trigger. Rollback berjalan terbalik (14 -> 10).
 
 
-9. RIWAYAT MIGRASI TERBARU (3 migrasi perubahan skema)
+9. RIWAYAT MIGRASI TERBARU (4 migrasi perubahan skema)
 ============================================================
-Ketiga migrasi dijalankan SETELAH migrasi dasar (grup 1-9) dan migrasi 10-14
+Keempat migrasi dijalankan SETELAH migrasi dasar (grup 1-9) dan migrasi 10-14
 (generated column, function, procedure, view, trigger). Urutan antar ketiganya
 tidak saling bergantung: sidang/pendaftaran_sidang hanya diubah
 UbahSidangPermahasiswa, pendaftaran/kriteria_nilai hanya PreparePenilaianSidang,
@@ -557,6 +575,8 @@ Rollback (down)
 ------------------------------------------------------------
 Tujuan: sidang menjadi per mahasiswa, bukan per kelompok. Kelompok tetap
 menjadi lingkup topik dan dosen pembimbing. Satu sidang = satu peserta.
+(Batas satu peserta per sidang kemudian dilepas oleh 9d; langkah 6 di bawah
+dibatalkan oleh migrasi itu.)
 
 Langkah up (berurutan)
   0. SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci.
@@ -669,8 +689,9 @@ Langkah up (berurutan)
        sidang_id          BIGINT UNSIGNED, NOT NULL
        peserta_sidang_id  BIGINT UNSIGNED, NOT NULL
        penguji_sidang_id  BIGINT UNSIGNED, NOT NULL
-       catatan            TEXT, NOT NULL
+       catatan            TEXT, NOT NULL (menjadi NULL oleh 9d)
        tipe               VARCHAR(20), NOT NULL, tanpa default (wajib diisi)
+                          (diperlebar menjadi VARCHAR(50) oleh 9d)
        status             VARCHAR(30), NOT NULL, default 'menunggu'
        created_at         DATETIME, NOT NULL, default CURRENT_TIMESTAMP
        updated_at         DATETIME, NOT NULL, default CURRENT_TIMESTAMP,
@@ -704,6 +725,10 @@ Dampak pada objek lain
   - View, function, procedure, dan generated column tidak memakai kolom
     catatan, jadi tidak berubah.
   - Trigger penilaian ai/au/ad berubah (lihat bagian 7).
+  - Aturan finalisasi di trg_sidang_bu (bagian 7) mengikuti jenis sidang:
+    proposal 1 x kriteria nilai dan hasil terisi; skripsi tetap 3 x kriteria
+    dengan nilai_akhir dan hasil terisi. Pastikan file migrasi CreateRevisiTable
+    yang dipakai memuat perubahan trg_sidang_bu ini.
   - Revisi tidak dikunci oleh finalisasi nilai: belum ada trigger pada
     revisi, jadi revisi tetap bisa ditambah atau diubah setelah sidang
     berstatus final.
@@ -720,3 +745,77 @@ Rollback (down)
     versi lama yang mencatat catatan.
   - PERINGATAN: isi catatan yang sudah dihapus dan seluruh data revisi tidak
     dapat dipulihkan. Kolom catatan kembali kosong.
+
+
+9d. SupportMultiPesertaSidang
+------------------------------------------------------------
+Tujuan: satu sidang boleh diikuti banyak peserta (mis. sidang kelompok), jadi
+batas "satu sidang = satu peserta" dari 9b dilepas. Migrasi ini juga memuat
+perubahan trigger bobot rubrik, rumus view nilai, dan dua perubahan kolom
+revisi (sebelumnya dua migrasi terpisah: ChangeTriggerBobot dan
+SupportMultiPesertaSidang; keduanya digabung).
+
+Langkah up (berurutan)
+  0. SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci.
+  1. peserta_sidang: hapus FK (sidang_id, kelompok_id, mahasiswa_id) ->
+     sidang(id, kelompok_id, mahasiswa_id) beserta index fk_peserta_sidang_mhs,
+     dan hapus unique uq_peserta_satu_per_sidang (sidang_id).
+  2. sidang.mahasiswa_id: dari NOT NULL menjadi NULL (BIGINT UNSIGNED).
+     Untuk sidang dengan banyak peserta kolom ini diisi NULL. FK sidang ->
+     pendaftaran_sidang (memuat mahasiswa_id) dan sidang -> anggota_kelompok
+     tidak berlaku untuk baris NULL (MySQL tidak memeriksa FK komposit bila
+     salah satu kolomnya NULL).
+  3. revisi:
+       tipe    : VARCHAR(20) -> VARCHAR(50), tetap NOT NULL.
+       catatan : TEXT NOT NULL -> TEXT NULL.
+  4. View v_nilai_peserta dibuat ulang (CREATE OR REPLACE) dan digabung
+     dengan sidang:
+       proposal : ROUND(SUM(rata_nilai x bobot), 2)
+       skripsi  : ROUND(SUM(rata_nilai x bobot) / SUM(bobot), 2)
+     GROUP BY memuat jenis_sidang. v_validasi_nilai_akhir tetap memakai view
+     ini, jadi perbandingannya mengikuti rumus baru.
+  5. Trigger trg_versi_kriteria_bu di-DROP dan dibuat ulang: pengecekan total
+     bobot tepat 100 saat versi dikunci hanya berlaku untuk jenis 'proposal'
+     (pesan: "Total bobot kriteria proposal dalam satu versi harus tepat 100");
+     'skripsi' tidak dicek. Aturan lain tidak berubah (versi terkunci tidak
+     bisa dibuka, jenis_sidang dan periode tidak bisa diubah; dikunci_pada
+     diisi NOW()).
+
+Ringkasan sesudah migrasi
+  peserta_sidang : tanpa FK ke sidang dan tanpa unique per sidang. Yang
+                   tersisa: uq_peserta_sidang_mahasiswa (sidang_id,
+                   mahasiswa_id), uq_peserta_id_sidang (id, sidang_id), dan
+                   FK (kelompok_id, mahasiswa_id) -> anggota_kelompok.
+  sidang         : mahasiswa_id NULL.
+  revisi         : tipe VARCHAR(50) NOT NULL; catatan TEXT NULL.
+  Jumlah: 41 tabel dan 56 FK (57 dikurangi fk_peserta_sidang_mhs).
+
+CATATAN INTEGRITAS
+  Karena fk_peserta_sidang_mhs dihapus dan tidak diganti, kolom
+  peserta_sidang.sidang_id tidak lagi memiliki FK ke sidang.id. Peserta bisa
+  menunjuk sidang yang tidak ada, dan sidang bisa dihapus tanpa dicegah oleh
+  peserta_sidang (penilaian_sidang dan revisi hanya terikat ke peserta_sidang
+  dan penguji_sidang). Disarankan menambah FK sederhana
+  (sidang_id) -> sidang(id) ON DELETE RESTRICT pada migrasi ini.
+
+Dampak pada objek lain
+  - Trigger peserta_sidang dan trg_sidang_bu membaca peserta_sidang per
+    sidang_id, jadi tetap berfungsi untuk banyak peserta; finalisasi
+    menunggu semua peserta hadir selesai dinilai.
+  - Procedure/function yang mengaitkan peserta dengan sidang lewat
+    sidang.mahasiswa_id perlu dicek untuk sidang bernilai NULL.
+  - Aplikasi: halaman penilaian membaca peserta lewat peserta_sidang
+    (ps.sidang_id), bukan sidang.mahasiswa_id; sidang.mahasiswa_id NULL
+    berarti sidang multi-peserta.
+
+Rollback (down)
+  - Ditolak (RuntimeException) bila ada sidang dengan mahasiswa_id NULL,
+    peserta_sidang yang kelompok/mahasiswanya berbeda dari sidang, atau
+    sidang dengan lebih dari satu peserta. Pengecekan dilakukan paling awal,
+    sebelum ada perubahan.
+  - Mengembalikan trg_versi_kriteria_bu (cek bobot 100 untuk semua jenis),
+    v_nilai_peserta (rata-rata tertimbang untuk semua jenis), revisi.catatan
+    NOT NULL (baris NULL diisi string kosong dulu), revisi.tipe VARCHAR(20)
+    (gagal bila ada tipe lebih panjang dari 20 karakter),
+    sidang.mahasiswa_id NOT NULL, lalu unique uq_peserta_satu_per_sidang dan
+    FK fk_peserta_sidang_mhs.

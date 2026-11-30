@@ -331,11 +331,15 @@ class ManajemenSeminarModel
         $stmt = $this->db->prepare(
             "SELECT s.tanggal,
                     TIME_FORMAT(s.jam_mulai, '%H:%i') AS jam,
-                    SUBSTRING_INDEX(m.nama, ' ', 1) AS nama,
+                    (SELECT GROUP_CONCAT(
+                                SUBSTRING_INDEX(m.nama, ' ', 1)
+                                ORDER BY m.nama SEPARATOR ', '
+                            )
+                       FROM peserta_sidang ps
+                       JOIN mahasiswa m ON m.id = ps.mahasiswa_id
+                      WHERE ps.sidang_id = s.id) AS nama,
                     s.jenis_sidang AS jenis
                FROM sidang s
-               JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
-               JOIN mahasiswa m ON m.id = s.mahasiswa_id
               WHERE s.jenis_sidang = 'proposal'
                 AND s.tanggal BETWEEN ? AND ?
            ORDER BY s.tanggal, s.jam_mulai"
@@ -379,11 +383,19 @@ class ManajemenSeminarModel
                     d3.id AS penguji3_id
                FROM sidang s
                JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
-               JOIN mahasiswa m ON m.id = s.mahasiswa_id
+               LEFT JOIN peserta_sidang ps ON ps.id = (
+                    SELECT ps2.id
+                      FROM peserta_sidang ps2
+                     WHERE ps2.sidang_id = s.id
+                     ORDER BY ps2.id
+                     LIMIT 1
+               )
+               JOIN mahasiswa m ON m.id = COALESCE(s.mahasiswa_id, ps.mahasiswa_id)
                JOIN program_studi pr ON pr.id = m.program_studi_id
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
                LEFT JOIN pendaftaran_pembahasan pp
-                 ON pp.pendaftaran_id = pds.pendaftaran_id AND pp.mahasiswa_id = s.mahasiswa_id
+                 ON pp.pendaftaran_id = pds.pendaftaran_id
+                AND pp.mahasiswa_id = COALESCE(s.mahasiswa_id, ps.mahasiswa_id)
                LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
                LEFT JOIN dosen_pembimbing_kelompok dpk ON dpk.id = (
                     SELECT dpk2.id FROM dosen_pembimbing_kelompok dpk2

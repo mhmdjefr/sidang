@@ -514,6 +514,46 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
         }
     });
 });
+
+document.querySelectorAll('.js-assessment-form').forEach(function (form) {
+    var rows = Array.prototype.slice.call(form.querySelectorAll('.assessment-rubric tbody tr'));
+    var total = form.querySelector('.js-assessment-total');
+
+    function updateWeightedScores() {
+        var lengkap = rows.length > 0;
+        var nilaiAkhir = 0;
+
+        rows.forEach(function (row) {
+            var input = row.querySelector('input[name^="nilai["]:checked');
+            var hasil = row.querySelector('.js-weighted-score');
+
+            if (!input) {
+                lengkap = false;
+                hasil.textContent = '—';
+                return;
+            }
+
+            var nilai = Number(input.value) * Number(input.dataset.bobot);
+            nilaiAkhir += nilai;
+            hasil.textContent = nilai.toFixed(2)
+                .replace(/\.?0+$/, '');
+        });
+
+        if (total) {
+            total.textContent = lengkap
+                ? nilaiAkhir.toFixed(2).replace(/\.?0+$/, '')
+                : '—';
+        }
+    }
+
+    form.addEventListener('change', function (event) {
+        if (event.target.matches('input[name^="nilai["]')) {
+            updateWeightedScores();
+        }
+    });
+
+    updateWeightedScores();
+});
 </script>
 
 </body>

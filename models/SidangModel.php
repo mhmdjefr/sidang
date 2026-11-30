@@ -155,6 +155,10 @@ class SidangModel
                 AND ak.mahasiswa_id = ps.mahasiswa_id
                 AND ak.status_konfirmasi = 'disetujui'
                JOIN kelompok kel ON kel.id = ps.kelompok_id
+               JOIN anggota_kelompok ak
+                 ON ak.kelompok_id = ps.kelompok_id
+                AND ak.mahasiswa_id = ps.mahasiswa_id
+                AND ak.status_konfirmasi = 'disetujui'
               WHERE ps.id = ? AND ps.jenis_sidang = 'skripsi'
                 AND ps.status = 'diajukan' AND p.status = 'diterima'
                 AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = ps.id)
@@ -519,11 +523,11 @@ class SidangModel
                  LEFT JOIN dosen_pembimbing_kelompok dpk
                    ON dpk.id = (SELECT dpk2.id FROM dosen_pembimbing_kelompok dpk2 WHERE dpk2.kelompok_id = s.kelompok_id AND dpk2.status = 'aktif' ORDER BY dpk2.id ASC LIMIT 1)
                  LEFT JOIN dosen dp ON dp.id = dpk.dosen_id
-                 LEFT JOIN penguji_sidang pj1 ON pj1.sidang_id = s.id AND pj1.peran_penguji = 'penguji_1'
+                 LEFT JOIN penguji_sidang pj1 ON pj1.sidang_id = s.id AND pj1.peran_penguji = 'ketua_penguji'
                  LEFT JOIN dosen d1 ON d1.id = pj1.dosen_id
-                 LEFT JOIN penguji_sidang pj2 ON pj2.sidang_id = s.id AND pj2.peran_penguji = 'penguji_2'
+                 LEFT JOIN penguji_sidang pj2 ON pj2.sidang_id = s.id AND pj2.peran_penguji = 'anggota_1'
                  LEFT JOIN dosen d2 ON d2.id = pj2.dosen_id
-                 LEFT JOIN penguji_sidang pj3 ON pj3.sidang_id = s.id AND pj3.peran_penguji = 'penguji_3'
+                 LEFT JOIN penguji_sidang pj3 ON pj3.sidang_id = s.id AND pj3.peran_penguji = 'anggota_2'
                  LEFT JOIN dosen d3 ON d3.id = pj3.dosen_id";
     }
 

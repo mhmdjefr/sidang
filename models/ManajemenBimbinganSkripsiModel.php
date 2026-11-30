@@ -165,7 +165,6 @@ class ManajemenBimbinganSkripsiModel
                       FROM peserta_sidang ps
                       JOIN sidang s ON s.id = ps.sidang_id
                       WHERE ps.mahasiswa_id = ak.mahasiswa_id
-                        AND s.mahasiswa_id = ak.mahasiswa_id
                         AND s.jenis_sidang = 'proposal'
                         AND s.status <> 'dibatalkan'
                         AND ps.hasil = 'lulus'

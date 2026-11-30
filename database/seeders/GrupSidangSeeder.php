@@ -83,6 +83,29 @@ class SidangSeederComponent extends Seeder
                 'mode_penjadwalan'      => 'manual',
             ]], false);
         }
+
+        $kelompokEkaId          = $this->idOf('kelompok', 'nama_kelompok', 'Kelompok Demo Pendaftaran 2026 B');
+        $mahasiswaEkaId         = $this->idOf('mahasiswa', 'nim', '2507411005');
+        $pendaftaranEkaId       = $this->idOf('pendaftaran', 'kelompok_id', $kelompokEkaId);
+        $pendaftaranSidangEkaId = $this->idWhere('pendaftaran_sidang', [
+            'pendaftaran_id' => $pendaftaranEkaId,
+            'mahasiswa_id'   => $mahasiswaEkaId,
+            'jenis_sidang'   => 'proposal',
+        ]);
+        $this->insert('sidang', [[
+                'pendaftaran_sidang_id' => $pendaftaranSidangEkaId,
+                'kelompok_id'           => $kelompokEkaId,
+                'mahasiswa_id'          => $mahasiswaEkaId,
+                'jenis_sidang'          => 'proposal',
+                'versi_kriteria_id'     => $versiProposalId,
+                'periode_akademik_id'   => $periodeId,
+                'tanggal'               => '2026-10-12',
+                'jam_mulai'             => '11:00:00', // setelah sidang Alya (09:00-10:30) agar penguji tidak bentrok
+                'jam_selesai'           => '12:00:00',
+                'lokasi'                => "https://www.zoom.com/en/lp/my-notes?",
+                'status'                => 'terjadwal',
+                'mode_penjadwalan'      => 'manual',
+            ]], false);
     }
 }
 
@@ -119,14 +142,25 @@ class PengujiSidangSeederComponent extends Seeder
             ],
         ],
         [
+            // Eka: terjadwal proposal, belum dinilai. Pembimbing Andi (...011), jadi bukan penguji.
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',
+            'nim'           => '2507411005',
+            'penguji'       => [
+                'ketua_penguji' => '20390144503122022', // demo.dosen002
+                'anggota_1'     => '20390144503122033', // demo.dosen003
+                'anggota_2'     => '20390144503122044', // demo.dosen004
+            ],
+        ],
+        [
             'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 C',
             'nim'           => '2507411010',
             'penguji'       => [
                 'ketua_penguji' => '20390144503122011', // demo.dosen001
                 'anggota_1'     => '20390144503122033', // demo.dosen003
                 'anggota_2'     => '20390144503122044', // demo.dosen004
-            ],
+            ],            
         ],
+        
     ];
 
     public function run()
@@ -159,11 +193,13 @@ class PesertaSidangSeederComponent extends Seeder
         ['nama_kelompok' => 'Kelompok Demo Pendaftaran 2026',       'nim' => '2507411002'],
         ['nama_kelompok' => 'Pendaftaran Individu Hendra',          'nim' => '2507411008'],
         ['nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 C',     'nim' => '2507411010'],
+        ['nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',     'nim' => '2507411005'], // Eka
     ];
 
     public function run()
     {
         foreach ($this->mahasiswa as $data) {
+            $kelompokId  = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
             $kelompokId  = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
             $mahasiswaId = $this->idOf('mahasiswa', 'nim', $data['nim']);
             $sidangId    = $this->idWhere('sidang', [
@@ -172,13 +208,17 @@ class PesertaSidangSeederComponent extends Seeder
                 'jenis_sidang' => 'proposal',
             ]);
 
-            // nilai_akhir dan hasil dikosongkan: sidang belum difinalisasi
-            $this->insert('peserta_sidang', [[
-                'sidang_id'        => $sidangId,
-                'kelompok_id'      => $kelompokId,
-                'mahasiswa_id'     => $mahasiswaId,
-                'status_kehadiran' => 'hadir',
-            ]], false);
+            // nilai_akhir dan hasil dikosongkan: sidang belum difinalisasi.
+            // Eka belum sidang: kehadiran default 'belum_dikonfirmasi', tanpa penilaian.
+            $row = [
+                'sidang_id'    => $sidangId,
+                'kelompok_id'  => $kelompokId,
+                'mahasiswa_id' => $mahasiswaId,
+            ];
+            if (empty($data['belum_sidang'])) {
+                $row['status_kehadiran'] = 'hadir';
+            }
+            $this->insert('peserta_sidang', [$row], false);
         }
     }
 }
@@ -313,28 +353,32 @@ class RevisiSeederComponent extends Seeder
             'nama_kelompok' => 'Pendaftaran Individu Alya',
             'nim'           => '2507411001',
             'revisi'        => [
-                'ketua_penguji' => ['tipe' => 'mayor', 'catatan' => 'Perjelas rumusan masalah dan tujuan penelitian pada Bab I agar sejalan dengan metode yang dipilih.'],
+                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi
+', 'catatan' => 'Perjelas rumusan masalah dan tujuan penelitian pada Bab I agar sejalan dengan metode yang dipilih.'],
             ],
         ],
         [
             'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026',
             'nim'           => '2507411002',
             'revisi'        => [
-                'ketua_penguji' => ['tipe' => 'mayor', 'catatan' => 'Tambahkan skenario pengujian dan parameter evaluasi pada metode penelitian.'],
+                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi
+', 'catatan' => 'Tambahkan skenario pengujian dan parameter evaluasi pada metode penelitian.'],
             ],
         ],
         [
             'nama_kelompok' => 'Pendaftaran Individu Hendra',
             'nim'           => '2507411008',
             'revisi'        => [
-                'ketua_penguji' => ['tipe' => 'mayor', 'catatan' => 'Rinci diagram arsitektur dan alur kerja sistem pada Bab III.'],
+                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi
+', 'catatan' => 'Rinci diagram arsitektur dan alur kerja sistem pada Bab III.'],
             ],
         ],
         [
             'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 C',
             'nim'           => '2507411010',
             'revisi'        => [
-                'ketua_penguji' => ['tipe' => 'mayor', 'catatan' => 'Perkuat tinjauan pustaka dan jelaskan perbedaan penelitian ini dengan penelitian terdahulu.'],
+                'ketua_penguji' => ['tipe' => 'Revisi Alat/Program Aplikasi Skripsi
+', 'catatan' => 'Perkuat tinjauan pustaka dan jelaskan perbedaan penelitian ini dengan penelitian terdahulu.'],
             ],
         ],
     ];

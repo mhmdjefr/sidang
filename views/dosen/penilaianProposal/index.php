@@ -112,7 +112,10 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                 </button>
                                             </td>
                                             <td class="py-3 text-center">
-                                                <button type="button" class="btn btn-sidang btn-sm px-3">Input Nilai</button>
+                                                <a class="btn <?= !empty($row['input_nilai_bisa']) ? 'btn-sidang' : 'btn-secondary' ?> btn-sm px-3"
+                                                   href="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $row['id']) ?>">
+                                                    Input Nilai
+                                                </a>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

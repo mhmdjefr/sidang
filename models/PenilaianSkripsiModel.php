@@ -67,7 +67,16 @@ class PenilaianSkripsiModel
             $row['penguji'] = $pengujiBySidang[$sidangId] ?? [];
             $row['hari_tanggal'] = $this->formatTanggal($row['tanggal']);
             $row['waktu'] = $this->formatWaktu($row['jam_mulai'], $row['jam_selesai']);
-            [$row['status_label'], $row['status_class']] = $this->formatStatus($row['status']);
+            [
+                $row['status_label'],
+                $row['status_class'],
+                $row['input_nilai_bisa'],
+            ] = $this->formatStatus(
+                $row['status'],
+                $row['tanggal'],
+                $row['jam_mulai'],
+                $row['jam_selesai']
+            );
         }
         unset($row);
 
@@ -227,27 +236,50 @@ class PenilaianSkripsiModel
         return $waktu . ' WIB';
     }
 
-    private function formatStatus($status)
+    private function formatStatus($status, $tanggal, $jamMulai, $jamSelesai)
     {
         $status = strtolower(trim((string) $status));
-        $labels = [
-            'diterima' => 'Terjadwal',
-            'terjadwal' => 'Terjadwal',
-            'berlangsung' => 'Berlangsung',
-            'selesai' => 'Selesai',
-            'dibatalkan' => 'Dibatalkan',
-        ];
-        $classes = [
-            'diterima' => 'badge-terjadwal',
-            'terjadwal' => 'badge-terjadwal',
-            'berlangsung' => 'badge-berlangsung',
-            'selesai' => 'badge-selesai',
-            'dibatalkan' => 'badge-nonaktif',
-        ];
 
-        return [
-            $labels[$status] ?? ucfirst(str_replace('_', ' ', $status)),
-            $classes[$status] ?? 'badge-nonaktif',
-        ];
+        if ($status === 'dibatalkan') {
+            return ['Dibatalkan', 'badge-nonaktif', false];
+        }
+        if ($status === 'selesai') {
+            return ['Selesai', 'badge-selesai', false];
+        }
+
+        $mulai = $this->parseWaktuSidang($tanggal, $jamMulai);
+        $selesai = $this->parseWaktuSidang($tanggal, $jamSelesai);
+        if ($selesai <= $mulai) {
+            throw new UnexpectedValueException('Rentang waktu sidang tidak valid.');
+        }
+
+        $sekarang = new DateTimeImmutable('now', new DateTimeZone('Asia/Jakarta'));
+        if ($sekarang < $mulai) {
+            return ['Terjadwal', 'badge-terjadwal', false];
+        }
+        if ($sekarang < $selesai) {
+            return ['Berlangsung', 'badge-berlangsung', true];
+        }
+
+        return ['Selesai', 'badge-selesai', false];
+    }
+
+    private function parseWaktuSidang($tanggal, $waktu)
+    {
+        $jadwal = DateTimeImmutable::createFromFormat(
+            '!Y-m-d H:i:s',
+            trim((string) $tanggal . ' ' . (string) $waktu),
+            new DateTimeZone('Asia/Jakarta')
+        );
+        $errors = DateTimeImmutable::getLastErrors();
+
+        if (
+            $jadwal === false
+            || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+        ) {
+            throw new UnexpectedValueException('Tanggal atau waktu sidang tidak valid.');
+        }
+
+        return $jadwal;
     }
 }
