@@ -7,9 +7,11 @@ set_exception_handler(function (Throwable $exception) {
 
 // Core runner
 if (PHP_SAPI === 'cli-server') {
-    $requestedFile = __DIR__ . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    $reqPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
+    $requestedFile = __DIR__ . $reqPath;
 
-    if (is_file($requestedFile)) {
+    // Hanya izinkan file statis di dalam /assets/ (cegah eksposur .env, .sql, .log, dll.)
+    if (strpos($reqPath, '/assets/') === 0 && is_file($requestedFile)) {
         return false;
     }
 }
@@ -148,6 +150,36 @@ if ($action === 'logout') {
         echo json_encode(['error' => '405 - Method not allowed']);
     }
     exit;
+}
+
+// Role-based access control untuk folder role (komite/, dosen/, mahasiswa/)
+$requiredRole = trim($roleDir, '/');
+if ($requiredRole !== '' && in_array($requiredRole, ['komite', 'dosen', 'mahasiswa'], true)) {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+
+    if (empty($_SESSION['user_id'])) {
+        if ($method === 'GET') {
+            header('Location: ' . BASE_URL . '/auth');
+        } else {
+            http_response_code(401);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['error' => '401 - Silakan login terlebih dahulu']);
+        }
+        exit;
+    }
+
+    if (strtolower((string) ($_SESSION['user_tipe'] ?? '')) !== $requiredRole) {
+        http_response_code(403);
+        if ($method === 'GET') {
+            echo '403 - Anda tidak memiliki akses ke halaman ini';
+        } else {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['error' => '403 - Anda tidak memiliki akses ke halaman ini']);
+        }
+        exit;
+    }
 }
 
 $controller = new $controllerName();

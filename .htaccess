@@ -1,4 +1,10 @@
 RewriteEngine On
+
+# Blokir akses langsung ke file sensitif dan dotfile (.env, .git, .sql, .log, dll.)
+RewriteRule ^\. - [F,L]
+RewriteRule ^(cls|composer\.(json|lock)|phinx\.php)$ - [F,L]
+RewriteRule \.(sql|log|xlsx|bak|tmp)$ - [F,NC,L]
+
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)$ index.php [QSA,L]

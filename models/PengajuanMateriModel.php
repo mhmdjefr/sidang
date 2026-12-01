@@ -449,19 +449,15 @@ class PengajuanMateriModel
             throw new RuntimeException('Topik dari dosen atau Topik / Judul Usulan wajib diisi salah satu.');
         }
 
-        // Pastikan kolom pembahasan.topik_id nullable jika mahasiswa hanya mengisi judul usulan
+        // Pastikan topik_id atau fallback topik 'Usulan Mahasiswa' jika kolom masih NOT NULL
         $resolvedTopikId = $topikId > 0 ? $topikId : null;
         if ($resolvedTopikId === null) {
-            try {
-                $colCheck = $this->db->query(
-                    "SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS
-                      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembahasan' AND COLUMN_NAME = 'topik_id' LIMIT 1"
-                )->fetchColumn();
-                if ($colCheck === 'NO') {
-                    $this->db->exec("ALTER TABLE pembahasan MODIFY COLUMN topik_id BIGINT UNSIGNED NULL");
-                }
-            } catch (\Throwable $ignored) {
-                // Fallback jika tidak memiliki izin ALTER TABLE: cari/buat topik 'Usulan Mahasiswa'
+            $colCheck = $this->db->query(
+                "SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS
+                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembahasan' AND COLUMN_NAME = 'topik_id' LIMIT 1"
+            )->fetchColumn();
+
+            if ($colCheck === 'NO') {
                 $fallbackId = (int) $this->db->query(
                     "SELECT id FROM topik WHERE nama = 'Usulan Mahasiswa' LIMIT 1"
                 )->fetchColumn();
