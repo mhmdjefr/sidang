@@ -43,6 +43,11 @@ class PenilaianProposalModel
                 AND s.jenis_sidang = 'proposal'
                 AND pj.dosen_id = :dosen_id
                 AND pj.peran_penguji = 'ketua_penguji'
+                AND EXISTS (
+                    SELECT 1
+                      FROM peserta_sidang ps
+                     WHERE ps.sidang_id = s.id
+                )
               LIMIT 1"
         );
         $stmt->execute([
@@ -118,10 +123,13 @@ class PenilaianProposalModel
         $adaCatatanRevisiByPeserta = [];
         if ($peserta) {
             $stmt = $this->db->prepare(
-                'SELECT peserta_sidang_id, kriteria_nilai_id, nilai
-                   FROM penilaian_sidang
-                  WHERE sidang_id = :sidang_id
-                    AND penguji_sidang_id = :penguji_sidang_id'
+                'SELECT pn.peserta_sidang_id, pn.kriteria_nilai_id, pn.nilai
+                   FROM penilaian_sidang pn
+                   JOIN peserta_sidang ps
+                     ON ps.id = pn.peserta_sidang_id
+                    AND ps.sidang_id = pn.sidang_id
+                  WHERE pn.sidang_id = :sidang_id
+                    AND pn.penguji_sidang_id = :penguji_sidang_id'
             );
             $stmt->execute([
                 ':sidang_id' => (int) $sidangId,
@@ -133,11 +141,14 @@ class PenilaianProposalModel
             }
 
             $stmt = $this->db->prepare(
-                'SELECT peserta_sidang_id, tipe, catatan
-                   FROM revisi
-                  WHERE sidang_id = :sidang_id
-                    AND penguji_sidang_id = :penguji_sidang_id
-                  ORDER BY id'
+                'SELECT r.peserta_sidang_id, r.tipe, r.catatan
+                   FROM revisi r
+                   JOIN peserta_sidang ps
+                     ON ps.id = r.peserta_sidang_id
+                    AND ps.sidang_id = r.sidang_id
+                  WHERE r.sidang_id = :sidang_id
+                    AND r.penguji_sidang_id = :penguji_sidang_id
+                  ORDER BY r.id'
             );
             $stmt->execute([
                 ':sidang_id' => (int) $sidangId,
@@ -231,6 +242,7 @@ class PenilaianProposalModel
                 AND pj.dosen_id = :dosen_id
                 AND pj.peran_penguji = 'ketua_penguji'
                 AND ps.id = :peserta_sidang_id
+                AND ps.sidang_id = s.id
               LIMIT 1"
         );
         $stmt->execute([
@@ -307,6 +319,11 @@ class PenilaianProposalModel
                     AND s.jenis_sidang = 'proposal'
                     AND pj.dosen_id = :dosen_id
                     AND pj.peran_penguji = 'ketua_penguji'
+                    AND EXISTS (
+                        SELECT 1
+                          FROM peserta_sidang ps
+                         WHERE ps.sidang_id = s.id
+                    )
                   LIMIT 1
                   FOR UPDATE"
             );
@@ -699,6 +716,11 @@ class PenilaianProposalModel
                          WHERE pj.sidang_id = s.id
                            AND pj.dosen_id = :dosen_id
                            AND pj.peran_penguji = 'ketua_penguji'
+                    )
+                    AND EXISTS (
+                        SELECT 1
+                          FROM peserta_sidang ps
+                         WHERE ps.sidang_id = s.id
                     )";
         $params = [':dosen_id' => (int) $dosenId];
 
