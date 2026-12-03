@@ -61,9 +61,7 @@ class SidangSeederComponent extends Seeder
         foreach ($this->mahasiswa as $data) {
             $kelompokId          = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
             $mahasiswaId         = $this->idOf('mahasiswa', 'nim', $data['nim']);
-            $pendaftaranId       = $this->idOf('pendaftaran', 'kelompok_id', $kelompokId);
             $pendaftaranSidangId = $this->idWhere('pendaftaran_sidang', [
-                'pendaftaran_id' => $pendaftaranId,
                 'mahasiswa_id'   => $mahasiswaId,
                 'jenis_sidang'   => 'proposal',
             ]);
@@ -86,9 +84,7 @@ class SidangSeederComponent extends Seeder
 
         $kelompokEkaId          = $this->idOf('kelompok', 'nama_kelompok', 'Kelompok Demo Pendaftaran 2026 B');
         $mahasiswaEkaId         = $this->idOf('mahasiswa', 'nim', '2507411005');
-        $pendaftaranEkaId       = $this->idOf('pendaftaran', 'kelompok_id', $kelompokEkaId);
         $pendaftaranSidangEkaId = $this->idWhere('pendaftaran_sidang', [
-            'pendaftaran_id' => $pendaftaranEkaId,
             'mahasiswa_id'   => $mahasiswaEkaId,
             'jenis_sidang'   => 'proposal',
         ]);
@@ -467,12 +463,10 @@ class PendaftaranSkripsiSeederComponent extends Seeder
     // dan jeda aturan_tahap('skripsi') terlewati (trg_pendaftaran_sidang_bi).
     private $mahasiswa = [
         [
-            'nama_kelompok' => 'Pendaftaran Individu Alya',
             'nim'           => '2507411001',
             'status'        => 'diajukan',
         ],
         [
-            'nama_kelompok' => 'Pendaftaran Individu Hendra',
             'nim'           => '2507411008',
             'status'        => 'diterima',
         ],
@@ -481,19 +475,31 @@ class PendaftaranSkripsiSeederComponent extends Seeder
     public function run()
     {
         foreach ($this->mahasiswa as $data) {
-            $kelompokId    = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
             $mahasiswaId   = $this->idOf('mahasiswa', 'nim', $data['nim']);
-            $pendaftaranId = $this->idOf('pendaftaran', 'kelompok_id', $kelompokId);
+            $pendaftaranId = $this->pendaftaranIdForMahasiswa($mahasiswaId);
 
             $this->insert('pendaftaran_sidang', [[
                 'pendaftaran_id' => $pendaftaranId,
-                'kelompok_id'    => $kelompokId,
                 'mahasiswa_id'   => $mahasiswaId,
                 'jenis_sidang'   => 'skripsi',
                 'percobaan_ke'   => 1,
                 'status'         => $data['status'],
             ]], false);
         }
+    }
+
+    private function pendaftaranIdForMahasiswa($mahasiswaId)
+    {
+        $stmt = $this->db->prepare(
+            'SELECT pendaftaran_id FROM pendaftaran_pembahasan WHERE mahasiswa_id = ? LIMIT 1'
+        );
+        $stmt->execute([$mahasiswaId]);
+        $pendaftaranId = $stmt->fetchColumn();
+        if ($pendaftaranId === false) {
+            throw new RuntimeException("Pendaftaran pembahasan untuk mahasiswa {$mahasiswaId} tidak ditemukan.");
+        }
+
+        return (int) $pendaftaranId;
     }
 }
 
@@ -536,9 +542,7 @@ class SidangSkripsiSeederComponent extends Seeder
         foreach ($this->mahasiswa as $data) {
             $kelompokId          = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
             $mahasiswaId         = $this->idOf('mahasiswa', 'nim', $data['nim']);
-            $pendaftaranId       = $this->idOf('pendaftaran', 'kelompok_id', $kelompokId);
             $pendaftaranSidangId = $this->idWhere('pendaftaran_sidang', [
-                'pendaftaran_id' => $pendaftaranId,
                 'mahasiswa_id'   => $mahasiswaId,
                 'jenis_sidang'   => 'skripsi',
             ]);

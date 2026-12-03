@@ -46,7 +46,7 @@ class PembagianBimbingan
         $this->load->view($this->viewPath, [
             'rows' => $rows,
             'dosenList' => $this->model->getDaftarDosenPembimbing(),
-            'pilihanKelompok' => $this->model->getPilihanPembagianBimbingan(),
+            'pilihanMahasiswa' => $this->model->getPilihanPembagianBimbingan(),
             'search' => $search,
             'total' => $total,
             'perPage' => $this->perPage,
@@ -59,25 +59,25 @@ class PembagianBimbingan
     public function store()
     {
         $dosenId = (int) ($_POST['dosen_id'] ?? 0);
-        $kelompokIds = $this->getPostedKelompokIds();
+        $mahasiswaIds = $this->getPostedMahasiswaIds();
 
-        if ($dosenId < 1 || $kelompokIds === null || !$kelompokIds) {
-            $this->flash('danger', 'Pilih dosen dan minimal satu mahasiswa atau kelompok yang memenuhi syarat.');
+        if ($dosenId < 1 || $mahasiswaIds === null || !$mahasiswaIds) {
+            $this->flash('danger', 'Pilih dosen dan minimal satu mahasiswa yang memenuhi syarat.');
             $this->back();
         }
 
         try {
-            $ok = $this->model->createPembagianBimbingan($dosenId, $kelompokIds);
+            $ok = $this->model->createPembagianBimbingan($dosenId, $mahasiswaIds);
             if ($ok) {
                 require_once __DIR__ . '/../../core/NotificationMailer.php';
-                $mailRes = NotificationMailer::sendPembagianBimbingan($dosenId, $kelompokIds, false);
+                $mailRes = NotificationMailer::sendPembagianBimbingan($dosenId, $mahasiswaIds, false);
                 $msg = 'Pembagian bimbingan berhasil ditambahkan.';
                 if ($mailRes['sent'] > 0) {
                     $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
                 }
                 $this->flash('success', $msg);
             } else {
-                $this->flash('warning', 'Pilihan tidak valid, belum disetujui, atau sudah memiliki dosen pembimbing.');
+                $this->flash('warning', 'Mahasiswa tidak valid, belum disetujui, atau sudah memiliki dosen pembimbing.');
             }
         } catch (\Throwable $e) {
             error_log($e);
@@ -89,17 +89,17 @@ class PembagianBimbingan
 
     public function update($id)
     {
-        $kelompokIds = $this->getPostedKelompokIds();
-        if (!ctype_digit((string) $id) || (int) $id < 1 || $kelompokIds === null) {
+        $mahasiswaIds = $this->getPostedMahasiswaIds();
+        if (!ctype_digit((string) $id) || (int) $id < 1 || $mahasiswaIds === null) {
             $this->flash('danger', 'Data pembagian bimbingan tidak valid.');
             $this->back();
         }
 
         try {
-            $ok = $this->model->updatePembagianBimbingan((int) $id, $kelompokIds);
+            $ok = $this->model->updatePembagianBimbingan((int) $id, $mahasiswaIds);
             if ($ok) {
                 require_once __DIR__ . '/../../core/NotificationMailer.php';
-                $mailRes = NotificationMailer::sendPembagianBimbingan((int) $id, $kelompokIds, true);
+                $mailRes = NotificationMailer::sendPembagianBimbingan((int) $id, $mahasiswaIds, true);
                 $msg = 'Pembagian bimbingan berhasil diperbarui.';
                 if ($mailRes['sent'] > 0) {
                     $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
@@ -116,9 +116,9 @@ class PembagianBimbingan
         $this->back();
     }
 
-    private function getPostedKelompokIds()
+    private function getPostedMahasiswaIds()
     {
-        $posted = $_POST['kelompok_ids'] ?? [];
+        $posted = $_POST['mahasiswa_ids'] ?? [];
         if (!is_array($posted)) {
             return null;
         }

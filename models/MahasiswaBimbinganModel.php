@@ -226,7 +226,7 @@ class MahasiswaBimbinganModel
                JOIN mahasiswa m ON m.id = ak.mahasiswa_id
               WHERE ak.kelompok_id IN (" . implode(', ', $placeholders) . ")
                 AND ak.status_konfirmasi = 'disetujui'
-              ORDER BY ak.kelompok_id, (ak.peran = 'ketua') DESC, m.nama ASC, m.id ASC"
+              ORDER BY ak.kelompok_id, m.nama ASC, m.id ASC"
         );
         $stmt->execute($params);
 

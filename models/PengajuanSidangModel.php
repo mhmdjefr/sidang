@@ -27,27 +27,28 @@ class PengajuanSidangModel
     private function fromWhere($search)
     {
         $sql = " FROM pendaftaran_sidang ps
-                 JOIN anggota_kelompok ak
-                   ON ak.kelompok_id = ps.kelompok_id
-                  AND ak.mahasiswa_id = ps.mahasiswa_id
+                 JOIN pendaftaran p ON p.id = ps.pendaftaran_id
+                 LEFT JOIN anggota_kelompok ak
+                   ON ak.mahasiswa_id = ps.mahasiswa_id
                   AND ak.status_konfirmasi = 'disetujui'
+                  AND (p.kelompok_id IS NULL OR ak.kelompok_id = p.kelompok_id)
                  JOIN mahasiswa m ON m.id = ps.mahasiswa_id
-                 JOIN pendaftaran p
-                   ON p.id = ps.pendaftaran_id
-                  AND p.kelompok_id = ps.kelompok_id
-                  AND p.status = 'diterima'
-                 JOIN program_studi prodi ON prodi.id = m.program_studi_id
+                 LEFT JOIN program_studi prodi ON prodi.id = m.program_studi_id
                  LEFT JOIN kelas kls ON kls.id = m.kelas_id
-                 LEFT JOIN dosen_pembimbing_kelompok dpk ON dpk.id = (
-                        SELECT dpk2.id FROM dosen_pembimbing_kelompok dpk2
-                         WHERE dpk2.kelompok_id = ps.kelompok_id AND dpk2.status = 'aktif'
-                         ORDER BY dpk2.id ASC LIMIT 1)
-                 LEFT JOIN dosen d ON d.id = dpk.dosen_id
-                 LEFT JOIN pendaftaran_pembahasan pp ON pp.pendaftaran_id = ps.pendaftaran_id AND pp.mahasiswa_id = m.id
+                 LEFT JOIN bimbingan_mahasiswa bm ON bm.id = (
+                        SELECT bm2.id FROM bimbingan_mahasiswa bm2
+                         WHERE bm2.mahasiswa_id = ps.mahasiswa_id
+                           AND bm2.status = 'aktif'
+                         ORDER BY bm2.id ASC LIMIT 1)
+                 LEFT JOIN dosen d ON d.id = bm.dosen_id
+                 LEFT JOIN pendaftaran_pembahasan pp
+                   ON pp.pendaftaran_id = ps.pendaftaran_id
+                  AND pp.mahasiswa_id = m.id
                  LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
                  LEFT JOIN topik t ON t.id = pb.topik_id
                 WHERE ps.jenis_sidang = 'skripsi'
                   AND ps.status = 'diajukan'
+                  AND p.status = 'diterima'
                   AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = ps.id)";
         $params = [];
 
@@ -81,7 +82,7 @@ class PengajuanSidangModel
 
         $stmt = $this->db->prepare(
             "SELECT ps.id,
-                    ps.kelompok_id,
+                    COALESCE(p.kelompok_id, ak.kelompok_id) AS kelompok_id,
                     ps.jenis_sidang,
                     ps.status,
                     ps.tanggal_pengajuan AS tanggal,
@@ -145,7 +146,8 @@ class PengajuanSidangModel
         [$from, $params] = $this->fromWhere('');
 
         $stmt = $this->db->prepare(
-            'SELECT ps.id, ps.kelompok_id, ps.jenis_sidang, ps.status, m.nama AS mahasiswa'
+            'SELECT ps.id, COALESCE(p.kelompok_id, ak.kelompok_id) AS kelompok_id,
+                    ps.jenis_sidang, ps.status, m.nama AS mahasiswa'
             . $from . ' AND ps.id = :id'
         );
         $stmt->execute($params + [':id' => (int) $id]);
@@ -157,7 +159,7 @@ class PengajuanSidangModel
     // helper: ambil data pendukung untuk banyak baris sekaligus
     // ------------------------------------------------------------------
 
-    /** @return array kelompok_id => approved student details (ketua lebih dulu) */
+    /** @return array kelompok_id => approved student details */
     private function getAnggota(array $kelompokIds)
     {
         $kelompokIds = array_values(array_unique(array_map('intval', $kelompokIds)));
@@ -174,7 +176,7 @@ class PengajuanSidangModel
                LEFT JOIN program_studi prodi ON prodi.id = m.program_studi_id
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
               WHERE ak.kelompok_id IN ($in) AND ak.status_konfirmasi = 'disetujui'
-              ORDER BY (ak.peran = 'ketua') DESC, ak.id ASC"
+              ORDER BY ak.id ASC"
         );
         $stmt->execute($kelompokIds);
 
