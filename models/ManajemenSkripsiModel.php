@@ -237,19 +237,20 @@ class ManajemenSkripsiModel
     }
 
     // ================================================================
-    // DOSEN PILIHAN: Diambil dari tabel pilihan_dosen
-    // (1 mahasiswa/kelompok memiliki 3 baris di tabel pilihan_dosen)
+    // DOSEN PILIHAN: Diambil dari tabel pilihan_dosen per mahasiswa
+    // (1 mahasiswa memiliki 3 baris di tabel pilihan_dosen)
     // ================================================================
     private function getDosenPilihan($pendaftaranId)
     {
         if (!$pendaftaranId) return [];
 
         $sql = "
-            SELECT d.id, d.nama, d.nip
+            SELECT d.id, d.nama, d.nip, pd.mahasiswa_id, m.nama AS mahasiswa_nama
             FROM pilihan_dosen pd
             JOIN dosen d ON d.id = pd.dosen_id
+            LEFT JOIN mahasiswa m ON m.id = pd.mahasiswa_id
             WHERE pd.pendaftaran_id = ?
-            ORDER BY pd.id ASC
+            ORDER BY pd.mahasiswa_id ASC, pd.id ASC
         ";
         $stmt = $this->conn->prepare($sql);
         $stmt->execute([$pendaftaranId]);

@@ -175,10 +175,11 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                 <h5 class="fw-bold mb-0" style="font-size: 1rem;">Undangan Bergabung Kelompok Pendaftaran</h5>
             </div>
             <p class="text-muted small mb-3">
-                Kelompok ini hanya digunakan untuk pendaftaran awal. Setelah bergabung, proses bimbingan dan sidang tetap berjalan sendiri-sendiri.
+                Kelompok ini hanya digunakan untuk pendaftaran awal. Setelah bergabung, Anda wajib mengisi sub judul serta 3 pilihan dosen pembimbing Anda sendiri, dan proses bimbingan/sidang berjalan mandiri.
             </p>
             <div class="d-flex flex-column gap-2">
                 <?php foreach ($pendingInvitations as $inv): ?>
+                    <?php $invModalId = 'modalTerimaUndangan-' . (int) $inv['anggota_kelompok_id']; ?>
                     <div class="bg-white border rounded-3 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <div>
                             <div class="fw-bold text-dark" style="font-size: 0.9rem;">
@@ -196,17 +197,83 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                                     Tolak
                                 </button>
                             </form>
-                            <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/respon-undangan') ?>" class="m-0">
-                                <input type="hidden" name="anggota_kelompok_id" value="<?= (int) $inv['anggota_kelompok_id'] ?>">
-                                <input type="hidden" name="aksi" value="terima">
-                                <button type="submit" class="btn btn-sm btn-success rounded-3 px-3 fw-semibold">
-                                    Terima &amp; Gabung
-                                </button>
-                            </form>
+                            <button type="button" class="btn btn-sm btn-success rounded-3 px-3 fw-semibold"
+                                    data-bs-toggle="modal" data-bs-target="#<?= $e($invModalId) ?>">
+                                Terima &amp; Gabung
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Modal Terima Undangan: wajib isi Sub Judul & 3 Dosen Pembimbing -->
+                    <div class="modal fade" id="<?= $e($invModalId) ?>" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 shadow rounded-4">
+                                <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/respon-undangan') ?>" class="js-invite-accept-form">
+                                    <input type="hidden" name="anggota_kelompok_id" value="<?= (int) $inv['anggota_kelompok_id'] ?>">
+                                    <input type="hidden" name="aksi" value="terima">
+
+                                    <div class="modal-header border-bottom px-4 py-3">
+                                        <div>
+                                            <h6 class="modal-title fw-bold mb-0" style="color: #004684;">Terima Undangan Kelompok</h6>
+                                            <small class="text-muted">Lengkapi sub judul &amp; 3 pilihan dosen pembimbing Anda</small>
+                                        </div>
+                                        <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+
+                                    <div class="modal-body px-4 py-3">
+                                        <div class="p-2 px-3 rounded-3 mb-3" style="background-color: #eef5fc; border-left: 3px solid #004684;">
+                                            <div class="small text-muted">Topik / Judul Kelompok:</div>
+                                            <div class="fw-semibold small text-dark"><?= $e($inv['judul_usulan'] ?: ($inv['topik_nama'] ?: $inv['nama_kelompok'])) ?></div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="pm-label">Sub Judul Anda <span class="text-danger">*</span></label>
+                                            <input type="text" name="sub_judul" class="form-control form-control-sm"
+                                                   placeholder="Masukkan sub judul penelitian Anda..." required>
+                                        </div>
+
+                                        <?php for ($idx = 1; $idx <= 3; $idx++): ?>
+                                            <div class="mb-2">
+                                                <label class="pm-label">Pilihan Dosen Pembimbing <?= $idx ?> <span class="text-danger">*</span></label>
+                                                <select name="dosen_<?= $idx ?>" class="form-select form-select-sm js-inv-dosen" required>
+                                                    <option value="">Pilih dosen pembimbing <?= $idx ?>...</option>
+                                                    <?php foreach ($dosenList as $d): ?>
+                                                        <option value="<?= (int) $d['id'] ?>"><?= $e($d['nama']) ?></option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                            </div>
+                                        <?php endfor; ?>
+
+                                        <div class="text-danger small mt-2 d-none js-inv-dosen-err">
+                                            Ketiga pilihan dosen pembimbing harus berbeda.
+                                        </div>
+                                    </div>
+
+                                    <div class="modal-footer border-top px-4 py-2">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                                        <button type="submit" class="btn btn-sm btn-success fw-semibold px-3">Konfirmasi &amp; Gabung</button>
+                                    </div>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 <?php endforeach; ?>
             </div>
+            <script>
+                document.querySelectorAll('.js-invite-accept-form').forEach(function (form) {
+                    form.addEventListener('submit', function (e) {
+                        var selects = Array.from(form.querySelectorAll('.js-inv-dosen'));
+                        var vals = selects.map(function (s) { return s.value; }).filter(Boolean);
+                        var errEl = form.querySelector('.js-inv-dosen-err');
+                        if (vals.length === 3 && new Set(vals).size < 3) {
+                            e.preventDefault();
+                            if (errEl) errEl.classList.remove('d-none');
+                        } else if (errEl) {
+                            errEl.classList.add('d-none');
+                        }
+                    });
+                });
+            </script>
         </div>
     <?php endif; ?>
 
@@ -545,10 +612,17 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                                     }
                                 ?>
                                 <div class="pm-readonly-box py-2 d-flex justify-content-between align-items-center gap-2">
-                                    <span>
-                                        <strong>#<?= $no++ ?></strong>
-                                        <?= $e($ang['nama'] ?? '-') ?> (<?= $e($ang['nim'] ?? '-') ?>)
-                                    </span>
+                                    <div>
+                                        <div>
+                                            <strong>#<?= $no++ ?></strong>
+                                            <?= $e($ang['nama'] ?? '-') ?> (<?= $e($ang['nim'] ?? '-') ?>)
+                                        </div>
+                                        <?php if (!empty($ang['sub_judul'])): ?>
+                                            <div class="text-muted" style="font-size: 0.75rem;">
+                                                Sub Judul: <?= $e($ang['sub_judul']) ?>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
                                     <?= $badgeHtml ?>
                                 </div>
                             <?php endforeach; ?>

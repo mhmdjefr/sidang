@@ -36,6 +36,8 @@ class PengajuanMateri
             && $existing !== null
             && ($existing['status_pendaftaran'] ?? '') === 'ditolak';
 
+        $dosenList = $this->model->getDosenList();
+
         if ($existing !== null && !$isAjukanUlang) {
             $accSteps = $this->buildAccSteps($existing);
             $this->load->view('views/mahasiswa/pengajuanMateri/index.php', [
@@ -43,6 +45,7 @@ class PengajuanMateri
                 'menuKey'            => 'mahasiswa',
                 'step'               => 'status',
                 'mahasiswa'          => $mhs,
+                'dosenList'          => $dosenList,
                 'existing'           => $existing,
                 'accSteps'           => $accSteps,
                 'pendingInvitations' => $pendingInvitations,
@@ -51,7 +54,6 @@ class PengajuanMateri
             return;
         }
 
-        $dosenList     = $this->model->getDosenList();
         $topikList     = $this->model->getTopikList();
         $mahasiswaList = $this->model->getAvailableMahasiswa($mahasiswaId);
 
@@ -274,30 +276,80 @@ class PengajuanMateri
 
     /**
      * Endpoint konfirmasi undangan anggota kelompok (dari tautan email GET atau tombol aplikasi POST).
+     * Jika menerima undangan, anggota wajib mengisi sub judul dan 3 dosen pembimbing.
      */
     public function responUndangan()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $mhs = $this->requireMahasiswa();
-            if ($mhs === null) {
-                return;
-            }
             $akId = (int) ($_POST['anggota_kelompok_id'] ?? 0);
             $aksi = ($_POST['aksi'] ?? '') === 'terima' ? 'terima' : 'tolak';
+            $sig  = (string) ($_POST['sig'] ?? '');
+
+            $viaEmailToken = false;
+            $targetMahasiswaId = 0;
+
+            if ($sig !== '') {
+                $inv = $this->model->getInvitationById($akId);
+                if ($inv === null || !hash_equals($this->signInvitation($akId, (int) $inv['mahasiswa_id'], $aksi), $sig)) {
+                    http_response_code(400);
+                    echo 'Token konfirmasi undangan tidak valid.';
+                    return;
+                }
+                $viaEmailToken = true;
+                $targetMahasiswaId = (int) $inv['mahasiswa_id'];
+            } else {
+                $mhs = $this->requireMahasiswa();
+                if ($mhs === null) {
+                    return;
+                }
+                $targetMahasiswaId = (int) $mhs['id'];
+            }
 
             try {
-                $statusBaru = $this->model->respondInvitation($akId, (int) $mhs['id'], $aksi);
+                $memberData = [];
+                if ($aksi === 'terima') {
+                    $subJudul = trim((string) ($_POST['sub_judul'] ?? ''));
+                    $dosenIds = [
+                        (int) ($_POST['dosen_1'] ?? 0),
+                        (int) ($_POST['dosen_2'] ?? 0),
+                        (int) ($_POST['dosen_3'] ?? 0),
+                    ];
+                    if ($subJudul === '') {
+                        throw new \RuntimeException('Sub judul wajib diisi sebelum menerima undangan.');
+                    }
+                    if (in_array(0, $dosenIds, true) || count(array_unique($dosenIds)) < 3) {
+                        throw new \RuntimeException('Wajib memilih 3 dosen pembimbing yang berbeda.');
+                    }
+                    $memberData = [
+                        'sub_judul' => $subJudul,
+                        'dosen_ids' => $dosenIds,
+                    ];
+                }
+
+                $statusBaru = $this->model->respondInvitation($akId, $targetMahasiswaId, $aksi, $memberData);
                 $_SESSION['flash'] = [
                     'type'    => $statusBaru === 'disetujui' ? 'success' : 'info',
                     'message' => $statusBaru === 'disetujui'
-                        ? 'Anda bergabung untuk pendaftaran kelompok. Proses bimbingan dan sidang selanjutnya tetap berjalan mandiri.'
+                        ? 'Anda bergabung dalam kelompok dengan sub judul & 3 pilihan dosen pembimbing Anda. Proses bimbingan dan sidang selanjutnya tetap berjalan mandiri.'
                         : 'Anda telah menolak undangan kelompok tersebut.',
                 ];
             } catch (\Throwable $e) {
                 $_SESSION['flash'] = ['type' => 'danger', 'message' => $e->getMessage()];
+                if ($viaEmailToken && $aksi === 'terima') {
+                    header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-materi/respon-undangan?' . http_build_query([
+                        'id'   => $akId,
+                        'aksi' => 'terima',
+                        'sig'  => $sig,
+                    ]));
+                    exit();
+                }
             }
 
-            header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-materi');
+            if ($viaEmailToken && empty($_SESSION['user_id'])) {
+                header('Location: ' . BASE_URL . '/auth');
+            } else {
+                header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-materi');
+            }
             exit();
         }
 
@@ -313,12 +365,25 @@ class PengajuanMateri
             return;
         }
 
+        if ($aksi === 'terima' && $inv['status_konfirmasi'] === 'menunggu') {
+            $flash = $_SESSION['flash'] ?? null;
+            unset($_SESSION['flash']);
+            $this->load->view('views/mahasiswa/pengajuanMateri/terima_undangan.php', [
+                'slug'       => 'mahasiswa/pengajuan-materi',
+                'invitation' => $inv,
+                'dosenList'  => $this->model->getDosenList(),
+                'sig'        => $sig,
+                'flash'      => $flash,
+            ]);
+            return;
+        }
+
         try {
             $statusBaru = $this->model->respondInvitation($akId, (int) $inv['mahasiswa_id'], $aksi);
             $_SESSION['flash'] = [
                 'type'    => $statusBaru === 'disetujui' ? 'success' : 'info',
                 'message' => $statusBaru === 'disetujui'
-                    ? 'Undangan kelompok diterima. Pendaftaran dilanjutkan dan proses bimbingan/sidang Anda tetap mandiri.'
+                    ? 'Undangan kelompok sudah diterima sebelumnya.'
                     : 'Undangan kelompok ditolak.',
             ];
         } catch (\Throwable $e) {

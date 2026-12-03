@@ -16,7 +16,10 @@ class DosenModel
     private function baseSelect()
     {
         // role dosen (Pembimbing / Penguji) diambil dari tabel akun_role
-        return "SELECT d.id, d.nip, d.nama,
+        return "SELECT d.id, d.nip, d.nama, d.kuota_bimbingan,
+                       (SELECT COUNT(*)
+                          FROM bimbingan_mahasiswa bm
+                         WHERE bm.dosen_id = d.id AND bm.status = 'aktif') AS jumlah_bimbingan_aktif,
                        a.email,
                        a.status,
                        COALESCE((SELECT GROUP_CONCAT(
@@ -164,8 +167,11 @@ class DosenModel
             $akunId = $this->db->lastInsertId();
 
             // 2. dosen
-            $stmt = $this->db->prepare("INSERT INTO dosen (akun_id, tipe_profil, nip, nama) VALUES (?, 'dosen', ?, ?)");
-            $stmt->execute([$akunId, $data['nip'], $data['nama']]);
+            $kuota = isset($data['kuota_bimbingan']) && $data['kuota_bimbingan'] !== ''
+                ? max(0, (int) $data['kuota_bimbingan'])
+                : 10;
+            $stmt = $this->db->prepare("INSERT INTO dosen (akun_id, tipe_profil, nip, nama, kuota_bimbingan) VALUES (?, 'dosen', ?, ?, ?)");
+            $stmt->execute([$akunId, $data['nip'], $data['nama'], $kuota]);
             $id = $this->db->lastInsertId();
 
             // 3. role dosen
@@ -198,8 +204,11 @@ class DosenModel
                 $stmt->execute([$data['email'], $akunId]);
             }
 
-            $stmt = $this->db->prepare("UPDATE dosen SET nip = ?, nama = ? WHERE id = ?");
-            $stmt->execute([$data['nip'], $data['nama'], $id]);
+            $kuota = isset($data['kuota_bimbingan']) && $data['kuota_bimbingan'] !== ''
+                ? max(0, (int) $data['kuota_bimbingan'])
+                : 10;
+            $stmt = $this->db->prepare("UPDATE dosen SET nip = ?, nama = ?, kuota_bimbingan = ? WHERE id = ?");
+            $stmt->execute([$data['nip'], $data['nama'], $kuota, $id]);
 
             $this->syncRoles($akunId, $data['roles']);
 
@@ -249,6 +258,24 @@ class DosenModel
             $this->db->rollBack();
             throw $e;
         }
+    }
+
+    public function updateKuotaBulk(array $ids, int $kuota)
+    {
+        if ($kuota < 0 || $kuota > 1000) {
+            throw new InvalidArgumentException('Kuota bimbingan harus antara 0 hingga 1000.');
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($id) => $id > 0)));
+        if (empty($ids)) {
+            return 0;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+
+        $stmt = $this->db->prepare("UPDATE dosen SET kuota_bimbingan = ? WHERE id IN ($placeholders)");
+        $stmt->execute(array_merge([$kuota], $ids));
+        return $stmt->rowCount();
     }
 
     public function delete($id)
@@ -351,6 +378,7 @@ class DosenModel
             $nama    = '';
             $email   = '';
             $roleStr = '';
+            $kuota   = '10';
             $status  = 'aktif';
 
             foreach ($row as $k => $v) {
@@ -359,6 +387,7 @@ class DosenModel
                 elseif (strpos($lk, 'nama') !== false) $nama = trim((string)$v);
                 elseif (strpos($lk, 'email') !== false) $email = trim((string)$v);
                 elseif (strpos($lk, 'role') !== false) $roleStr = trim((string)$v);
+                elseif (strpos($lk, 'kuota') !== false) $kuota = trim((string)$v);
                 elseif (strpos($lk, 'status') !== false) $status = strtolower(trim((string)$v));
             }
 
@@ -382,6 +411,8 @@ class DosenModel
                 $roles = ['pembimbing', 'penguji'];
             }
 
+            $kuotaInt = (ctype_digit($kuota) && (int) $kuota >= 0 && (int) $kuota <= 1000) ? (int) $kuota : 10;
+
             try {
                 $cek = $this->db->prepare("SELECT id FROM dosen WHERE nip = ?");
                 $cek->execute([$nip]);
@@ -389,20 +420,22 @@ class DosenModel
 
                 if ($existingId) {
                     $this->update($existingId, [
-                        'nip'    => $nip,
-                        'nama'   => $nama,
-                        'email'  => $email,
-                        'status' => $status,
-                        'roles'  => $roles,
+                        'nip'             => $nip,
+                        'nama'            => $nama,
+                        'email'           => $email,
+                        'kuota_bimbingan' => $kuotaInt,
+                        'status'          => $status,
+                        'roles'           => $roles,
                     ]);
                     $skipped++;
                 } else {
                     $this->create([
-                        'nip'    => $nip,
-                        'nama'   => $nama,
-                        'email'  => $email,
-                        'status' => $status,
-                        'roles'  => $roles,
+                        'nip'             => $nip,
+                        'nama'            => $nama,
+                        'email'           => $email,
+                        'kuota_bimbingan' => $kuotaInt,
+                        'status'          => $status,
+                        'roles'           => $roles,
                     ]);
                     $success++;
                 }

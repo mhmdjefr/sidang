@@ -93,6 +93,16 @@ $slug    = $slug ?? '';
                                 </div>
                             </div>
 
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" for="field-kuota_bimbingan">
+                                    Kuota Bimbingan (Maks. Mahasiswa) <span class="text-danger js-edit-only">*</span>
+                                </label>
+                                <input type="number" id="field-kuota_bimbingan" name="kuota_bimbingan"
+                                       class="form-control bg-detail form-control-custom"
+                                       min="0" max="1000" value="10"
+                                       placeholder="Masukkan jumlah kuota bimbingan..." required>
+                            </div>
+
                             <div>
                                 <label class="form-label fw-semibold small">
                                     Status Akun <span class="text-danger js-edit-only">*</span>

@@ -10,9 +10,10 @@ $up        = '../..';              // views/komite/mahasiswa/ -> views/
 $rows = $rows ?? [];
 
 // data tambahan khusus halaman Mahasiswa
-$prodiList    = $prodiList    ?? [];
-$kelasByProdi = $kelasByProdi ?? [];
-$totalAktif   = $totalAktif   ?? 0;
+$prodiList         = $prodiList         ?? [];
+$kelasByProdi      = $kelasByProdi      ?? [];
+$tahunAkademikList = $tahunAkademikList ?? [];
+$totalAktif        = $totalAktif        ?? 0;
 
 // ====================================================================
 // KONFIGURASI HALAMAN -- ubah untuk tiap halaman
@@ -20,12 +21,14 @@ $totalAktif   = $totalAktif   ?? 0;
 
 // Kolom tabel:  'kunci_kolom_db' => 'Judul Kolom'
 $columns = [
-        'nama'   => 'Nama',        
-        'email'  => 'Email',
-        'no_hp'  => 'No HP',
-        'prodi'  => 'Prodi',
-        'kelas'  => 'Kelas',
-        'status' => 'Status',
+        'nama'           => 'Nama',
+        'email'          => 'Email',
+        'no_hp'          => 'No HP',
+        'prodi'          => 'Prodi',
+        'kelas'          => 'Kelas',
+        'semester'       => 'Semester',
+        'tahun_akademik' => 'Tahun Akademik',
+        'status'         => 'Status',
 ];
 
 $subText = [

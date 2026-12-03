@@ -50,9 +50,10 @@ class Mahasiswa
             'perPage'      => $perPage,
             'flash'        => $flash,
 
-            'totalAktif'   => $this->model->countAktif(),
-            'prodiList'    => $this->model->getProdiList(),
-            'kelasByProdi' => $this->model->getKelasByProdi(),
+            'totalAktif'        => $this->model->countAktif(),
+            'prodiList'         => $this->model->getProdiList(),
+            'kelasByProdi'      => $this->model->getKelasByProdi(),
+            'tahunAkademikList' => $this->model->getTahunAkademikList(),
         ]);
     }
 
@@ -164,7 +165,7 @@ class Mahasiswa
 
         $headers = [
             'No', 'NIM', 'Nama Lengkap', 'Email', 'No. HP',
-            'Program Studi', 'Kelas', 'Status Mahasiswa',
+            'Program Studi', 'Kelas', 'Semester', 'Tahun Akademik', 'Status Mahasiswa',
             'Nama Orang Tua / Wali', 'No. HP Orang Tua / Wali'
         ];
         $rows = [];
@@ -178,6 +179,8 @@ class Mahasiswa
                 $row['no_hp'] ?? '-',
                 $row['prodi'] ?? '-',
                 $row['kelas'] ?? '-',
+                $row['semester'] ?? '-',
+                $row['tahun_akademik'] ?? '-',
                 ucfirst($row['status'] ?? 'aktif'),
                 $row['ortu_nama'] ?? '-',
                 $row['ortu_no_hp'] ?? '-',
@@ -194,7 +197,7 @@ class Mahasiswa
 
         $headers = [
             'NIM', 'Nama Lengkap', 'Email', 'No HP',
-            'Program Studi', 'Kelas', 'Status',
+            'Program Studi', 'Kelas', 'Semester', 'Tahun Akademik', 'Status',
             'Nama Orang Tua / Wali', 'No HP Wali'
         ];
 
@@ -245,22 +248,24 @@ class Mahasiswa
     private function getFormData()
     {
         return [
-            'nama'       => trim($_POST['nama'] ?? ''),
-            'nim'        => trim($_POST['nim'] ?? ''),
-            'email'      => trim($_POST['email'] ?? ''),
-            'no_hp'      => trim($_POST['no_hp'] ?? ''),
-            'prodi'      => trim($_POST['prodi'] ?? ''),
-            'kelas'      => trim($_POST['kelas'] ?? ''),
-            'status'     => trim($_POST['status'] ?? ''),
-            'ortu_nama'  => trim($_POST['ortu_nama'] ?? ''),
-            'ortu_no_hp' => trim($_POST['ortu_no_hp'] ?? ''),
+            'nama'           => trim($_POST['nama'] ?? ''),
+            'nim'            => trim($_POST['nim'] ?? ''),
+            'email'          => trim($_POST['email'] ?? ''),
+            'no_hp'          => trim($_POST['no_hp'] ?? ''),
+            'prodi'          => trim($_POST['prodi'] ?? ''),
+            'kelas'          => trim($_POST['kelas'] ?? ''),
+            'semester'       => trim($_POST['semester'] ?? ''),
+            'tahun_akademik' => trim($_POST['tahun_akademik'] ?? ''),
+            'status'         => trim($_POST['status'] ?? ''),
+            'ortu_nama'      => trim($_POST['ortu_nama'] ?? ''),
+            'ortu_no_hp'     => trim($_POST['ortu_no_hp'] ?? ''),
         ];
     }
 
     // return pesan error, atau null kalau valid
     private function validate($data)
     {
-        foreach (['nama', 'nim', 'email', 'no_hp', 'prodi', 'kelas', 'ortu_nama', 'ortu_no_hp'] as $field) {
+        foreach (['nama', 'nim', 'email', 'no_hp', 'prodi', 'kelas', 'semester', 'tahun_akademik', 'ortu_nama', 'ortu_no_hp'] as $field) {
             if ($data[$field] === '') {
                 return 'Semua bidang bertanda bintang wajib diisi.';
             }
@@ -272,6 +277,14 @@ class Mahasiswa
 
         if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             return 'Format email tidak valid.';
+        }
+
+        if (!ctype_digit($data['semester']) || (int) $data['semester'] < 1 || (int) $data['semester'] > 14) {
+            return 'Semester tidak valid (harus 1 sampai 14).';
+        }
+
+        if (!preg_match('/^\d{4}\/\d{4}$/', $data['tahun_akademik'])) {
+            return 'Format tahun akademik tidak valid (contoh: 2026/2027).';
         }
 
         $prodiList = $this->model->getProdiList();

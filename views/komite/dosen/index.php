@@ -18,10 +18,11 @@ $totalAktif = $totalAktif ?? 0;
 
 // Kolom tabel:  'kunci_kolom_db' => 'Judul Kolom'
 $columns = [
-        'nama'   => 'Nama',        
-        'email'  => 'Email',
-        'role'   => 'Role',
-        'status' => 'Status',
+        'nama'            => 'Nama',
+        'email'           => 'Email',
+        'role'            => 'Role',
+        'kuota_bimbingan' => 'Kuota Bimbingan',
+        'status'          => 'Status',
 ];
 $subText = [
     'nama' => ['key' => 'nip', 'prefix' => 'NIP: '],
@@ -210,6 +211,10 @@ if (is_file($formFile)) {
                                 </ul>
                             </div>
 
+                            <button type="button" class="btn btn-sidang-outline" id="btnBukaAturKuota" style="font-size: 14px;">
+                                <i class="bi bi-sliders me-1"></i> Atur Kuota
+                            </button>
+
                             <div class="dropdown">
                                 <button class="btn btn-sidang-outline dropdown-toggle" style="font-size: 14px;" type="button"
                                         data-bs-toggle="dropdown" aria-expanded="false">
@@ -291,6 +296,15 @@ if (is_file($formFile)) {
                                                         <?php else: ?>
                                                             <span class="badge rounded-pill badge-nonaktif fw-semibold"><i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Nonaktif</span>
                                                         <?php endif; ?>
+                                                    <?php elseif ($key === 'kuota_bimbingan'): ?>
+                                                        <?php
+                                                        $aktifBimbingan = (int) ($row['jumlah_bimbingan_aktif'] ?? 0);
+                                                        $maksKuota      = (int) ($row['kuota_bimbingan'] ?? 10);
+                                                        $penuh          = $maksKuota > 0 && $aktifBimbingan >= $maksKuota;
+                                                        ?>
+                                                        <span class="badge rounded-pill <?= $penuh ? 'bg-warning-subtle text-warning-emphasis' : 'bg-primary-subtle text-primary' ?> fw-semibold px-2 py-1">
+                                                            <?= $aktifBimbingan ?> / <?= $maksKuota ?> Mahasiswa
+                                                        </span>
                                                     <?php elseif (isset($subText[$key])): ?>
                                                         <div class="cell-ellipsis" title="<?= htmlspecialchars($cell) ?>"><?= htmlspecialchars($cell) ?></div>
                                                         <div class="cell-sub cell-ellipsis"><?= htmlspecialchars($subText[$key]['prefix'] . $row[$subText[$key]['key']]) ?></div>
@@ -535,6 +549,42 @@ if (is_file($formFile)) {
         </div>
     </div>
 
+    <!-- Modal Atur Kuota Bimbingan Dosen (Massal / Terpilih) -->
+    <div class="modal fade" id="modalAturKuotaDosen" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header px-4 py-3 border-bottom">
+                    <div class="d-flex align-items-center gap-3">
+                        <div style="width: 8px; height: 28px; background-color: var(--primary); border-radius: 4px;"></div>
+                        <div>
+                            <h5 class="fw-bold mb-0" style="color: var(--primary);">Atur Kuota Bimbingan Dosen</h5>
+                            <small style="font-size: 0.72rem; color: var(--color-text-desc);">Tetapkan batas maksimal mahasiswa bimbingan</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="formAturKuotaDosen" action="<?= BASE_URL ?>/<?= $slug ?>/kuota/update" method="POST">
+                    <div class="modal-body p-4">
+                        <p class="small mb-3" id="bulkKuotaMessage"></p>
+                        <div id="bulkKuotaIdsContainer"></div>
+
+                        <div id="bulkKuotaInputGroup">
+                            <label class="form-label fw-semibold small" for="bulkKuotaInput">
+                                Jumlah Kuota Bimbingan <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" id="bulkKuotaInput" name="kuota_bimbingan"
+                                   class="form-control form-control-custom" min="0" max="1000" value="10" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer px-4 py-2 bg-light border-top">
+                        <button type="button" class="btn btn-outline-secondary px-3" data-bs-dismiss="modal" id="btnBulkKuotaCancel">Batal</button>
+                        <button type="submit" class="btn btn-sidang px-4" id="btnBulkKuotaSubmit">Simpan Kuota</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <script>
         (function () {
             var baseUrl = '<?= BASE_URL ?>';
@@ -635,6 +685,53 @@ if (is_file($formFile)) {
 
                         showBulkModal();
                     });
+                });
+            }
+
+            // ---------- Atur Kuota Bimbingan Massal ----------
+            var btnBukaAturKuota      = document.getElementById('btnBukaAturKuota');
+            var modalAturKuotaEl      = document.getElementById('modalAturKuotaDosen');
+            if (btnBukaAturKuota && modalAturKuotaEl) {
+                var bulkKuotaIdsContainer = document.getElementById('bulkKuotaIdsContainer');
+                var bulkKuotaMessage      = document.getElementById('bulkKuotaMessage');
+                var bulkKuotaInputGroup   = document.getElementById('bulkKuotaInputGroup');
+                var bulkKuotaInput        = document.getElementById('bulkKuotaInput');
+                var btnBulkKuotaSubmit    = document.getElementById('btnBulkKuotaSubmit');
+                var btnBulkKuotaCancel    = document.getElementById('btnBulkKuotaCancel');
+
+                btnBukaAturKuota.addEventListener('click', function () {
+                    var checkedBoxes = Array.prototype.slice.call(document.querySelectorAll('.row-check:checked'));
+                    bulkKuotaIdsContainer.innerHTML = '';
+
+                    if (checkedBoxes.length === 0) {
+                        bulkKuotaMessage.textContent = 'Pilih minimal satu dosen terlebih dahulu menggunakan kotak centang di tabel.';
+                        bulkKuotaInputGroup.classList.add('d-none');
+                        btnBulkKuotaSubmit.classList.add('d-none');
+                        btnBulkKuotaCancel.textContent = 'Tutup';
+                    } else {
+                        checkedBoxes.forEach(function (cb) {
+                            var hidden = document.createElement('input');
+                            hidden.type = 'hidden';
+                            hidden.name = 'ids[]';
+                            hidden.value = cb.value;
+                            bulkKuotaIdsContainer.appendChild(hidden);
+                        });
+                        if (checkedBoxes.length === 1) {
+                            var tr  = checkedBoxes[0].closest('tr');
+                            var row = tr && tr.dataset.row ? JSON.parse(tr.dataset.row) : {};
+                            bulkKuotaInput.value = row.kuota_bimbingan !== undefined ? row.kuota_bimbingan : 10;
+                        } else {
+                            bulkKuotaInput.value = 10;
+                        }
+                        bulkKuotaMessage.textContent = 'Tetapkan kuota bimbingan untuk ' + checkedBoxes.length + ' dosen terpilih.';
+                        bulkKuotaInputGroup.classList.remove('d-none');
+                        btnBulkKuotaSubmit.classList.remove('d-none');
+                        btnBulkKuotaCancel.textContent = 'Batal';
+                    }
+
+                    if (window.bootstrap && window.bootstrap.Modal) {
+                        window.bootstrap.Modal.getOrCreateInstance(modalAturKuotaEl).show();
+                    }
                 });
             }
 

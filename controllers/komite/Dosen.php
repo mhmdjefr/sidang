@@ -86,6 +86,10 @@ class Dosen
             $this->ubahStatus();
             return;
         }
+        if ($id === 'kuota') {
+            $this->ubahKuota();
+            return;
+        }
 
         if ($this->model->getById($id) === null) {
             http_response_code(404);
@@ -155,6 +159,28 @@ class Dosen
         }
     }
 
+    private function ubahKuota()
+    {
+        $ids   = $_POST['ids'] ?? [];
+        $kuota = trim((string) ($_POST['kuota_bimbingan'] ?? ''));
+
+        if (!is_array($ids) || empty($ids)) {
+            $this->redirect('warning', 'Pilih minimal satu dosen terlebih dahulu.');
+        }
+
+        if (!ctype_digit($kuota) || (int) $kuota < 0 || (int) $kuota > 1000) {
+            $this->redirect('danger', 'Kuota bimbingan harus berupa angka bulat antara 0 sampai 1000.');
+        }
+
+        try {
+            $kuotaInt = (int) $kuota;
+            $updated  = $this->model->updateKuotaBulk($ids, $kuotaInt);
+            $this->redirect('success', "Kuota bimbingan {$updated} dosen berhasil ditetapkan menjadi {$kuotaInt} mahasiswa.");
+        } catch (Throwable $e) {
+            $this->redirect('danger', 'Gagal menetapkan kuota bimbingan dosen.');
+        }
+    }
+
     public function export()
     {
         require_once __DIR__ . '/../../core/ExcelHelper.php';
@@ -163,7 +189,7 @@ class Dosen
         $filter = trim($_GET['filter'] ?? '');
         $data   = $this->model->getAllForExport($search, $filter);
 
-        $headers = ['No', 'NIP', 'Nama Lengkap', 'Email', 'Role', 'Status Akun'];
+        $headers = ['No', 'NIP', 'Nama Lengkap', 'Email', 'Role', 'Kuota Bimbingan', 'Status Akun'];
         $rows    = [];
 
         foreach ($data as $i => $row) {
@@ -173,6 +199,7 @@ class Dosen
                 $row['nama'],
                 $row['email'],
                 $row['role'],
+                (int) ($row['kuota_bimbingan'] ?? 10),
                 ucfirst($row['status'] ?? 'aktif'),
             ];
         }
@@ -185,7 +212,7 @@ class Dosen
     {
         require_once __DIR__ . '/../../core/ExcelHelper.php';
 
-        $headers = ['NIP', 'Nama Lengkap', 'Email', 'Role', 'Status'];
+        $headers = ['NIP', 'Nama Lengkap', 'Email', 'Role', 'Kuota Bimbingan', 'Status'];
 
         ExcelHelper::exportTemplate('Template_Import_Dosen.xls', 'Template Dosen', $headers);
     }
@@ -234,19 +261,20 @@ class Dosen
     private function getFormData()
     {
         return [
-            'nama'   => trim($_POST['nama'] ?? ''),
-            'nip'    => trim($_POST['nip'] ?? ''),
-            'email'  => trim($_POST['email'] ?? ''),
-            'status' => trim($_POST['status'] ?? ''),
+            'nama'            => trim($_POST['nama'] ?? ''),
+            'nip'             => trim($_POST['nip'] ?? ''),
+            'email'           => trim($_POST['email'] ?? ''),
+            'kuota_bimbingan' => trim($_POST['kuota_bimbingan'] ?? '10'),
+            'status'          => trim($_POST['status'] ?? ''),
             // hanya nilai yang dikenal yang diterima: pembimbing / penguji
-            'roles'  => array_values(array_intersect((array) ($_POST['role'] ?? []), ['pembimbing', 'penguji'])),
+            'roles'           => array_values(array_intersect((array) ($_POST['role'] ?? []), ['pembimbing', 'penguji'])),
         ];
     }
 
     // return pesan error, atau null kalau valid
     private function validate($data)
     {
-        foreach (['nama', 'nip', 'email'] as $field) {
+        foreach (['nama', 'nip', 'email', 'kuota_bimbingan'] as $field) {
             if ($data[$field] === '') {
                 return 'Semua bidang bertanda bintang wajib diisi.';
             }
@@ -258,6 +286,10 @@ class Dosen
 
         if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             return 'Format email tidak valid.';
+        }
+
+        if (!ctype_digit($data['kuota_bimbingan']) || (int) $data['kuota_bimbingan'] < 0 || (int) $data['kuota_bimbingan'] > 1000) {
+            return 'Kuota bimbingan harus berupa angka bulat antara 0 sampai 1000.';
         }
 
         if (empty($data['roles'])) {

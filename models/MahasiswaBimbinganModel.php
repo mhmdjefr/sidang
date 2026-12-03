@@ -33,13 +33,10 @@ class MahasiswaBimbinganModel
         $stmt = $this->db->prepare(
             "SELECT m.nim
                FROM mahasiswa m
-               JOIN anggota_kelompok ak
-                 ON ak.mahasiswa_id = m.id
-                AND ak.status_konfirmasi = 'disetujui'
-               JOIN dosen_pembimbing_kelompok dpk
-                 ON dpk.kelompok_id = ak.kelompok_id
-                AND dpk.dosen_id = :dosen_id
-                AND dpk.status = 'aktif'
+               JOIN bimbingan_mahasiswa bm
+                 ON bm.mahasiswa_id = m.id
+                AND bm.dosen_id = :dosen_id
+                AND bm.status = 'aktif'
               WHERE m.id = :mahasiswa_id
                 AND m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')
               LIMIT 1"
@@ -68,7 +65,12 @@ class MahasiswaBimbinganModel
         $orderBy = $this->sorts[$sort] ?? $this->sorts['nama_asc'];
         $stmt = $this->db->prepare(
             "SELECT m.id AS mahasiswa_id,
-                    assignment.kelompok_id,
+                    COALESCE((
+                        SELECT MAX(ak.kelompok_id)
+                          FROM anggota_kelompok ak
+                         WHERE ak.mahasiswa_id = m.id
+                           AND ak.status_konfirmasi = 'disetujui'
+                    ), 0) AS kelompok_id,
                     m.nim,
                     m.nama,
                     COALESCE(a.email, '') AS email,
@@ -233,19 +235,8 @@ class MahasiswaBimbinganModel
 
     private function fromWhere($dosenId, $search)
     {
-        $fromWhere = " FROM (
-                            SELECT ak.mahasiswa_id, MAX(dpk.id) AS penugasan_id
-                              FROM dosen_pembimbing_kelompok dpk
-                              JOIN anggota_kelompok ak
-                                ON ak.kelompok_id = dpk.kelompok_id
-                               AND ak.status_konfirmasi = 'disetujui'
-                             WHERE dpk.dosen_id = :dosen_id
-                               AND dpk.status = 'aktif'
-                             GROUP BY ak.mahasiswa_id
-                       ) penugasan
-                       JOIN dosen_pembimbing_kelompok assignment
-                         ON assignment.id = penugasan.penugasan_id
-                       JOIN mahasiswa m ON m.id = penugasan.mahasiswa_id
+        $fromWhere = " FROM bimbingan_mahasiswa bm
+                       JOIN mahasiswa m ON m.id = bm.mahasiswa_id
                        JOIN akun a ON a.id = m.akun_id
                        JOIN program_studi ps ON ps.id = m.program_studi_id
                        LEFT JOIN kelas k ON k.id = m.kelas_id
@@ -275,7 +266,8 @@ class MahasiswaBimbinganModel
                                 WHEN COALESCE(bg.has_skripsi, 0) = 1 THEN 'skripsi'
                                 ELSE 'proposal'
                             END
-                      WHERE 1 = 1";
+                      WHERE bm.dosen_id = :dosen_id
+                        AND bm.status = 'aktif'";
         $params = [
             ':dosen_id' => (int) $dosenId,
             ':logbook_dosen_id' => (int) $dosenId,
@@ -309,14 +301,11 @@ class MahasiswaBimbinganModel
 
     private function supervisedStudentsSubquery($dosenIdPlaceholder)
     {
-        return "SELECT DISTINCT ak.mahasiswa_id
-                  FROM dosen_pembimbing_kelompok dpk
-                  JOIN anggota_kelompok ak
-                    ON ak.kelompok_id = dpk.kelompok_id
-                   AND ak.status_konfirmasi = 'disetujui'
-                  JOIN mahasiswa m ON m.id = ak.mahasiswa_id
-                 WHERE dpk.dosen_id = {$dosenIdPlaceholder}
-                   AND dpk.status = 'aktif'
+        return "SELECT DISTINCT bm.mahasiswa_id
+                  FROM bimbingan_mahasiswa bm
+                  JOIN mahasiswa m ON m.id = bm.mahasiswa_id
+                 WHERE bm.dosen_id = {$dosenIdPlaceholder}
+                   AND bm.status = 'aktif'
                    AND m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')";
     }
 }

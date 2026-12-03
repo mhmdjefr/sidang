@@ -4,8 +4,9 @@ $label = 'Mahasiswa';
 
 $modalId      = $modalFormId ?? ($modalId ?? 'modalForm');
 $slug         = $slug ?? '';
-$prodiList    = $prodiList    ?? [];
-$kelasByProdi = $kelasByProdi ?? [];
+$prodiList         = $prodiList         ?? [];
+$kelasByProdi      = $kelasByProdi      ?? [];
+$tahunAkademikList = $tahunAkademikList ?? [];
 ?>
 
 <!-- Modal Bootstrap: satu modal untuk Tambah, Edit, dan Detail -->
@@ -109,6 +110,38 @@ $kelasByProdi = $kelasByProdi ?? [];
                                     <select name="kelas" id="kelasSelect" class="form-select form-control-custom bg-detail" required disabled>
                                         <option value="">Pilih kelas...</option>
                                     </select>                                    
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-semester">
+                                        Semester <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <select name="semester" id="field-semester" class="form-select form-control-custom bg-detail" required>
+                                        <option value="">Pilih semester...</option>
+                                        <?php for ($sem = 1; $sem <= 14; $sem++): ?>
+                                            <option value="<?= $sem ?>">Semester <?= $sem ?></option>
+                                        <?php endfor; ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-tahun_akademik">
+                                        Tahun Akademik <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <input type="text" id="field-tahun_akademik" name="tahun_akademik"
+                                           class="form-control bg-detail form-control-custom"
+                                           list="tahunAkademikOptions"
+                                           placeholder="Contoh: 2026/2027"
+                                           maxlength="9"
+                                           pattern="\d{4}/\d{4}"
+                                           title="Format tahun akademik: YYYY/YYYY (contoh: 2026/2027)"
+                                           required>
+                                    <datalist id="tahunAkademikOptions">
+                                        <?php foreach ($tahunAkademikList as $ta): ?>
+                                            <option value="<?= htmlspecialchars($ta) ?>"></option>
+                                        <?php endforeach; ?>
+                                    </datalist>
                                 </div>
                             </div>
 

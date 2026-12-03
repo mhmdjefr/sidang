@@ -19,6 +19,8 @@ class MahasiswaModel
                        dp.nomor_telepon AS no_hp,
                        ps.kode AS prodi,
                        k.nama AS kelas,
+                       m.semester,
+                       m.tahun_akademik,
                        a.status AS status,
                        o.nama AS ortu_nama,
                        o.no_telepon AS ortu_no_hp
@@ -137,6 +139,12 @@ class MahasiswaModel
         return $list;
     }
 
+    public function getTahunAkademikList()
+    {
+        $stmt = $this->db->query("SELECT DISTINCT tahun_ajaran FROM periode_akademik ORDER BY tahun_ajaran DESC");
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
     // 2 digit pertama NIM = tahun angkatan (2507411010 -> 2025)
     private function angkatanDariNim($nim)
     {
@@ -190,9 +198,13 @@ class MahasiswaModel
             $akunId = $this->db->lastInsertId();
 
             // 2. mahasiswa (status_mahasiswa dimulai dari 'aktif' untuk tahap akademik, terpisah dari status akun)
+            $semester = max(1, (int) ($data['semester'] ?? 1));
+            $tahunAkademik = trim((string) ($data['tahun_akademik'] ?? ''));
+            $tahunAkademik = $tahunAkademik !== '' ? $tahunAkademik : null;
+
             $stmt = $this->db->prepare("INSERT INTO mahasiswa
-                (akun_id, tipe_profil, nim, nama, program_studi_id, kelas_id, angkatan, status_mahasiswa)
-                VALUES (?, 'mahasiswa', ?, ?, " . $this->prodiIdSql() . ", " . $this->kelasIdSql() . ", ?, 'aktif')");
+                (akun_id, tipe_profil, nim, nama, program_studi_id, kelas_id, angkatan, semester, tahun_akademik, status_mahasiswa)
+                VALUES (?, 'mahasiswa', ?, ?, " . $this->prodiIdSql() . ", " . $this->kelasIdSql() . ", ?, ?, ?, 'aktif')");
             $stmt->execute([
                 $akunId,
                 $data['nim'],
@@ -200,6 +212,8 @@ class MahasiswaModel
                 $data['prodi'],
                 $data['prodi'], $data['kelas'],
                 $this->angkatanDariNim($data['nim']),
+                $semester,
+                $tahunAkademik,
             ]);
             $id = $this->db->lastInsertId();
 
@@ -247,11 +261,17 @@ class MahasiswaModel
                 $stmt->execute([$data['nim'], $data['email'], $akunId]);
             }
 
+            $semester = max(1, (int) ($data['semester'] ?? 1));
+            $tahunAkademik = trim((string) ($data['tahun_akademik'] ?? ''));
+            $tahunAkademik = $tahunAkademik !== '' ? $tahunAkademik : null;
+
             $stmt = $this->db->prepare("UPDATE mahasiswa
                 SET nim = ?, nama = ?,
                     program_studi_id = " . $this->prodiIdSql() . ",
                     kelas_id = " . $this->kelasIdSql() . ",
-                    angkatan = ?
+                    angkatan = ?,
+                    semester = ?,
+                    tahun_akademik = ?
                 WHERE id = ?");
             $stmt->execute([
                 $data['nim'],
@@ -259,6 +279,8 @@ class MahasiswaModel
                 $data['prodi'],
                 $data['prodi'], $data['kelas'],
                 $this->angkatanDariNim($data['nim']),
+                $semester,
+                $tahunAkademik,
                 $id,
             ]);
 
@@ -455,15 +477,17 @@ class MahasiswaModel
         foreach ($rows as $index => $row) {
             $barisKe = $index + 2;
 
-            $nim      = '';
-            $nama     = '';
-            $email    = '';
-            $noHp     = '';
-            $prodi    = '';
-            $kelas    = '';
-            $status   = 'aktif';
-            $ortuNama = '';
-            $ortuNoHp = '';
+            $nim            = '';
+            $nama           = '';
+            $email          = '';
+            $noHp           = '';
+            $prodi          = '';
+            $kelas          = '';
+            $semester       = '1';
+            $tahunAkademik  = '';
+            $status         = 'aktif';
+            $ortuNama       = '';
+            $ortuNoHp       = '';
 
             foreach ($row as $k => $v) {
                 $lk = strtolower(trim((string)$k));
@@ -475,6 +499,8 @@ class MahasiswaModel
                 elseif (strpos($lk, 'no') !== false || strpos($lk, 'telepon') !== false || strpos($lk, 'hp') !== false) $noHp = trim((string)$v);
                 elseif (strpos($lk, 'prodi') !== false || strpos($lk, 'program studi') !== false) $prodi = strtoupper(trim((string)$v));
                 elseif (strpos($lk, 'kelas') !== false) $kelas = strtoupper(trim((string)$v));
+                elseif (strpos($lk, 'semester') !== false) $semester = trim((string)$v);
+                elseif (strpos($lk, 'tahun akademik') !== false || strpos($lk, 'tahun_akademik') !== false || strpos($lk, 'tahun ajaran') !== false) $tahunAkademik = trim((string)$v);
                 elseif (strpos($lk, 'status') !== false) $status = strtolower(trim((string)$v));
             }
 
@@ -505,6 +531,7 @@ class MahasiswaModel
             }
 
             if ($kelas === '') $kelas = 'REGULER A';
+            if (!ctype_digit($semester) || (int) $semester < 1 || (int) $semester > 14) $semester = '1';
 
             try {
                 $cek = $this->db->prepare("SELECT id FROM mahasiswa WHERE nim = ?");
@@ -512,15 +539,17 @@ class MahasiswaModel
                 $existingId = $cek->fetchColumn();
 
                 $payload = [
-                    'nim'        => $nim,
-                    'nama'       => $nama,
-                    'email'      => $email,
-                    'no_hp'      => $noHp,
-                    'prodi'      => $prodi,
-                    'kelas'      => $kelas,
-                    'status'     => $status,
-                    'ortu_nama'  => $ortuNama,
-                    'ortu_no_hp' => $ortuNoHp,
+                    'nim'            => $nim,
+                    'nama'           => $nama,
+                    'email'          => $email,
+                    'no_hp'          => $noHp,
+                    'prodi'          => $prodi,
+                    'kelas'          => $kelas,
+                    'semester'       => $semester,
+                    'tahun_akademik' => $tahunAkademik,
+                    'status'         => $status,
+                    'ortu_nama'      => $ortuNama,
+                    'ortu_no_hp'     => $ortuNoHp,
                 ];
 
                 if ($existingId) {
