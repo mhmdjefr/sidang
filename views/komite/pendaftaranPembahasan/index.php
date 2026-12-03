@@ -29,7 +29,8 @@ $widths = [
 
 $mahasiswaCell = function ($row) {
     if (($row['tipe'] ?? 'individu') === 'kelompok') {
-        return [$row['nama_kelompok'] ?? '', 'Ketua: ' . ($row['mahasiswa'] ?? '')];
+        $jumlahAnggota = count($row['anggota'] ?? []);
+        return [$row['nama_kelompok'] ?? '', $jumlahAnggota . ' mahasiswa'];
     }
     return [$row['mahasiswa'] ?? '', 'NIM: ' . ($row['nim'] ?? '')];
 };

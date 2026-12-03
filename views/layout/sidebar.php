@@ -6,6 +6,30 @@
 $e = $e ?? static function ($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
+
+$menu = (isset($menu) && is_array($menu)) ? $menu : [];
+$activeUrl = trim((string) ($activeUrl ?? ''), '/');
+
+$layoutConfig = array_merge([
+    'logoApp'      => '',
+    'appName'      => 'SIDANG',
+    'appTagline'   => '',
+    'logoInstansi' => '',
+    'instansi'     => '',
+    'tahunAjaran'  => '',
+], (isset($layoutConfig) && is_array($layoutConfig)) ? $layoutConfig : []);
+
+$menuHref = $menuHref ?? static function ($url) {
+    $url = trim((string) $url);
+    if ($url === '' || $url === '#') {
+        return '#';
+    }
+    if (preg_match('#^(https?://|/)#i', $url)) {
+        return $url;
+    }
+    $base = defined('BASE_URL') ? rtrim((string) BASE_URL, '/') . '/' : '/';
+    return $base . ltrim($url, '/');
+};
 ?>
     <!-- ===================== SIDEBAR ===================== -->
     <aside class="flex-shrink-0 align-self-start sticky-lg-top vh-100">

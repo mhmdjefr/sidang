@@ -37,17 +37,15 @@ $renderInfo = function ($item) use ($show, $formatTanggal) {
                     <div class="form-label fw-semibold small">Nama Kelompok</div>
                     <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['nama_kelompok'] ?? '') ?></div>
                 </div>
-            <?php endif; ?>
-
-            <div>
-                <div class="form-label fw-semibold small"><?= $isKelompok ? 'Ketua Kelompok' : 'Nama Mahasiswa &amp; NIM' ?></div>
-                <div class="rounded-2 border bg-light px-3 py-2 d-flex justify-content-between align-items-center">
-                    <span><?= $show($item['mahasiswa'] ?? '') ?></span>
-                    <span>NIM: <?= $show($item['nim'] ?? '') ?></span>
+            <?php else: ?>
+                <div>
+                    <div class="form-label fw-semibold small">Nama Mahasiswa &amp; NIM</div>
+                    <div class="rounded-2 border bg-light px-3 py-2 d-flex justify-content-between align-items-center">
+                        <span><?= $show($item['mahasiswa'] ?? '') ?></span>
+                        <span>NIM: <?= $show($item['nim'] ?? '') ?></span>
+                    </div>
                 </div>
-            </div>
 
-            <?php if (!$isKelompok): ?>
                 <div class="row g-3">
                     <div class="col-6">
                         <div class="form-label fw-semibold small">Program Studi</div>
@@ -80,8 +78,11 @@ $renderInfo = function ($item) use ($show, $formatTanggal) {
                     <div class="d-flex align-items-center gap-3 rounded-2 border bg-light px-3 py-2">
                         <span class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold small flex-shrink-0"
                               style="width: 28px; height: 28px; background: var(--color-secondary); color: var(--primary);"><?= $i + 1 ?></span>
-                        <span class="flex-grow-1"><?= $show($a['nama'] ?? '') ?></span>
-                        <small class="text-nowrap">NIM: <?= $show($a['nim'] ?? '') ?></small>
+                        <span class="flex-grow-1">
+                            <span class="d-block fw-semibold"><?= $show($a['nama'] ?? '') ?></span>
+                            <small class="d-block text-muted">NIM: <?= $show($a['nim'] ?? '') ?></small>
+                            <small class="d-block text-muted">Sub Judul: <?= $show($a['sub_judul'] ?? '') ?></small>
+                        </span>
                     </div>
                 <?php endforeach; ?>
 
@@ -181,6 +182,7 @@ $renderReferensi = function ($refs, $catatan = '') use ($jenisReferensi) {
     $editId   = $modalId . '-Edit-' . $id;       // id unik modal Edit untuk baris ini
     $refs     = $item['referensi'] ?? [];
     $judul    = $item['topik_usulan'] ?? $item['judul'] ?? '';
+    $isKelompok = ($item['tipe'] ?? 'individu') === 'kelompok';
     ?>
 
     <!-- ===================================================================
@@ -218,10 +220,12 @@ $renderReferensi = function ($refs, $catatan = '') use ($jenisReferensi) {
                                 <div class="form-label fw-semibold small">Topik / Judul Usulan</div>
                                 <div class="rounded-2 border bg-light px-3 py-2 fw-semibold"><?= $show($judul) ?></div>
                             </div>
-                            <div>
-                                <div class="form-label fw-semibold small">Sub Judul</div>
-                                <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['sub_judul'] ?? '') ?></div>
-                            </div>
+                            <?php if (!$isKelompok): ?>
+                                <div>
+                                    <div class="form-label fw-semibold small">Sub Judul</div>
+                                    <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['sub_judul'] ?? '') ?></div>
+                                </div>
+                            <?php endif; ?>
                             <div>
                                 <div class="form-label fw-semibold small">Abstrak Ringkas</div>
                                 <div class="rounded-2 border bg-light px-3 py-2 small" style="line-height: 1.7;"><?= $show($item['abstrak'] ?? '') ?></div>
@@ -307,12 +311,18 @@ $renderReferensi = function ($refs, $catatan = '') use ($jenisReferensi) {
                                            placeholder="Masukkan topik atau judul usulan skripsi...">
                                 </div>
 
-                                <div>
-                                    <label class="form-label fw-semibold small" for="sub-<?= $id ?>">Sub Judul</label>
-                                    <input type="text" class="form-control form-control-custom" id="sub-<?= $id ?>" name="sub_judul"
-                                           value="<?= $e($item['sub_judul'] ?? '') ?>"
-                                           placeholder="Masukkan sub judul skripsi (opsional)...">
-                                </div>
+                                <?php if (($item['tipe'] ?? 'individu') === 'kelompok'): ?>
+                                    <div class="small text-muted">
+                                        Sub judul tiap mahasiswa ditampilkan pada bagian Anggota Kelompok dan tidak diubah bersama rincian kelompok.
+                                    </div>
+                                <?php else: ?>
+                                    <div>
+                                        <label class="form-label fw-semibold small" for="sub-<?= $id ?>">Sub Judul</label>
+                                        <input type="text" class="form-control form-control-custom" id="sub-<?= $id ?>" name="sub_judul"
+                                               value="<?= $e($item['sub_judul'] ?? '') ?>"
+                                               placeholder="Masukkan sub judul skripsi (opsional)...">
+                                    </div>
+                                <?php endif; ?>
 
                                 <div>
                                     <label class="form-label fw-semibold small" for="abstrak-<?= $id ?>">Abstrak Ringkas</label>
