@@ -1,4 +1,17 @@
-<?php if (!$sudahFinal && $statusProposal['can_finalize'] && !$sidangSudahFinal): ?>
+<?php
+$slug = $slug ?? 'dosen/penilaian-proposal';
+$sudahFinal = $sudahFinal ?? false;
+$sidangSudahFinal = $sidangSudahFinal ?? false;
+$statusProposal = $statusProposal ?? [];
+$sidang = $sidang ?? [];
+$pesertaId = $pesertaId ?? 0;
+$pesertaTerpilih = $pesertaTerpilih ?? [];
+$e = $e ?? static function ($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+};
+?>
+
+<?php if (!$sudahFinal && !empty($statusProposal['can_finalize']) && !$sidangSudahFinal): ?>
     <div class="modal fade" id="confirmProposalFinalize" tabindex="-1"
          aria-labelledby="confirmProposalFinalizeLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
@@ -11,11 +24,11 @@
                 <form action="<?= $e(BASE_URL . '/' . $slug . '/store') ?>" method="POST">
                     <div class="modal-body">
                         <input type="hidden" name="aksi" value="finalisasi">
-                        <input type="hidden" name="sidang_id" value="<?= (int) $sidang['id'] ?>">
-                        <input type="hidden" name="peserta_sidang_id" value="<?= $pesertaId ?>">
+                        <input type="hidden" name="sidang_id" value="<?= (int) ($sidang['id'] ?? 0) ?>">
+                        <input type="hidden" name="peserta_sidang_id" value="<?= (int) $pesertaId ?>">
                         <p class="mb-1">
                             Apakah Anda yakin memfinalisasi nilai Proposal untuk
-                            <strong><?= $e($pesertaTerpilih['nama']) ?></strong>?
+                            <strong><?= $e($pesertaTerpilih['nama'] ?? '') ?></strong>?
                         </p>
                         <p class="small text-secondary mb-0">
                             Nilai yang telah difinalisasi tidak dapat diubah kembali.

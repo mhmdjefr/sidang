@@ -7,6 +7,7 @@ $rows = $rows ?? [];
 $search = $search ?? '';
 $sort = $sort ?? '';
 $sortOptions = $sortOptions ?? [];
+$flash = $flash ?? null;
 $total = (int) ($total ?? count($rows));
 $perPage = (int) ($perPage ?? 10);
 $currentPage = (int) ($currentPage ?? 1);
@@ -32,6 +33,15 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
         <h3 class="mb-0 fw-bold"><?= $e($title) ?></h3>
         <p class="small m-0 text-secondary">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
     </div>
+
+    <?php if ($flash && isset($flash['type'], $flash['message'])): ?>
+        <?php $flashType = in_array($flash['type'], ['success', 'danger', 'warning'], true) ? $flash['type'] : 'warning'; ?>
+        <div class="alert alert-<?= $e($flashType) ?> alert-dismissible fade show flash-notification js-flash-notification mb-0"
+             role="alert">
+            <?= $e($flash['message']) ?>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+    <?php endif; ?>
 
     <div id="content" class="main-content">
         <div class="card border-0 shadow-sm">
@@ -102,10 +112,16 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                 </button>
                                             </td>
                                             <td class="py-3 text-center">
-                                                <button type="button"
-                                                        class="btn <?= !empty($row['input_nilai_bisa']) ? 'btn-sidang' : 'btn-secondary' ?> btn-sm px-3">
-                                                    Input Nilai
-                                                </button>
+                                                <?php if (!empty($row['input_nilai_bisa'])): ?>
+                                                    <a class="btn btn-sidang btn-sm px-3"
+                                                       href="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $row['id']) ?>">
+                                                        Input Nilai
+                                                    </a>
+                                                <?php else: ?>
+                                                    <button type="button" class="btn btn-secondary btn-sm px-3" disabled>
+                                                        Input Nilai
+                                                    </button>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

@@ -73,7 +73,6 @@ $formatProdiKelas = function ($row) use ($singkatanProdi) {
     $mid             = $modalId . '-' . $item['id'];            // id unik modal untuk baris ini
     $refs            = $item['referensi'] ?? [];
     $isKelompok      = ($item['tipe'] ?? 'individu') === 'kelompok';
-    $prodiKelasKetua = $formatProdiKelas($item);
     ?>
 
     <!-- Modal Bootstrap: Detail untuk satu baris -->
@@ -111,15 +110,15 @@ $formatProdiKelas = function ($row) use ($singkatanProdi) {
                                 </div>
                             <?php endif; ?>
 
-                            <div>
-                                <div class="form-label fw-semibold small"><?= $isKelompok ? 'Ketua Kelompok' : 'Nama Mahasiswa &amp; NIM' ?></div>
-                                <div class="rounded-2 border bg-light px-3 py-2 d-flex justify-content-between align-items-center">
-                                    <span><?= $show($item['mahasiswa'] ?? '') ?></span>
-                                    <span>NIM: <?= !empty($item['nim']) ? htmlspecialchars($item['nim']) : '-' ?><?= ($isKelompok && $prodiKelasKetua !== '') ? ' ' . htmlspecialchars($prodiKelasKetua) : '' ?></span>
-                                </div>
-                            </div>
-
                             <?php if (!$isKelompok): ?>
+                                <div>
+                                    <div class="form-label fw-semibold small">Nama Mahasiswa &amp; NIM</div>
+                                    <div class="rounded-2 border bg-light px-3 py-2 d-flex justify-content-between align-items-center">
+                                        <span><?= $show($item['mahasiswa'] ?? '') ?></span>
+                                        <span>NIM: <?= $show($item['nim'] ?? '') ?></span>
+                                    </div>
+                                </div>
+
                                 <div class="row g-3">
                                     <div class="col-6">
                                         <div class="form-label fw-semibold small">Program Studi</div>
@@ -155,15 +154,17 @@ $formatProdiKelas = function ($row) use ($singkatanProdi) {
                             <?php foreach (($item['anggota'] ?? []) as $i => $a): ?>
                                 <?php
                                 $prodiKelasAnggota = $formatProdiKelas($a);
-                                if ($prodiKelasAnggota === '') {
-                                    $prodiKelasAnggota = $prodiKelasKetua;
-                                }
                                 ?>
                                 <div class="d-flex align-items-center gap-3 rounded-2 border bg-light px-3 py-2">
                                     <span class="d-inline-flex align-items-center justify-content-center rounded-circle fw-bold small flex-shrink-0"
                                           style="width: 28px; height: 28px; background: var(--color-secondary); color: var(--primary);"><?= $i + 1 ?></span>
-                                    <span class="flex-grow-1"><?= $show($a['nama'] ?? '') ?></span>
-                                    <small class="text-nowrap">NIM: <?= $show($a['nim'] ?? '') ?><?= $prodiKelasAnggota !== '' ? ' ' . htmlspecialchars($prodiKelasAnggota) : '' ?></small>
+                                    <span class="flex-grow-1">
+                                        <span class="d-block fw-semibold"><?= $show($a['nama'] ?? '') ?></span>
+                                        <small class="d-block text-muted">
+                                            NIM: <?= $show($a['nim'] ?? '') ?><?= $prodiKelasAnggota !== '' ? ' ' . htmlspecialchars($prodiKelasAnggota) : '' ?>
+                                        </small>
+                                        <small class="d-block text-muted">Sub Judul: <?= $show($a['sub_judul'] ?? '') ?></small>
+                                    </span>
                                 </div>
                             <?php endforeach; ?>
 
@@ -207,10 +208,12 @@ $formatProdiKelas = function ($row) use ($singkatanProdi) {
                                 <div class="form-label fw-semibold small">Topik / Judul Usulan</div>
                                 <div class="rounded-2 border bg-light px-3 py-2 fw-semibold"><?= $show($item['topik_usulan'] ?? '') ?></div>
                             </div>
-                            <div>
-                                <div class="form-label fw-semibold small">Sub Judul</div>
-                                <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['sub_judul'] ?? '') ?></div>
-                            </div>
+                            <?php if (!$isKelompok): ?>
+                                <div>
+                                    <div class="form-label fw-semibold small">Sub Judul</div>
+                                    <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['sub_judul'] ?? '') ?></div>
+                                </div>
+                            <?php endif; ?>
                             <div>
                                 <div class="form-label fw-semibold small">Abstrak Ringkas</div>
                                 <div class="rounded-2 border bg-light px-3 py-2 small" style="line-height: 1.7;"><?= $show($item['abstrak'] ?? '') ?></div>

@@ -3,6 +3,33 @@
  * views/layout/sidebar.php
  * Di-include dari header.php. Memakai: $menu, $activeUrl, $layoutConfig, $e, $menuHref.
  */
+$e = $e ?? static function ($value) {
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+};
+
+$menu = (isset($menu) && is_array($menu)) ? $menu : [];
+$activeUrl = trim((string) ($activeUrl ?? ''), '/');
+
+$layoutConfig = array_merge([
+    'logoApp'      => '',
+    'appName'      => 'SIDANG',
+    'appTagline'   => '',
+    'logoInstansi' => '',
+    'instansi'     => '',
+    'tahunAjaran'  => '',
+], (isset($layoutConfig) && is_array($layoutConfig)) ? $layoutConfig : []);
+
+$menuHref = $menuHref ?? static function ($url) {
+    $url = trim((string) $url);
+    if ($url === '' || $url === '#') {
+        return '#';
+    }
+    if (preg_match('#^(https?://|/)#i', $url)) {
+        return $url;
+    }
+    $base = defined('BASE_URL') ? rtrim((string) BASE_URL, '/') . '/' : '/';
+    return $base . ltrim($url, '/');
+};
 ?>
     <!-- ===================== SIDEBAR ===================== -->
     <aside class="flex-shrink-0 align-self-start sticky-lg-top vh-100">
@@ -84,3 +111,36 @@
             </div>
         </div>
     </aside>
+
+<script>
+    (function () {
+        const STORAGE_KEY = 'sidebar_nav_scroll_top';
+
+        function getSidebarNav() {
+            return document.querySelector('#sidebar nav');
+        }
+        
+        document.addEventListener('DOMContentLoaded', function () {
+            const nav = getSidebarNav();
+            if (!nav) return;
+
+            const savedTop = sessionStorage.getItem(STORAGE_KEY);
+            if (savedTop !== null) {
+                nav.scrollTop = parseInt(savedTop, 10) || 0;
+            }
+        });
+        
+        document.addEventListener('click', function (e) {
+            const link = e.target.closest('#sidebar nav a[href]');
+            if (!link) return;
+            
+            const href = link.getAttribute('href') || '';
+            if (href.startsWith('#') || link.hasAttribute('data-bs-toggle')) return;
+
+            const nav = getSidebarNav();
+            if (nav) {
+                sessionStorage.setItem(STORAGE_KEY, String(nav.scrollTop));
+            }
+        });
+    })();
+    </script>

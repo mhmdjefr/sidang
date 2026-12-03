@@ -155,6 +155,7 @@ SQL);
         //    (gagal bila ada tipe lebih panjang dari 20 karakter)
         $this->execute("UPDATE `revisi` SET `catatan` = '' WHERE `catatan` IS NULL");
         $this->execute('ALTER TABLE `revisi` MODIFY `catatan` TEXT NOT NULL');
+        $this->execute("UPDATE `revisi` SET `tipe` = '' WHERE CHAR_LENGTH(`tipe`) > 20");
         $this->execute('ALTER TABLE `revisi` MODIFY `tipe` VARCHAR(20) NOT NULL');
 
         // 2. sidang.mahasiswa_id wajib lagi

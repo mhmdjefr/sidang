@@ -515,6 +515,52 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
     });
 });
 
+document.querySelectorAll('.js-assessment-skripsi-form').forEach(function (form) {
+    var totalEl = form.querySelector('.js-assessment-skripsi-total');
+
+    form.querySelectorAll('.js-assessment-skripsi-score').forEach(function (input) {
+        input.addEventListener('wheel', function () {
+            input.blur();
+        });
+    });
+
+    function formatSkripsiNilai(val) {
+        var str = val.toFixed(2).replace(/0$/, '');
+        if (str.endsWith('.')) str += '0';
+        return str.replace('.', ',');
+    }
+
+    function updateSubtotals() {
+        var grandTotal = 0;
+
+        form.querySelectorAll('.js-assessment-skripsi-subtotal').forEach(function (subtotal) {
+            var jenis = subtotal.dataset.jenis;
+            var total = 0;
+
+            form.querySelectorAll('.js-assessment-skripsi-score').forEach(function (input) {
+                if (input.dataset.jenis === jenis && input.value !== '') {
+                    total += Number(input.value);
+                }
+            });
+
+            grandTotal += total;
+            subtotal.textContent = formatSkripsiNilai(total);
+        });
+
+        if (totalEl) {
+            totalEl.textContent = formatSkripsiNilai(grandTotal);
+        }
+    }
+
+    form.addEventListener('input', function (event) {
+        if (event.target.matches('.js-assessment-skripsi-score')) {
+            updateSubtotals();
+        }
+    });
+
+    updateSubtotals();
+});
+
 document.querySelectorAll('.js-assessment-form').forEach(function (form) {
     var rows = Array.prototype.slice.call(form.querySelectorAll('.assessment-rubric tbody tr'));
     var total = form.querySelector('.js-assessment-total');
@@ -553,6 +599,12 @@ document.querySelectorAll('.js-assessment-form').forEach(function (form) {
     });
 
     updateWeightedScores();
+});
+
+document.querySelectorAll('[data-auto-show="1"]').forEach(function (element) {
+    if (window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(element).show();
+    }
 });
 </script>
 

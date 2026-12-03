@@ -222,34 +222,29 @@ class PersetujuanPembimbingSeederComponent extends Seeder
     public function run()
     {
         $persetujuanAndi = [            
-            ['nama_kelompok' => 'Kelompok Demo Pendaftaran 2026',   'nim' => '2507411002', 'tahap' => 'proposal'],
-            ['nama_kelompok' => 'Kelompok Demo Pendaftaran 2026',   'nim' => '2507411004', 'tahap' => 'proposal'],
-            ['nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B', 'nim' => '2507411003', 'tahap' => 'proposal'],
-            ['nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B', 'nim' => '2507411005', 'tahap' => 'proposal'],            
-            ['nama_kelompok' => 'Pendaftaran Individu Hendra',      'nim' => '2507411008', 'tahap' => 'proposal'],
-            ['nama_kelompok' => 'Pendaftaran Individu Alya',        'nim' => '2507411001', 'tahap' => 'proposal'],            
+            ['nim' => '2507411002', 'tahap' => 'proposal'],
+            ['nim' => '2507411004', 'tahap' => 'proposal'],
+            ['nim' => '2507411003', 'tahap' => 'proposal'],
+            ['nim' => '2507411005', 'tahap' => 'proposal'],
+            ['nim' => '2507411008', 'tahap' => 'proposal'],
+            ['nim' => '2507411001', 'tahap' => 'proposal'],
             
             // Individu terdaftar pendaftaran_sidang & terhubung dosen Andi -> tahap skripsi
-            ['nama_kelompok' => 'Pendaftaran Individu Alya',        'nim' => '2507411001', 'tahap' => 'skripsi'],
+            ['nim' => '2507411001', 'tahap' => 'skripsi'],
             
-            ['nama_kelompok' => 'Pendaftaran Individu Hendra',      'nim' => '2507411008', 'tahap' => 'skripsi'],
+            ['nim' => '2507411008', 'tahap' => 'skripsi'],
         ];
-        $jokoId = $this->idOf('mahasiswa', 'nim', '2507411010');
 
         $dosenAndi = $this->idOf('dosen', 'nip', '20390144503122011');
         $dosenBudi  = $this->idOf('dosen', 'nip', '20390144503122022');
         $indahId = $this->idOf('mahasiswa', 'nim', '2507411009');
         $jokoId = $this->idOf('mahasiswa', 'nim', '2507411010');
         $bimaId = $this->idOf('mahasiswa', 'nim', '2507411002');
-        $kelompokC  = $this->idOf('kelompok', 'nama_kelompok', 'Kelompok Demo Pendaftaran 2026 C');
-        $kelompokA  = $this->idOf('kelompok', 'nama_kelompok', 'Kelompok Demo Pendaftaran 2026');
 
         foreach ($persetujuanAndi as $data) {
-            $kelompokId  = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
             $mahasiswaId = $this->idOf('mahasiswa', 'nim', $data['nim']);
 
             $this->insert('persetujuan_pembimbing', [[
-                'kelompok_id'  => $kelompokId,
                 'mahasiswa_id' => $mahasiswaId,
                 'tahap'        => $data['tahap'],
                 'dosen_id'     => $dosenAndi,
@@ -260,7 +255,6 @@ class PersetujuanPembimbingSeederComponent extends Seeder
 
         //skripsi belum setuju
         $this->insert('persetujuan_pembimbing', [[
-            'kelompok_id'  => $kelompokA,
             'mahasiswa_id' => $bimaId,
             'tahap'        => 'skripsi',
             'dosen_id'     => $dosenAndi,
@@ -270,7 +264,6 @@ class PersetujuanPembimbingSeederComponent extends Seeder
 
         //budi
         $this->insert('persetujuan_pembimbing', [[
-            'kelompok_id'  => $kelompokC,
             'mahasiswa_id' => $jokoId,
             'tahap'        => 'proposal',
             'dosen_id'     => $dosenBudi,
@@ -279,7 +272,6 @@ class PersetujuanPembimbingSeederComponent extends Seeder
         ]], false);
 
         $this->insert('persetujuan_pembimbing', [[
-            'kelompok_id'  => $kelompokC,
             'mahasiswa_id' => $indahId,
             'tahap'        => 'proposal',
             'dosen_id'     => $dosenBudi,

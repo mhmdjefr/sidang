@@ -30,7 +30,7 @@ class SidangSeederComponent extends Seeder
         [
             'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 C',
             'nim'           => '2507411010', // Joko
-            'tanggal'       => '2026-11-30',
+            'tanggal'       => '2026-11-29',
             'jam_mulai'     => '09:00:00',
             'jam_selesai'   => '10:30:00',
             'lokasi'        => 'Ruang Seminar TIK 1',
@@ -507,15 +507,16 @@ class SidangSkripsiSeederComponent extends Seeder
         [
             'nama_kelompok' => 'Pendaftaran Individu Hendra',
             'nim'           => '2507411008',
-            'tanggal'       => '2026-12-15',
+            'tanggal'       => '2026-11-30',
             'jam_mulai'     => '09:00:00',
-            'jam_selesai'   => '11:00:00',
+            'jam_selesai'   => '23:00:00',
             'lokasi'        => 'Ruang Sidang Skripsi TIK',
             // Pembimbing Hendra = Andi (...011), jadi tidak boleh menjadi penguji
             'penguji'       => [
                 'ketua_penguji' => '20390144503122022', // demo.dosen002
                 'anggota_1'     => '20390144503122033', // demo.dosen003
                 'anggota_2'     => '20390144503122044', // demo.dosen004
+                'pembimbing' => '20390144503122011', // demo.dosen001
             ],
         ],
     ];
@@ -571,6 +572,7 @@ class SidangSkripsiSeederComponent extends Seeder
                 'sidang_id'    => $sidangId,
                 'kelompok_id'  => $kelompokId,
                 'mahasiswa_id' => $mahasiswaId,
+                'status_kehadiran' => 'hadir',
             ]], false);
         }
     }

@@ -164,6 +164,7 @@ SQL);
     public function down(): void
     {
         $this->execute("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
+        $this->removeIncompatiblePermahasiswaRegistrations();
 
         // Kembalikan trigger trg_pendaftaran_sidang_bi
         $this->execute('DROP TRIGGER IF EXISTS `trg_pendaftaran_sidang_bi`');
@@ -251,5 +252,123 @@ SQL);
         $this->table('pendaftaran_sidang')
             ->removeColumn('mahasiswa_id')
             ->save();
+    }
+
+    private function removeIncompatiblePermahasiswaRegistrations(): void
+    {
+        $this->execute('DROP TEMPORARY TABLE IF EXISTS `_rollback_ps_duplikat`');
+        $this->execute(<<<'SQL'
+CREATE TEMPORARY TABLE `_rollback_ps_duplikat` (
+    `id` BIGINT UNSIGNED NOT NULL PRIMARY KEY
+) ENGINE=InnoDB
+SQL);
+        $this->execute(<<<'SQL'
+INSERT INTO `_rollback_ps_duplikat` (`id`)
+SELECT `id`
+FROM (
+    SELECT `id`,
+           ROW_NUMBER() OVER (
+               PARTITION BY `pendaftaran_id`, `jenis_sidang`, `percobaan_ke`
+               ORDER BY `punya_sidang` DESC, `id` ASC
+           ) AS `urutan`
+    FROM (
+        SELECT ps.`id`, ps.`pendaftaran_id`, ps.`jenis_sidang`, ps.`percobaan_ke`,
+               MAX(s.`id` IS NOT NULL) AS `punya_sidang`
+        FROM `pendaftaran_sidang` ps
+        LEFT JOIN `sidang` s ON s.`pendaftaran_sidang_id` = ps.`id`
+        GROUP BY ps.`id`, ps.`pendaftaran_id`, ps.`jenis_sidang`, ps.`percobaan_ke`
+    ) AS `pendaftaran_dengan_sidang`
+) AS `urutan_pendaftaran`
+WHERE `urutan` > 1
+SQL);
+
+        $duplikat = $this->fetchRow('SELECT COUNT(*) AS `jumlah` FROM `_rollback_ps_duplikat`');
+        if ((int) $duplikat['jumlah'] === 0) {
+            $this->execute('DROP TEMPORARY TABLE `_rollback_ps_duplikat`');
+            return;
+        }
+
+        $this->execute(<<<'SQL'
+CREATE TEMPORARY TABLE `_rollback_sidang` (
+    `id` BIGINT UNSIGNED NOT NULL PRIMARY KEY
+) ENGINE=InnoDB
+SQL);
+        $this->execute(<<<'SQL'
+INSERT INTO `_rollback_sidang` (`id`)
+SELECT s.`id`
+FROM `sidang` s
+JOIN `_rollback_ps_duplikat` ps ON ps.`id` = s.`pendaftaran_sidang_id`
+SQL);
+
+        $this->execute(<<<'SQL'
+CREATE TEMPORARY TABLE `_rollback_peserta` (
+    `id` BIGINT UNSIGNED NOT NULL PRIMARY KEY
+) ENGINE=InnoDB
+SQL);
+        $this->execute(<<<'SQL'
+INSERT INTO `_rollback_peserta` (`id`)
+SELECT ps.`id`
+FROM `peserta_sidang` ps
+JOIN `_rollback_sidang` s ON s.`id` = ps.`sidang_id`
+SQL);
+
+        $this->execute('DROP TRIGGER IF EXISTS `trg_penilaian_bd`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_penguji_sidang_bd`');
+        $this->execute('DROP TRIGGER IF EXISTS `trg_peserta_sidang_bd`');
+
+        try {
+            $this->execute(<<<'SQL'
+DELETE FROM `penilaian_sidang`
+WHERE `sidang_id` IN (SELECT `id` FROM `_rollback_sidang`)
+SQL);
+            $this->execute(<<<'SQL'
+DELETE FROM `riwayat_penilaian`
+WHERE `peserta_sidang_id` IN (SELECT `id` FROM `_rollback_peserta`)
+SQL);
+            $this->execute(<<<'SQL'
+DELETE FROM `penguji_sidang`
+WHERE `sidang_id` IN (SELECT `id` FROM `_rollback_sidang`)
+SQL);
+            $this->execute(<<<'SQL'
+DELETE FROM `peserta_sidang`
+WHERE `sidang_id` IN (SELECT `id` FROM `_rollback_sidang`)
+SQL);
+            $this->execute(<<<'SQL'
+DELETE FROM `sidang`
+WHERE `id` IN (SELECT `id` FROM `_rollback_sidang`)
+SQL);
+            $this->execute(<<<'SQL'
+DELETE FROM `pendaftaran_sidang`
+WHERE `id` IN (SELECT `id` FROM `_rollback_ps_duplikat`)
+SQL);
+        } finally {
+            $this->execute(<<<'SQL'
+CREATE TRIGGER `trg_penilaian_bd` BEFORE DELETE ON `penilaian_sidang` FOR EACH ROW BEGIN
+    IF fn_sidang_final(OLD.sidang_id) = 1 THEN
+        SIGNAL SQLSTATE '45000'
+          SET MESSAGE_TEXT = 'Sidang sudah difinalisasi: penilaian tidak dapat dihapus';
+    END IF;
+END
+SQL);
+            $this->execute(<<<'SQL'
+CREATE TRIGGER `trg_penguji_sidang_bd` BEFORE DELETE ON `penguji_sidang` FOR EACH ROW BEGIN
+    IF fn_sidang_final(OLD.sidang_id) = 1 THEN
+        SIGNAL SQLSTATE '45000'
+          SET MESSAGE_TEXT = 'Sidang sudah difinalisasi: penguji tidak dapat dihapus';
+    END IF;
+END
+SQL);
+            $this->execute(<<<'SQL'
+CREATE TRIGGER `trg_peserta_sidang_bd` BEFORE DELETE ON `peserta_sidang` FOR EACH ROW BEGIN
+    IF fn_sidang_final(OLD.sidang_id) = 1 THEN
+        SIGNAL SQLSTATE '45000'
+          SET MESSAGE_TEXT = 'Sidang sudah difinalisasi: peserta tidak dapat dihapus';
+    END IF;
+END
+SQL);
+            $this->execute('DROP TEMPORARY TABLE `_rollback_peserta`');
+            $this->execute('DROP TEMPORARY TABLE `_rollback_sidang`');
+            $this->execute('DROP TEMPORARY TABLE `_rollback_ps_duplikat`');
+        }
     }
 }

@@ -5,12 +5,8 @@
 // - Pendaftaran Pembahasan (Pengajuan Topik Skripsi & Pembimbing)
 // - Pembahasan Skripsi (Data Skripsi Mahasiswa yang sudah diterima)
 //
-// Struktur Database Baru:
-// 1. Pendaftaran: 1 kelompok/mahasiswa memiliki 3 baris di tabel pendaftaran (3 dosen pilihan).
-// 2. Mahasiswa individu juga masuk ke tabel kelompok (anggota_kelompok.peran = 'individu').
-//    Kelompok hanya didaftarkan oleh ketua (anggota_kelompok.peran = 'ketua').
-// 3. Semua pembimbingan (individu maupun kelompok) dicatat di dosen_pembimbing_kelompok.
-// 4. Tanggal pengajuan diambil dari pendaftaran.tanggal_pengajuan.
+// Pendaftaran individu memiliki kelompok_id NULL. Setelah diterima, tipe
+// pembahasan ditentukan dari relasi mahasiswa pada anggota_kelompok.
 // ================================================================
 
 require_once __DIR__ . '/../config/database.php';
@@ -22,8 +18,8 @@ class ManajemenSkripsiModel
     private $sorts = [
         'tanggal_desc'  => 'tanggal DESC',
         'tanggal_asc'   => 'tanggal ASC',
-        'individu'      => 'CASE WHEN ak.peran = \'individu\' OR kel.jenis_penelitian = \'perorangan\' THEN 0 ELSE 1 END ASC, tanggal DESC',
-        'kelompok'      => 'CASE WHEN ak.peran = \'individu\' OR kel.jenis_penelitian = \'perorangan\' THEN 1 ELSE 0 END ASC, tanggal DESC',
+        'individu'      => 'CASE WHEN p.kelompok_id IS NULL THEN 0 ELSE 1 END ASC, tanggal DESC',
+        'kelompok'      => 'CASE WHEN p.kelompok_id IS NULL THEN 1 ELSE 0 END ASC, tanggal DESC',
     ];
     private $defaultSort = 'tanggal_desc';
 
@@ -34,10 +30,14 @@ class ManajemenSkripsiModel
     }
 
     // ----------------------------------------------------------------
-    // Kolom yang diambil (1 baris mewakili 1 pengajuan kelompok/individu)
+    // Kolom yang diambil (1 baris mewakili 1 pendaftaran)
     // ----------------------------------------------------------------
-    private function selectColumns()
+    private function selectColumns($tipeDariKeanggotaan = false)
     {
+        $kondisiKelompok = $tipeDariKeanggotaan
+            ? $this->kelompokDariKeanggotaanSql()
+            : 'p.kelompok_id IS NOT NULL';
+
         return "
             SELECT
                 p.id,
@@ -45,13 +45,10 @@ class ManajemenSkripsiModel
                 p.status AS status_pendaftaran,
                 p.catatan_admin,
 
-                CASE 
-                    WHEN ak.peran = 'individu' OR kel.jenis_penelitian = 'perorangan' THEN 'individu' 
-                    ELSE 'kelompok' 
-                END AS tipe,
+                CASE WHEN {$kondisiKelompok} THEN 'kelompok' ELSE 'individu' END AS tipe,
                 kel.nama_kelompok,
 
-                -- pendaftar: mahasiswa individu, atau ketua kelompok
+                -- Satu mahasiswa representatif untuk kolom tabel; anggota lengkap diambil terpisah.
                 m.id     AS mahasiswa_id,
                 m.nama   AS mahasiswa,
                 m.nim,
@@ -61,17 +58,16 @@ class ManajemenSkripsiModel
 
                 p.tanggal_pengajuan AS tanggal,
 
-                -- topik / judul
                 t.id   AS topik_id,
                 t.nama AS judul,
-                CASE WHEN EXISTS (SELECT 1 FROM topik_dosen td WHERE td.topik_id = t.id)
+                CASE WHEN EXISTS (SELECT 1 FROM topik_dosen td WHERE td.topik_id = pmb.topik_id)
                      THEN t.nama ELSE NULL END AS topik_dosen,
-                CASE WHEN NOT EXISTS (SELECT 1 FROM topik_dosen td WHERE td.topik_id = t.id)
+                CASE WHEN NOT EXISTS (SELECT 1 FROM topik_dosen td WHERE td.topik_id = pmb.topik_id)
                      THEN t.nama ELSE NULL END AS topik_usulan,
-                CASE WHEN EXISTS (SELECT 1 FROM topik_dosen td WHERE td.topik_id = t.id)
+                CASE WHEN EXISTS (SELECT 1 FROM topik_dosen td WHERE td.topik_id = pmb.topik_id)
                      THEN 0 ELSE 1 END AS topik_sendiri,
 
-                pmb.id AS pembahasan_id,
+                pp.pembahasan_id,
                 pmb.sub_judul,
                 pmb.abstrak,
                 pmb.studi_kasus
@@ -79,50 +75,61 @@ class ManajemenSkripsiModel
     }
 
     // ----------------------------------------------------------------
-    // FROM + JOIN: menghubungkan pendaftaran, kelompok, anggota (ketua/individu),
-    // mahasiswa, pembahasan, dan topik
+    // FROM + JOIN: mahasiswa dan pembahasan mengikuti pendaftaran_pembahasan.
     // ----------------------------------------------------------------
     private function fromClause()
     {
         return "
             FROM pendaftaran p
-            JOIN kelompok kel              ON kel.id = p.kelompok_id
-            JOIN anggota_kelompok ak       ON ak.kelompok_id = kel.id AND ak.peran IN ('ketua', 'individu')
-            JOIN mahasiswa m               ON m.id = ak.mahasiswa_id
+            LEFT JOIN kelompok kel         ON kel.id = p.kelompok_id
+            LEFT JOIN pendaftaran_pembahasan pp ON pp.id = (
+                SELECT MIN(pp2.id)
+                FROM pendaftaran_pembahasan pp2
+                WHERE pp2.pendaftaran_id = p.id
+            )
+            LEFT JOIN mahasiswa m          ON m.id = pp.mahasiswa_id
             LEFT JOIN program_studi ps     ON ps.id = m.program_studi_id
             LEFT JOIN kelas kls            ON kls.id = m.kelas_id
-            LEFT JOIN pendaftaran_pembahasan pp ON pp.id = (
-                SELECT MIN(pp2.id) 
-                FROM pendaftaran_pembahasan pp2 
-                WHERE pp2.kelompok_id = kel.id AND pp2.mahasiswa_id = m.id
-            )
-            LEFT JOIN pembahasan pmb       ON pmb.id = COALESCE(pp.pembahasan_id, (
-                SELECT MAX(pmb2.id) FROM pembahasan pmb2 WHERE pmb2.mahasiswa_id = m.id
-            ))
+            LEFT JOIN pembahasan pmb       ON pmb.id = pp.pembahasan_id
             LEFT JOIN topik t              ON t.id = pmb.topik_id
         ";
     }
 
+    private function kelompokDariKeanggotaanSql()
+    {
+        return "EXISTS (
+            SELECT 1
+            FROM pendaftaran_pembahasan pp_tipe
+            JOIN anggota_kelompok ak_tipe ON ak_tipe.mahasiswa_id = pp_tipe.mahasiswa_id
+            WHERE pp_tipe.pendaftaran_id = p.id
+        )";
+    }
+
     // ----------------------------------------------------------------
-    // WHERE untuk Pendaftaran Pembahasan: status 'diajukan' atau 'draft'.
-    // Menggunakan representasi baris pertama (MIN p.id) agar 1 kelompok
-    // yang memiliki 3 baris pendaftaran hanya tampil 1 kali di daftar.
+    // WHERE untuk pendaftaran yang diajukan.
     // ----------------------------------------------------------------
     private function searchWhere($search)
     {
-        $where  = " WHERE p.status IN ('diajukan', 'draft')
-                      AND p.id = (
-                          SELECT MIN(p2.id) 
-                          FROM pendaftaran p2 
-                          WHERE p2.kelompok_id = p.kelompok_id 
-                            AND p2.status = p.status
-                      )";
+        $where  = " WHERE p.status = 'diajukan'";
         $params = [];
 
         if ($search !== null && $search !== '') {
-            $where .= " AND (m.nama LIKE ? OR m.nim LIKE ? OR kel.nama_kelompok LIKE ? OR t.nama LIKE ? OR pmb.sub_judul LIKE ?)";
+            $where .= " AND (
+                m.nama LIKE ? OR m.nim LIKE ? OR kel.nama_kelompok LIKE ?
+                OR t.nama LIKE ? OR pmb.sub_judul LIKE ?
+                OR EXISTS (
+                    SELECT 1
+                    FROM pendaftaran_pembahasan pp_cari
+                    JOIN mahasiswa m_cari ON m_cari.id = pp_cari.mahasiswa_id
+                    LEFT JOIN pembahasan pmb_cari ON pmb_cari.id = pp_cari.pembahasan_id
+                    LEFT JOIN topik t_cari ON t_cari.id = pmb_cari.topik_id
+                    WHERE pp_cari.pendaftaran_id = p.id
+                      AND (m_cari.nama LIKE ? OR m_cari.nim LIKE ?
+                           OR pmb_cari.sub_judul LIKE ? OR t_cari.nama LIKE ?)
+                )
+            )";
             $like   = '%' . $search . '%';
-            $params = [$like, $like, $like, $like, $like];
+            $params = array_fill(0, 9, $like);
         }
 
         return [$where, $params];
@@ -159,7 +166,7 @@ class ManajemenSkripsiModel
 
         foreach ($rows as &$row) {
             $row['anggota']   = $this->getAnggota($row);
-            $row['dosen']     = $this->getDosenPilihan($row['id'], $row['kelompok_id']);
+            $row['dosen']     = $this->getDosenPilihan($row['id']);
             $row['referensi'] = $this->getReferensi($row['pembahasan_id']);
         }
         unset($row);
@@ -179,7 +186,7 @@ class ManajemenSkripsiModel
         if (!$row) return null;
 
         $row['anggota']   = $this->getAnggota($row);
-        $row['dosen']     = $this->getDosenPilihan($row['id'], $row['kelompok_id']);
+        $row['dosen']     = $this->getDosenPilihan($row['id']);
         $row['referensi'] = $this->getReferensi($row['pembahasan_id']);
 
         return $row;
@@ -208,21 +215,24 @@ class ManajemenSkripsiModel
     // ================================================================
     private function getAnggota($row)
     {
-        if (($row['tipe'] ?? '') !== 'kelompok' || empty($row['kelompok_id'])) {
+        if (($row['tipe'] ?? '') !== 'kelompok') {
             return [];
         }
 
         $sql = "
-            SELECT m.nama, m.nim, ps.nama AS program_studi, ps.kode AS kode_prodi, kls.nama AS kelas
-            FROM anggota_kelompok ak
-            JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+            SELECT m.id AS mahasiswa_id, m.nama, m.nim,
+                   ps.nama AS program_studi, ps.kode AS kode_prodi, kls.nama AS kelas,
+                   pmb.sub_judul
+            FROM pendaftaran_pembahasan pp
+            JOIN mahasiswa m ON m.id = pp.mahasiswa_id
+            LEFT JOIN pembahasan pmb ON pmb.id = pp.pembahasan_id
             LEFT JOIN program_studi ps ON ps.id = m.program_studi_id
             LEFT JOIN kelas kls ON kls.id = m.kelas_id
-            WHERE ak.kelompok_id = ? AND ak.peran = 'anggota'
-            ORDER BY ak.id ASC
+            WHERE pp.pendaftaran_id = ?
+            ORDER BY m.nama ASC, m.id ASC
         ";
         $stmt = $this->conn->prepare($sql);
-        $stmt->execute([$row['kelompok_id']]);
+        $stmt->execute([$row['id']]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -230,102 +240,119 @@ class ManajemenSkripsiModel
     // DOSEN PILIHAN: Diambil dari tabel pilihan_dosen
     // (1 mahasiswa/kelompok memiliki 3 baris di tabel pilihan_dosen)
     // ================================================================
-    private function getDosenPilihan($pendaftaranId, $kelompokId = null)
+    private function getDosenPilihan($pendaftaranId)
     {
-        if (!$pendaftaranId && !$kelompokId) return [];
+        if (!$pendaftaranId) return [];
 
         $sql = "
             SELECT d.id, d.nama, d.nip
             FROM pilihan_dosen pd
             JOIN dosen d ON d.id = pd.dosen_id
-            JOIN pendaftaran p ON p.id = pd.pendaftaran_id
-            WHERE pd.pendaftaran_id = ? OR p.kelompok_id = ?
+            WHERE pd.pendaftaran_id = ?
             ORDER BY pd.id ASC
         ";
         $stmt = $this->conn->prepare($sql);
-        $stmt->execute([$pendaftaranId, $kelompokId ?? $pendaftaranId]);
+        $stmt->execute([$pendaftaranId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     // ================================================================
-    // DOSEN PEMBIMBING: Semua hubungan pembimbing (individu maupun kelompok)
-    // tercatat di tabel dosen_pembimbing_kelompok
+    // DOSEN PEMBIMBING: penugasan aktif dicatat per mahasiswa.
     // ================================================================
     private function getDosenPembimbing($row)
     {
-        if (empty($row['kelompok_id'])) return [];
-
         $stmt = $this->conn->prepare("
-            SELECT d.id, d.nama, d.nip
-            FROM dosen_pembimbing_kelompok dpk
-            JOIN dosen d ON d.id = dpk.dosen_id
-            WHERE dpk.kelompok_id = ? AND dpk.status = 'aktif'
-            ORDER BY dpk.id ASC
+            SELECT DISTINCT d.id, d.nama, d.nip
+            FROM pendaftaran_pembahasan pp
+            JOIN bimbingan_mahasiswa bm
+              ON bm.mahasiswa_id = pp.mahasiswa_id AND bm.status = 'aktif'
+            JOIN dosen d ON d.id = bm.dosen_id
+            WHERE pp.pendaftaran_id = ?
+            ORDER BY d.nama ASC, d.id ASC
         ");
-        $stmt->execute([$row['kelompok_id']]);
+        $stmt->execute([$row['id']]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     // ================================================================
     // TERIMA PENDAFTARAN
-    // - Status seluruh baris pendaftaran untuk kelompok ini -> 'diterima'
-    // - Kelompok -> 'aktif'
-    // - Anggota kelompok -> 'disetujui'
-    // - Penugasan dosen dilakukan terpisah melalui Pembagian Bimbingan
-    // - Pembahasan -> 'aktif'
-    // - Jika mengajukan ulang, pembahasan lama mahasiswa dibersihkan
     // ================================================================
     public function terima($pendaftaranId)
     {
         $row = $this->getById($pendaftaranId);
         if (!$row) return false;
-        if (!in_array($row['status_pendaftaran'], ['draft', 'diajukan'])) return false;
+        if ($row['status_pendaftaran'] !== 'diajukan') return false;
 
-        $kelompokId = $row['kelompok_id'];
-        $now        = date('Y-m-d H:i:s');
+        $pendaftaranId = (int) $row['id'];
+        $kelompokId    = $row['kelompok_id'];
+        $now           = date('Y-m-d H:i:s');
 
         $this->conn->beginTransaction();
         try {
-            // 1. Status pendaftaran -> diterima (update seluruh 3 baris pendaftaran kelompok ini)
-            $stmt = $this->conn->prepare("
-                UPDATE pendaftaran SET status = 'diterima', updated_at = ?
-                WHERE kelompok_id = ? AND status IN ('draft', 'diajukan')
+            $stmtMhs = $this->conn->prepare("
+                SELECT DISTINCT mahasiswa_id
+                FROM pendaftaran_pembahasan
+                WHERE pendaftaran_id = ?
+                ORDER BY mahasiswa_id
             ");
-            $stmt->execute([$now, $kelompokId]);
+            $stmtMhs->execute([$pendaftaranId]);
+            $mahasiswaIds = $stmtMhs->fetchAll(PDO::FETCH_COLUMN);
+            if (!$mahasiswaIds) {
+                $this->conn->rollBack();
+                return false;
+            }
 
+            $stmt = $this->conn->prepare("
+                UPDATE pendaftaran
+                SET status = 'diterima', updated_at = ?
+                WHERE id = ? AND status = 'diajukan'
+            ");
+            $stmt->execute([$now, $pendaftaranId]);
             if ($stmt->rowCount() === 0) {
                 $this->conn->rollBack();
                 return false;
             }
 
-            // 2. Kelompok -> aktif
-            $stmt = $this->conn->prepare("UPDATE kelompok SET status = 'aktif', updated_at = ? WHERE id = ?");
-            $stmt->execute([$now, $kelompokId]);
+            if ($kelompokId !== null) {
+                $stmt = $this->conn->prepare("UPDATE kelompok SET status = 'aktif', updated_at = ? WHERE id = ?");
+                $stmt->execute([$now, $kelompokId]);
 
-            // 3. Semua anggota kelompok (ketua, individu, anggota) -> disetujui
-            $stmt = $this->conn->prepare("
-                UPDATE anggota_kelompok SET status_konfirmasi = 'disetujui', waktu_konfirmasi = ?
-                WHERE kelompok_id = ?
-            ");
-            $stmt->execute([$now, $kelompokId]);
+                $stmt = $this->conn->prepare("
+                    UPDATE anggota_kelompok
+                    SET status_konfirmasi = 'disetujui', waktu_konfirmasi = ?
+                    WHERE kelompok_id = ?
+                ");
+                $stmt->execute([$now, $kelompokId]);
+            }
 
-            // 4. Pembahasan -> aktif
             $stmt = $this->conn->prepare("
                 UPDATE pembahasan SET status = 'aktif', updated_at = ?
                 WHERE id IN (
-                    SELECT DISTINCT pembahasan_id FROM pendaftaran_pembahasan WHERE kelompok_id = ?
+                    SELECT pp.pembahasan_id
+                    FROM pendaftaran_pembahasan pp
+                    WHERE pp.pendaftaran_id = ?
                 )
             ");
-            $stmt->execute([$now, $kelompokId]);
+            $stmt->execute([$now, $pendaftaranId]);
 
-            // 5. Aturan: Jika mahasiswa mengajukan ulang dan diterima,
-            // id_mahasiswa yang sama di pembahasan lama dihapus dan yang baru ditambahkan
-            // (tidak boleh ada 2 id_mahasiswa yang sama di pembahasan skripsi)
-            $stmtMhs = $this->conn->prepare("SELECT mahasiswa_id FROM anggota_kelompok WHERE kelompok_id = ?");
-            $stmtMhs->execute([$kelompokId]);
-            $mahasiswaIds = $stmtMhs->fetchAll(PDO::FETCH_COLUMN);
+            $stmtOldPendaftaran = $this->conn->prepare("
+                UPDATE pendaftaran p_lama
+                JOIN pendaftaran_pembahasan pp_lama ON pp_lama.pendaftaran_id = p_lama.id
+                JOIN pendaftaran_pembahasan pp_baru
+                  ON pp_baru.mahasiswa_id = pp_lama.mahasiswa_id
+                 AND pp_baru.pendaftaran_id = ?
+                SET p_lama.status = 'ditolak',
+                    p_lama.catatan_admin = 'Digantikan oleh pengajuan baru yang diterima',
+                    p_lama.updated_at = ?
+                WHERE p_lama.id <> ? AND p_lama.status = 'diterima'
+            ");
+            $stmtOldPendaftaran->execute([$pendaftaranId, $now, $pendaftaranId]);
 
-            $stmtCurrPmb = $this->conn->prepare("SELECT DISTINCT pembahasan_id FROM pendaftaran_pembahasan WHERE kelompok_id = ?");
-            $stmtCurrPmb->execute([$kelompokId]);
+            $stmtCurrPmb = $this->conn->prepare("
+                SELECT DISTINCT pembahasan_id
+                FROM pendaftaran_pembahasan
+                WHERE pendaftaran_id = ?
+            ");
+            $stmtCurrPmb->execute([$pendaftaranId]);
             $currentPmbIds = $stmtCurrPmb->fetchAll(PDO::FETCH_COLUMN);
 
             foreach ($mahasiswaIds as $mId) {
@@ -351,15 +378,6 @@ class ManajemenSkripsiModel
                         $delPmb->execute([$oldPmbId]);
                     }
                 }
-
-                // Ubah pendaftaran lama berstatus 'diterima' yang melibatkan mahasiswa ini agar tidak duplikat
-                $stmtOldP = $this->conn->prepare("
-                    UPDATE pendaftaran p
-                    JOIN anggota_kelompok ak ON ak.kelompok_id = p.kelompok_id
-                    SET p.status = 'ditolak', p.catatan_admin = 'Digantikan oleh pengajuan baru yang diterima', p.updated_at = ?
-                    WHERE ak.mahasiswa_id = ? AND p.kelompok_id != ? AND p.status = 'diterima'
-                ");
-                $stmtOldP->execute([$now, $mId, $kelompokId]);
             }
 
             $this->conn->commit();
@@ -373,26 +391,23 @@ class ManajemenSkripsiModel
 
     // ================================================================
     // TOLAK PENDAFTARAN
-    // Update pendaftaran.status -> 'ditolak' + catatan_admin untuk semua
-    // baris pendaftaran kelompok ini
     // ================================================================
     public function tolak($pendaftaranId, $alasan = '')
     {
         $row = $this->getById($pendaftaranId);
         if (!$row) return false;
-        if (!in_array($row['status_pendaftaran'], ['draft', 'diajukan'])) return false;
+        if ($row['status_pendaftaran'] !== 'diajukan') return false;
 
-        $kelompokId = $row['kelompok_id'];
         $now = date('Y-m-d H:i:s');
 
         $stmt = $this->conn->prepare("
             UPDATE pendaftaran 
             SET status = 'ditolak', catatan_admin = ?, updated_at = ? 
-            WHERE kelompok_id = ? AND status IN ('draft', 'diajukan')
+            WHERE id = ? AND status = 'diajukan'
         ");
-        $stmt->execute([$alasan, $now, $kelompokId]);
+        $stmt->execute([$alasan, $now, $row['id']]);
 
-        return true;
+        return $stmt->rowCount() > 0;
     }
 
     // ================================================================
@@ -400,25 +415,33 @@ class ManajemenSkripsiModel
     // ================================================================
     private function pembahasanWhere($search, $filter)
     {
-        $where  = " WHERE p.status = 'diterima'
-                      AND p.id = (
-                          SELECT MIN(p2.id) 
-                          FROM pendaftaran p2 
-                          WHERE p2.kelompok_id = p.kelompok_id 
-                            AND p2.status = 'diterima'
-                      )";
+        $where  = " WHERE p.status = 'diterima'";
         $params = [];
 
+        $kelompokSql = $this->kelompokDariKeanggotaanSql();
         if ($filter === 'individu') {
-            $where .= " AND (ak.peran = 'individu' OR kel.jenis_penelitian = 'perorangan')";
+            $where .= " AND NOT {$kelompokSql}";
         } elseif ($filter === 'kelompok') {
-            $where .= " AND ak.peran <> 'individu' AND kel.jenis_penelitian <> 'perorangan'";
+            $where .= " AND {$kelompokSql}";
         }
 
         if ($search !== null && $search !== '') {
-            $where .= " AND (m.nama LIKE ? OR m.nim LIKE ? OR kel.nama_kelompok LIKE ? OR t.nama LIKE ? OR pmb.sub_judul LIKE ?)";
+            $where .= " AND (
+                m.nama LIKE ? OR m.nim LIKE ? OR kel.nama_kelompok LIKE ?
+                OR t.nama LIKE ? OR pmb.sub_judul LIKE ?
+                OR EXISTS (
+                    SELECT 1
+                    FROM pendaftaran_pembahasan pp_cari
+                    JOIN mahasiswa m_cari ON m_cari.id = pp_cari.mahasiswa_id
+                    LEFT JOIN pembahasan pmb_cari ON pmb_cari.id = pp_cari.pembahasan_id
+                    LEFT JOIN topik t_cari ON t_cari.id = pmb_cari.topik_id
+                    WHERE pp_cari.pendaftaran_id = p.id
+                      AND (m_cari.nama LIKE ? OR m_cari.nim LIKE ?
+                           OR pmb_cari.sub_judul LIKE ? OR t_cari.nama LIKE ?)
+                )
+            )";
             $like   = '%' . $search . '%';
-            $params = [$like, $like, $like, $like, $like];
+            $params = array_fill(0, 9, $like);
         }
 
         return [$where, $params];
@@ -442,7 +465,7 @@ class ManajemenSkripsiModel
     {
         [$where, $params] = $this->pembahasanWhere($search, $filter);
 
-        $sql = $this->selectColumns() . ", pmb.status AS status_pembahasan "
+        $sql = $this->selectColumns(true) . ", pmb.status AS status_pembahasan "
              . $this->fromClause() . $where
              . " ORDER BY p.tanggal_pengajuan DESC, p.id DESC"
              . " LIMIT " . (int) $limit . " OFFSET " . (int) $offset;
@@ -478,7 +501,7 @@ class ManajemenSkripsiModel
     // ================================================================
     public function getPembahasanById($id)
     {
-        $stmt = $this->conn->prepare($this->selectColumns() . ", pmb.status AS status_pembahasan " . $this->fromClause() . " WHERE p.id = ? AND p.status = 'diterima' LIMIT 1");
+        $stmt = $this->conn->prepare($this->selectColumns(true) . ", pmb.status AS status_pembahasan " . $this->fromClause() . " WHERE p.id = ? AND p.status = 'diterima' LIMIT 1");
         $stmt->execute([$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -511,7 +534,7 @@ class ManajemenSkripsiModel
         $row = $this->getPembahasanById($pendaftaranId);
         if (!$row) return false;
 
-        $kelompokId = $row['kelompok_id'];
+        $isKelompok = $row['tipe'] === 'kelompok';
 
         $this->conn->beginTransaction();
         try {
@@ -541,14 +564,22 @@ class ManajemenSkripsiModel
             $abstrak    = $data['abstrak'] ?? '';
             $studiKasus = $data['studi_kasus'] ?? '';
 
-            $stmt = $this->conn->prepare("
-                UPDATE pembahasan
-                SET topik_id = ?, sub_judul = ?, abstrak = ?, studi_kasus = ?, updated_at = ?
-                WHERE id IN (
-                    SELECT DISTINCT pembahasan_id FROM pendaftaran_pembahasan WHERE kelompok_id = ?
-                ) OR id = ?
-            ");
-            $stmt->execute([$topikId, $subJudul, $abstrak, $studiKasus, $now, $kelompokId, $row['pembahasan_id']]);
+            if ($isKelompok) {
+                $stmt = $this->conn->prepare("
+                    UPDATE pembahasan pmb
+                    JOIN pendaftaran_pembahasan pp ON pp.pembahasan_id = pmb.id
+                    SET pmb.topik_id = ?, pmb.abstrak = ?, pmb.studi_kasus = ?, pmb.updated_at = ?
+                    WHERE pp.pendaftaran_id = ?
+                ");
+                $stmt->execute([$topikId, $abstrak, $studiKasus, $now, $pendaftaranId]);
+            } else {
+                $stmt = $this->conn->prepare("
+                    UPDATE pembahasan
+                    SET topik_id = ?, sub_judul = ?, abstrak = ?, studi_kasus = ?, updated_at = ?
+                    WHERE id = ?
+                ");
+                $stmt->execute([$topikId, $subJudul, $abstrak, $studiKasus, $now, $row['pembahasan_id']]);
+            }
 
             $this->conn->commit();
             return true;

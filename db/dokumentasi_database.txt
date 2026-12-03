@@ -88,7 +88,7 @@ Susun mengikuti alur proses (daftar -> bimbingan -> sidang).
 Grup 2 (Profil Pengguna) ditaruh di tengah karena tabel mahasiswa
 dan dosen dirujuk hampir semua grup.
 
-  Baris 1:  [1 Akun&Akses]  ->  [2 Profil Pengguna]  <-  [3 Master Akademik]
+  Baris 1:  [1 Akun&Akses]  ->  [2  Profil Pengguna]  <-  [3 Master Akademik]
                                        |
   Baris 2:  [5 Pembahasan]  <-  [4 Kelompok]  ->  [7 Bimbingan]
                                        |
@@ -669,10 +669,12 @@ Rollback (down)
     memulihkan index unik lama dan FK lama
     (fk_sidang_pendaftaran_kelompok, fk_peserta_sidang_kelompok);
     menghapus kolom mahasiswa_id di sidang dan pendaftaran_sidang.
-  - PERINGATAN: bila sudah ada lebih dari satu pendaftaran_sidang atau
-    sidang per pendaftaran kelompok (dua mahasiswa pada percobaan yang
-    sama), pemulihan index unik lama (pendaftaran_id, jenis_sidang,
-    percobaan_ke) akan gagal. Gabungkan atau hapus data itu dulu.
+  - PERINGATAN: skema lama hanya mendukung satu pendaftaran_sidang per
+    (pendaftaran_id, jenis_sidang, percobaan_ke). Saat rollback, migrasi
+    mempertahankan satu pendaftaran (memprioritaskan baris yang memiliki
+    sidang) dan menghapus pendaftaran duplikat beserta sidang, peserta,
+    penguji, penilaian, dan riwayat penilaiannya. Data yang dihapus tidak
+    dapat dipulihkan.
 
 9c. CreateRevisiTable
 ------------------------------------------------------------
@@ -819,3 +821,24 @@ Rollback (down)
     (gagal bila ada tipe lebih panjang dari 20 karakter),
     sidang.mahasiswa_id NOT NULL, lalu unique uq_peserta_satu_per_sidang dan
     FK fk_peserta_sidang_mhs.
+
+MIGRASI 20261203064654 - Pembimbing per mahasiswa
+  UP
+  - dosen_pembimbing_kelompok dipindahkan ke bimbingan_mahasiswa berdasarkan
+    anggota kelompok yang disetujui. Jika seorang mahasiswa memiliki beberapa
+    pembimbing aktif, baris dengan id terbesar tetap aktif; sisanya menjadi
+    selesai.
+  - persetujuan_pembimbing.kelompok_id dihapus dan keunikannya menjadi
+    (mahasiswa_id, tahap).
+  - Seed kelompok dan persetujuan menggunakan skema baru.
+  - bimbingan_mahasiswa tidak menyimpan tanggal penugasan/selesai, sehingga
+    tanggal tersebut tidak ikut dipertahankan saat migrasi.
+
+  DOWN
+  - dosen_pembimbing_kelompok dipulihkan dengan struktur tanggal dan unique
+    pembimbing aktif yang sesuai skema lama. Karena tanggal tidak tersimpan
+    pada skema baru, tanggal_penugasan yang dipulihkan memakai tanggal hari
+    rollback; tanggal_selesai juga memakai tanggal tersebut untuk baris selesai.
+  - Rollback ditolak bila anggota satu kelompok memiliki pembimbing aktif
+    berbeda atau persetujuan tidak bisa dipasangkan kembali ke anggota yang
+    disetujui.

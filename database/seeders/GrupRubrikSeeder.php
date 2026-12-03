@@ -148,6 +148,14 @@ class KriteriaNilaiSeederComponent extends Seeder
                     ],
                     [
                         'versi_kriteria_id' => $versiId,
+                        'nama' => 'Penyajian Alat/Program Aplikasi',
+                        'deskripsi' => 'Keterampilan',
+                        'batas_bawah' => 5.5,
+                        'batas_atas' => 15,
+                        'bobot' => 1,
+                    ],
+                    [
+                        'versi_kriteria_id' => $versiId,
                         'nama' => 'Konsistensi terhadap jadwal bimbingan',
                         'deskripsi' => 'Etika Kerja',
                         'batas_bawah' => 1.5,
