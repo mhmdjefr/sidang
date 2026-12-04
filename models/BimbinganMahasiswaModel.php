@@ -45,15 +45,12 @@ class BimbinganMahasiswaModel
                     d.nama,
                     d.nip,
                     a.email
-               FROM anggota_kelompok ak
-               JOIN dosen_pembimbing_kelompok dpk
-                 ON dpk.kelompok_id = ak.kelompok_id
-                AND dpk.status = 'aktif'
-               JOIN dosen d ON d.id = dpk.dosen_id
+               FROM bimbingan_mahasiswa bm
+               JOIN dosen d ON d.id = bm.dosen_id
                JOIN akun a ON a.id = d.akun_id
-              WHERE ak.mahasiswa_id = :mahasiswa_id
-                AND ak.status_konfirmasi = 'disetujui'
-              ORDER BY dpk.id DESC
+              WHERE bm.mahasiswa_id = :mahasiswa_id
+                AND bm.status = 'aktif'
+              ORDER BY bm.id DESC
               LIMIT 1"
         );
         $stmt->execute([':mahasiswa_id' => (int) $mahasiswaId]);
@@ -98,13 +95,10 @@ class BimbinganMahasiswaModel
                 )
                 AND EXISTS (
                     SELECT 1
-                      FROM anggota_kelompok ak
-                      JOIN dosen_pembimbing_kelompok dpk
-                        ON dpk.kelompok_id = ak.kelompok_id
-                       AND dpk.dosen_id = j.dosen_id
-                       AND dpk.status = 'aktif'
-                     WHERE ak.mahasiswa_id = :mahasiswa_supervisi
-                       AND ak.status_konfirmasi = 'disetujui'
+                      FROM bimbingan_mahasiswa bm
+                     WHERE bm.mahasiswa_id = :mahasiswa_supervisi
+                       AND bm.dosen_id = j.dosen_id
+                       AND bm.status = 'aktif'
                 )
                 AND NOT EXISTS (
                     SELECT 1
@@ -301,13 +295,9 @@ class BimbinganMahasiswaModel
                     pp.status,
                     pp.catatan,
                     pp.waktu_keputusan
-               FROM anggota_kelompok ak
-               JOIN persetujuan_pembimbing pp
-                 ON pp.kelompok_id = ak.kelompok_id
-                AND pp.mahasiswa_id = ak.mahasiswa_id
+               FROM persetujuan_pembimbing pp
+              WHERE pp.mahasiswa_id = :mahasiswa_id
                 AND pp.tahap = :tahap
-              WHERE ak.mahasiswa_id = :mahasiswa_id
-                AND ak.status_konfirmasi = 'disetujui'
               ORDER BY pp.id DESC
               LIMIT 1"
         );
@@ -332,24 +322,20 @@ class BimbinganMahasiswaModel
         }
 
         $stmtInfo = $this->db->prepare(
-            "SELECT ak.kelompok_id, dpk.dosen_id
-               FROM anggota_kelompok ak
-               JOIN dosen_pembimbing_kelompok dpk
-                 ON dpk.kelompok_id = ak.kelompok_id
-                AND dpk.status = 'aktif'
-              WHERE ak.mahasiswa_id = :mahasiswa_id
-                AND ak.status_konfirmasi = 'disetujui'
-              ORDER BY dpk.id DESC
+            "SELECT bm.dosen_id
+               FROM bimbingan_mahasiswa bm
+              WHERE bm.mahasiswa_id = :mahasiswa_id
+                AND bm.status = 'aktif'
+              ORDER BY bm.id DESC
               LIMIT 1"
         );
         $stmtInfo->execute([':mahasiswa_id' => (int) $mahasiswaId]);
         $info = $stmtInfo->fetch(PDO::FETCH_ASSOC);
 
         if (!$info) {
-            throw new RuntimeException('Dosen pembimbing aktif belum ditetapkan untuk kelompok Anda.');
+            throw new RuntimeException('Dosen pembimbing aktif belum ditetapkan untuk Anda.');
         }
 
-        $kelompokId = (int) $info['kelompok_id'];
         $dosenId    = (int) $info['dosen_id'];
 
         $existing = $this->getPersetujuanForMahasiswa($mahasiswaId, $tahap);
@@ -369,8 +355,8 @@ class BimbinganMahasiswaModel
         $this->db->beginTransaction();
         try {
             $upsert = $this->db->prepare(
-                "INSERT INTO persetujuan_pembimbing (kelompok_id, mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
-                 VALUES (:kelompok_id, :mahasiswa_id, :tahap, :dosen_id, 'menunggu', NULL, NULL)
+                "INSERT INTO persetujuan_pembimbing (mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
+                 VALUES (:mahasiswa_id, :tahap, :dosen_id, 'menunggu', NULL, NULL)
                  ON DUPLICATE KEY UPDATE
                      dosen_id = VALUES(dosen_id),
                      status = 'menunggu',
@@ -378,7 +364,6 @@ class BimbinganMahasiswaModel
                      waktu_keputusan = NULL"
             );
             $upsert->execute([
-                ':kelompok_id' => $kelompokId,
                 ':mahasiswa_id' => (int) $mahasiswaId,
                 ':tahap' => $tahap,
                 ':dosen_id' => $dosenId,

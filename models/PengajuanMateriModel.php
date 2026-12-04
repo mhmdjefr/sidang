@@ -103,13 +103,11 @@ class PengajuanMateriModel
                     p.status AS status_pendaftaran,
                     p.catatan_admin,
                     p.tanggal_pengajuan,
-                    kl.nama_kelompok,
-                    kl.jenis_penelitian
-               FROM anggota_kelompok ak
-               JOIN kelompok kl ON kl.id = ak.kelompok_id
-               JOIN pendaftaran p ON p.kelompok_id = kl.id
-              WHERE ak.mahasiswa_id = :mahasiswa_id
-                AND ak.status_konfirmasi = 'disetujui'
+                    kl.nama_kelompok
+               FROM pendaftaran_pembahasan pp
+               JOIN pendaftaran p ON p.id = pp.pendaftaran_id
+               LEFT JOIN kelompok kl ON kl.id = p.kelompok_id
+              WHERE pp.mahasiswa_id = :mahasiswa_id
                 AND p.status <> 'dibatalkan'
               ORDER BY p.id DESC
               LIMIT 1"
@@ -120,7 +118,7 @@ class PengajuanMateriModel
             return null;
         }
 
-        $kelompokId = (int) $header['kelompok_id'];
+        $kelompokId = $header['kelompok_id'] !== null ? (int) $header['kelompok_id'] : null;
         $pendaftaranId = (int) $header['pendaftaran_id'];
 
         // Ambil pilihan dosen milik mahasiswa ini dari tabel pilihan_dosen
@@ -151,18 +149,36 @@ class PengajuanMateriModel
             $dosenPilihan = $stmtDosenFallback->fetchAll(PDO::FETCH_ASSOC);
         }
 
-        // Ambil semua anggota kelompok beserta status_konfirmasi dan sub_judul masing-masing
-        $stmtAnggota = $this->db->prepare(
-            "SELECT m.id, m.nim, m.nama, ak.peran, ak.status_konfirmasi, pb.sub_judul
-               FROM anggota_kelompok ak
-               JOIN mahasiswa m ON m.id = ak.mahasiswa_id
-               LEFT JOIN pendaftaran_pembahasan pp
-                 ON pp.kelompok_id = ak.kelompok_id AND pp.mahasiswa_id = ak.mahasiswa_id
-               LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
-              WHERE ak.kelompok_id = :kelompok_id
-              ORDER BY FIELD(ak.peran, 'ketua', 'individu', 'anggota'), m.nama ASC"
-        );
-        $stmtAnggota->execute([':kelompok_id' => $kelompokId]);
+        if ($kelompokId !== null) {
+            $stmtAnggota = $this->db->prepare(
+                "SELECT m.id, m.nim, m.nama, ak.status_konfirmasi, pb.sub_judul
+                   FROM anggota_kelompok ak
+                   JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+                   LEFT JOIN pendaftaran_pembahasan pp
+                     ON pp.pendaftaran_id = :pendaftaran_id
+                    AND pp.mahasiswa_id = ak.mahasiswa_id
+                   LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
+                  WHERE ak.kelompok_id = :kelompok_id
+                  ORDER BY ak.id ASC, m.nama ASC"
+            );
+            $stmtAnggota->execute([
+                ':pendaftaran_id' => $pendaftaranId,
+                ':kelompok_id'    => $kelompokId,
+            ]);
+        } else {
+            $stmtAnggota = $this->db->prepare(
+                "SELECT m.id, m.nim, m.nama, NULL AS status_konfirmasi, pb.sub_judul
+                   FROM pendaftaran_pembahasan pp
+                   JOIN mahasiswa m ON m.id = pp.mahasiswa_id
+                   LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
+                  WHERE pp.pendaftaran_id = :pendaftaran_id
+                    AND pp.mahasiswa_id = :mahasiswa_id"
+            );
+            $stmtAnggota->execute([
+                ':pendaftaran_id' => $pendaftaranId,
+                ':mahasiswa_id'   => $mahasiswaId,
+            ]);
+        }
         $anggota = $stmtAnggota->fetchAll(PDO::FETCH_ASSOC);
 
         // Ambil pembahasan
@@ -172,13 +188,13 @@ class PengajuanMateriModel
                FROM pendaftaran_pembahasan pp
                JOIN pembahasan pb ON pb.id = pp.pembahasan_id
                LEFT JOIN topik t ON t.id = pb.topik_id
-              WHERE pp.kelompok_id = :kelompok_id
+              WHERE pp.pendaftaran_id = :pendaftaran_id
                 AND pp.mahasiswa_id = :mahasiswa_id
               ORDER BY pb.id DESC
               LIMIT 1"
         );
         $stmtPmb->execute([
-            ':kelompok_id'  => $kelompokId,
+            ':pendaftaran_id' => $pendaftaranId,
             ':mahasiswa_id' => $mahasiswaId,
         ]);
         $pembahasan = $stmtPmb->fetch(PDO::FETCH_ASSOC);
@@ -253,18 +269,19 @@ class PengajuanMateriModel
             "SELECT ak.id AS anggota_kelompok_id,
                     ak.kelompok_id,
                     kl.nama_kelompok,
-                    ketua.nama AS ketua_nama,
-                    ketua.nim AS ketua_nim,
+                    pengaju.nama AS ketua_nama,
+                    pengaju.nim AS ketua_nim,
                     pb.judul AS judul_usulan,
                     t.nama AS topik_nama
                FROM anggota_kelompok ak
                JOIN kelompok kl ON kl.id = ak.kelompok_id
-               JOIN anggota_kelompok ak_k ON ak_k.kelompok_id = kl.id AND ak_k.peran = 'ketua'
-               JOIN mahasiswa ketua ON ketua.id = ak_k.mahasiswa_id
-               LEFT JOIN pendaftaran_pembahasan pp ON pp.id = (
+               JOIN pendaftaran p ON p.kelompok_id = kl.id
+                AND p.status NOT IN ('ditolak', 'dibatalkan')
+               JOIN pendaftaran_pembahasan pp ON pp.id = (
                    SELECT MIN(pp2.id) FROM pendaftaran_pembahasan pp2
-                    WHERE pp2.kelompok_id = kl.id AND pp2.mahasiswa_id = ketua.id
+                    WHERE pp2.pendaftaran_id = p.id
                )
+               JOIN mahasiswa pengaju ON pengaju.id = pp.mahasiswa_id
                LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
                LEFT JOIN topik t ON t.id = pb.topik_id
               WHERE ak.mahasiswa_id = :mahasiswa_id
@@ -280,18 +297,19 @@ class PengajuanMateriModel
         $stmt = $this->db->prepare(
             "SELECT ak.id, ak.kelompok_id, ak.mahasiswa_id, ak.status_konfirmasi,
                     kl.nama_kelompok,
-                    ketua.nama AS ketua_nama,
-                    ketua.nim AS ketua_nim,
+                    pengaju.nama AS ketua_nama,
+                    pengaju.nim AS ketua_nim,
                     pb.judul AS judul_usulan,
                     t.nama AS topik_nama
                FROM anggota_kelompok ak
                JOIN kelompok kl ON kl.id = ak.kelompok_id
-               JOIN anggota_kelompok ak_k ON ak_k.kelompok_id = kl.id AND ak_k.peran = 'ketua'
-               JOIN mahasiswa ketua ON ketua.id = ak_k.mahasiswa_id
-               LEFT JOIN pendaftaran_pembahasan pp ON pp.id = (
+               JOIN pendaftaran p ON p.kelompok_id = kl.id
+                AND p.status NOT IN ('ditolak', 'dibatalkan')
+               JOIN pendaftaran_pembahasan pp ON pp.id = (
                    SELECT MIN(pp2.id) FROM pendaftaran_pembahasan pp2
-                    WHERE pp2.kelompok_id = kl.id AND pp2.mahasiswa_id = ketua.id
+                    WHERE pp2.pendaftaran_id = p.id
                )
+               JOIN mahasiswa pengaju ON pengaju.id = pp.mahasiswa_id
                LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
                LEFT JOIN topik t ON t.id = pb.topik_id
               WHERE ak.id = :id
@@ -360,17 +378,22 @@ class PengajuanMateriModel
             ]);
 
             if ($statusBaru === 'disetujui') {
-                // Ambil pembahasan ketua sebagai template topik/judul awal, tapi simpan sebagai pembahasan milik mahasiswa ini sendiri
+                // Ambil pembahasan pendaftar pertama sebagai template untuk anggota yang menerima undangan.
                 $stmtSrc = $this->db->prepare(
                     "SELECT pb.id, pb.topik_id, pb.judul, pb.sub_judul, pb.abstrak, pb.studi_kasus
-                       FROM pendaftaran_pembahasan pp
+                       FROM pendaftaran p
+                       JOIN pendaftaran_pembahasan pp ON pp.pendaftaran_id = p.id
                        JOIN pembahasan pb ON pb.id = pp.pembahasan_id
-                      WHERE pp.kelompok_id = :kelompok_id
-                      ORDER BY pp.id ASC
+                      WHERE p.kelompok_id = :kelompok_id
+                        AND p.status NOT IN ('ditolak', 'dibatalkan')
+                      ORDER BY p.id DESC, pp.id ASC
                       LIMIT 1"
                 );
                 $stmtSrc->execute([':kelompok_id' => $kelompokId]);
                 $srcPmb = $stmtSrc->fetch(PDO::FETCH_ASSOC);
+                if ($srcPmb === false) {
+                    throw new RuntimeException('Data pembahasan pengundang tidak ditemukan.');
+                }
 
                 if ($srcPmb !== false) {
                     $stmtPmb = $this->db->prepare(
@@ -399,14 +422,16 @@ class PengajuanMateriModel
                         ':src_pmb_id' => (int) $srcPmb['id'],
                     ]);
 
-                    // Tautkan ke seluruh baris pendaftaran kelompok ini + simpan 3 pilihan dosen milik mahasiswa ini
+                    // Tautkan pembahasan dan pilihan dosen mahasiswa pada pendaftaran kelompok.
                     $stmtPends = $this->db->prepare(
-                        "SELECT id FROM pendaftaran WHERE kelompok_id = :kelompok_id AND status <> 'dibatalkan'"
+                        "SELECT id FROM pendaftaran
+                          WHERE kelompok_id = :kelompok_id
+                            AND status NOT IN ('ditolak', 'dibatalkan')"
                     );
                     $stmtPends->execute([':kelompok_id' => $kelompokId]);
                     $stmtPP = $this->db->prepare(
-                        "INSERT INTO pendaftaran_pembahasan (pendaftaran_id, kelompok_id, mahasiswa_id, pembahasan_id)
-                         VALUES (:pendaftaran_id, :kelompok_id, :mahasiswa_id, :pembahasan_id)"
+                        "INSERT INTO pendaftaran_pembahasan (pendaftaran_id, mahasiswa_id, pembahasan_id)
+                         VALUES (:pendaftaran_id, :mahasiswa_id, :pembahasan_id)"
                     );
                     $stmtPD = $this->db->prepare(
                         "INSERT INTO pilihan_dosen (pendaftaran_id, mahasiswa_id, dosen_id)
@@ -415,7 +440,6 @@ class PengajuanMateriModel
                     foreach ($stmtPends->fetchAll(PDO::FETCH_COLUMN) as $pendId) {
                         $stmtPP->execute([
                             ':pendaftaran_id' => (int) $pendId,
-                            ':kelompok_id'    => $kelompokId,
                             ':mahasiswa_id'   => $mahasiswaId,
                             ':pembahasan_id'  => $newPmbId,
                         ]);
@@ -438,25 +462,9 @@ class PengajuanMateriModel
             $masihMenunggu = (int) $stmtWait->fetchColumn();
 
             if ($masihMenunggu === 0) {
-                // Hitung anggota yang disetujui
-                $stmtAcc = $this->db->prepare(
-                    "SELECT COUNT(*) FROM anggota_kelompok WHERE kelompok_id = :kelompok_id AND status_konfirmasi = 'disetujui'"
-                );
-                $stmtAcc->execute([':kelompok_id' => $kelompokId]);
-                $jumlahSetuju = (int) $stmtAcc->fetchColumn();
-
-                if ($jumlahSetuju <= 1) {
-                    $this->db->prepare(
-                        "UPDATE anggota_kelompok SET peran = 'individu' WHERE kelompok_id = :kelompok_id AND status_konfirmasi = 'disetujui'"
-                    )->execute([':kelompok_id' => $kelompokId]);
-                    $this->db->prepare(
-                        "UPDATE kelompok SET jenis_penelitian = 'perorangan', status = 'lengkap' WHERE id = :id"
-                    )->execute([':id' => $kelompokId]);
-                } else {
-                    $this->db->prepare(
-                        "UPDATE kelompok SET status = 'lengkap' WHERE id = :id"
-                    )->execute([':id' => $kelompokId]);
-                }
+                $this->db->prepare(
+                    "UPDATE kelompok SET status = 'lengkap' WHERE id = :id"
+                )->execute([':id' => $kelompokId]);
 
                 // Ajukan pendaftaran ke komite
                 $this->db->prepare(
@@ -506,25 +514,8 @@ class PengajuanMateriModel
             throw new RuntimeException('Topik dari dosen atau Topik / Judul Usulan wajib diisi salah satu.');
         }
 
-        // Pastikan topik_id atau fallback topik 'Usulan Mahasiswa' jika kolom masih NOT NULL
+        // topik_id nullable pada skema aktif, sehingga usulan mandiri tidak perlu topik placeholder.
         $resolvedTopikId = $topikId > 0 ? $topikId : null;
-        if ($resolvedTopikId === null) {
-            $colCheck = $this->db->query(
-                "SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS
-                  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pembahasan' AND COLUMN_NAME = 'topik_id' LIMIT 1"
-            )->fetchColumn();
-
-            if ($colCheck === 'NO') {
-                $fallbackId = (int) $this->db->query(
-                    "SELECT id FROM topik WHERE nama = 'Usulan Mahasiswa' LIMIT 1"
-                )->fetchColumn();
-                if ($fallbackId < 1) {
-                    $this->db->exec("INSERT INTO topik (nama, deskripsi, status) VALUES ('Usulan Mahasiswa', 'Topik usulan mandiri oleh mahasiswa', 'aktif')");
-                    $fallbackId = (int) $this->db->lastInsertId();
-                }
-                $resolvedTopikId = $fallbackId;
-            }
-        }
 
         // Jika judul usulan dikosongkan dan mahasiswa memilih topik dosen, gunakan nama topik sebagai judul
         $resolvedJudul = $judul;
@@ -550,37 +541,38 @@ class PengajuanMateriModel
             );
             $stmtRelease->execute(array_merge([$periodeId], $allMemberIds));
 
-            // 1. Buat kelompok (status awal harus 'menunggu_anggota' sesuai trg_kelompok_bi)
-            $namaKelompok = 'KLP-' . $mahasiswaId . '-' . date('YmdHis');
-            $stmtKlp = $this->db->prepare(
-                "INSERT INTO kelompok (periode_akademik_id, nama_kelompok, jenis_penelitian, tanggal_pembentukan, status)
-                 VALUES (:periode_id, :nama_kelompok, :jenis_penelitian, CURDATE(), 'menunggu_anggota')"
-            );
-            $stmtKlp->execute([
-                ':periode_id'       => $periodeId,
-                ':nama_kelompok'    => $namaKelompok,
-                ':jenis_penelitian' => $isKelompok ? 'kelompok' : 'perorangan',
-            ]);
-            $kelompokId = (int) $this->db->lastInsertId();
-
-            // 2. Masukkan ketua / individu (disetujui otomatis)
-            $stmtKetua = $this->db->prepare(
-                "INSERT INTO anggota_kelompok (kelompok_id, periode_akademik_id, mahasiswa_id, peran, status_konfirmasi, waktu_konfirmasi)
-                 VALUES (:kelompok_id, :periode_id, :mahasiswa_id, :peran, 'disetujui', NOW())"
-            );
-            $stmtKetua->execute([
-                ':kelompok_id'  => $kelompokId,
-                ':periode_id'   => $periodeId,
-                ':mahasiswa_id' => $mahasiswaId,
-                ':peran'        => $isKelompok ? 'ketua' : 'individu',
-            ]);
-
-            // Masukkan anggota yang diundang dengan status 'menunggu'
+            // Pendaftaran individu tidak memiliki kelompok atau anggota_kelompok.
+            $kelompokId = null;
             $invitedRows = [];
             if ($isKelompok) {
+                // Kelompok mulai menunggu konfirmasi anggota.
+                $namaKelompok = 'KLP-' . $mahasiswaId . '-' . date('YmdHis');
+                $stmtKlp = $this->db->prepare(
+                    "INSERT INTO kelompok (periode_akademik_id, nama_kelompok, tanggal_pembentukan, status)
+                     VALUES (:periode_id, :nama_kelompok, CURDATE(), 'menunggu_anggota')"
+                );
+                $stmtKlp->execute([
+                    ':periode_id'    => $periodeId,
+                    ':nama_kelompok' => $namaKelompok,
+                ]);
+                $kelompokId = (int) $this->db->lastInsertId();
+
+                // Pendaftar menjadi anggota awal yang sudah menyetujui.
+                $stmtKetua = $this->db->prepare(
+                    "INSERT INTO anggota_kelompok
+                        (kelompok_id, periode_akademik_id, mahasiswa_id, status_konfirmasi, waktu_konfirmasi)
+                     VALUES (:kelompok_id, :periode_id, :mahasiswa_id, 'disetujui', NOW())"
+                );
+                $stmtKetua->execute([
+                    ':kelompok_id'  => $kelompokId,
+                    ':periode_id'   => $periodeId,
+                    ':mahasiswa_id' => $mahasiswaId,
+                ]);
+
+                // Masukkan anggota yang diundang dengan status 'menunggu'.
                 $stmtInvite = $this->db->prepare(
-                    "INSERT INTO anggota_kelompok (kelompok_id, periode_akademik_id, mahasiswa_id, peran, status_konfirmasi)
-                     VALUES (:kelompok_id, :periode_id, :mahasiswa_id, 'anggota', 'menunggu')"
+                    "INSERT INTO anggota_kelompok (kelompok_id, periode_akademik_id, mahasiswa_id, status_konfirmasi)
+                     VALUES (:kelompok_id, :periode_id, :mahasiswa_id, 'menunggu')"
                 );
                 $stmtMhsInfo = $this->db->prepare(
                     "SELECT m.id, m.nama, m.nim, a.email
@@ -609,9 +601,6 @@ class PengajuanMateriModel
                         ];
                     }
                 }
-            } else {
-                $this->db->prepare("UPDATE kelompok SET status = 'lengkap' WHERE id = :id")
-                         ->execute([':id' => $kelompokId]);
             }
 
             // 3. Buat pembahasan untuk pengaju (anggota lain akan dibuatkan saat mereka menerima undangan)
@@ -650,7 +639,7 @@ class PengajuanMateriModel
                 ]);
             }
 
-            // 4. Insert 1 baris pendaftaran untuk kelompok, lalu tautkan pilihan_dosen & pendaftaran_pembahasan
+            // Buat pendaftaran dan hubungkan pembahasan milik pendaftar.
             $initialStatus = $isKelompok ? 'menunggu_konfirmasi' : 'draft';
             $stmtPend = $this->db->prepare(
                 "INSERT INTO pendaftaran (kelompok_id, status)
@@ -663,12 +652,11 @@ class PengajuanMateriModel
             $pendaftaranId = (int) $this->db->lastInsertId();
 
             $stmtPP = $this->db->prepare(
-                "INSERT INTO pendaftaran_pembahasan (pendaftaran_id, kelompok_id, mahasiswa_id, pembahasan_id)
-                 VALUES (:pendaftaran_id, :kelompok_id, :mahasiswa_id, :pembahasan_id)"
+                "INSERT INTO pendaftaran_pembahasan (pendaftaran_id, mahasiswa_id, pembahasan_id)
+                 VALUES (:pendaftaran_id, :mahasiswa_id, :pembahasan_id)"
             );
             $stmtPP->execute([
                 ':pendaftaran_id' => $pendaftaranId,
-                ':kelompok_id'    => $kelompokId,
                 ':mahasiswa_id'   => $mahasiswaId,
                 ':pembahasan_id'  => $pmbId,
             ]);
