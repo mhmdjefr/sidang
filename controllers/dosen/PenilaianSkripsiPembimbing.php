@@ -102,9 +102,7 @@ class PenilaianSkripsiPembimbing
             ) {
                 $nextPesertaId = $this->model->getNextParticipantId(
                     (int) $assessment['sidang']['id'],
-                    (int) $pesertaTerpilih['peserta_sidang_id'],
-                    $dosenId,
-                    'pembimbing'
+                    (int) $pesertaTerpilih['peserta_sidang_id']
                 );
                 if ($nextPesertaId !== null) {
                     $this->redirectToAssessment((int) $assessment['sidang']['id'], $nextPesertaId);
@@ -178,7 +176,7 @@ class PenilaianSkripsiPembimbing
             $this->redirectToAssessment($sidangId, $pesertaId);
         }
 
-        $nextPesertaId = $this->model->getNextParticipantId($sidangId, $pesertaId, $dosenId, 'pembimbing');
+        $nextPesertaId = $this->model->getNextParticipantId($sidangId, $pesertaId);
         if ($nextPesertaId === null) {
             header('Location: ' . BASE_URL . '/' . $this->slug);
             exit();
@@ -258,7 +256,7 @@ class PenilaianSkripsiPembimbing
         }
 
         if ($saved && $roleComplete) {
-            $nextPesertaId = $this->model->getNextParticipantId($sidangId, $pesertaId, $dosenId, 'pembimbing');
+            $nextPesertaId = $this->model->getNextParticipantId($sidangId, $pesertaId);
             if ($nextPesertaId === null) {
                 header('Location: ' . BASE_URL . '/' . $this->slug);
                 exit();

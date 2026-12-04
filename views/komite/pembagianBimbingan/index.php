@@ -17,7 +17,7 @@ $modalFormId       = 'modalForm' . $modalName;
 
 $rows           = $rows ?? [];
 $dosenList      = $dosenList ?? [];
-$pilihanMahasiswa = $pilihanMahasiswa ?? [];
+$pilihanKelompok = $pilihanKelompok ?? [];
 $search         = $search ?? '';
 $total          = (int) ($total ?? count($rows));
 $perPage        = (int) ($perPage ?? 10);

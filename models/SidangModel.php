@@ -51,7 +51,6 @@ class SidangModel
                     s.jam_selesai,
                     pb.sub_judul,
                     bm.dosen_id AS pembimbing_id,
-                    bm.dosen_id AS pembimbing_id,
                     dp.nama AS pembimbing,
                     dp.nip AS pembimbing_nip,
                     d1.id AS penguji1_id,
@@ -115,7 +114,6 @@ class SidangModel
                     kls.nama AS kelas,
                     pb.sub_judul,
                     bm.dosen_id AS pembimbing_id,
-                    bm.dosen_id AS pembimbing_id,
                     dp.nama AS pembimbing,
                     dp.nip AS pembimbing_nip,
                     d1.id AS penguji1_id,
@@ -143,7 +141,7 @@ class SidangModel
     }
 
     /**
-     * Tambah jadwal sidang baru sesuai skema basis data saat ini.
+     * Tambah jadwal sidang baru sesuai skema relasional pbl_sidang
      */
     public function create($data)
     {
@@ -157,7 +155,6 @@ class SidangModel
                       ORDER BY bm.id DESC
                       LIMIT 1) AS pembimbing_id
                FROM pendaftaran_sidang ps
-               JOIN pendaftaran p ON p.id = ps.pendaftaran_id
                JOIN pendaftaran p ON p.id = ps.pendaftaran_id
                JOIN anggota_kelompok ak
                  ON ak.kelompok_id = p.kelompok_id
@@ -231,9 +228,7 @@ class SidangModel
                 "INSERT INTO penguji_sidang (sidang_id, dosen_id, peran_penguji) VALUES (?, ?, ?)"
             );
             $peranPenguji = ['ketua_penguji', 'anggota_1', 'anggota_2'];
-            $peranPenguji = ['ketua_penguji', 'anggota_1', 'anggota_2'];
             foreach ($pengujiIds as $index => $dosenId) {
-                $stmtPenguji->execute([$sidangId, $dosenId, $peranPenguji[$index]]);
                 $stmtPenguji->execute([$sidangId, $dosenId, $peranPenguji[$index]]);
             }
             $stmtPenguji->execute([$sidangId, (int) $application['pembimbing_id'], 'pembimbing']);
@@ -264,19 +259,13 @@ class SidangModel
                       ORDER BY bm.id DESC LIMIT 1) AS pembimbing_id
                FROM pendaftaran_sidang pds
                JOIN pendaftaran p ON p.id = pds.pendaftaran_id
-               JOIN pendaftaran p ON p.id = pds.pendaftaran_id
                JOIN anggota_kelompok ak
                  ON ak.kelompok_id = p.kelompok_id
                 AND ak.mahasiswa_id = pds.mahasiswa_id
                 AND ak.status_konfirmasi = 'disetujui'
-                AND (p.kelompok_id IS NULL OR ak.kelompok_id = p.kelompok_id)
                JOIN mahasiswa m ON m.id = pds.mahasiswa_id
                LEFT JOIN program_studi pr ON pr.id = m.program_studi_id
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
-               LEFT JOIN bimbingan_mahasiswa bm ON bm.id = (
-                    SELECT bm2.id FROM bimbingan_mahasiswa bm2
-                     WHERE bm2.mahasiswa_id = pds.mahasiswa_id AND bm2.status = 'aktif'
-                     ORDER BY bm2.id ASC LIMIT 1)
               WHERE pds.jenis_sidang = 'skripsi'
                 AND pds.status = 'diajukan' AND p.status = 'diterima'
                 AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id)
@@ -514,7 +503,6 @@ class SidangModel
                     s.lokasi AS ruang,
                     s.lokasi AS tempat,
                     bm.dosen_id AS pembimbing_id,
-                    bm.dosen_id AS pembimbing_id,
                     dp.nama AS pembimbing,
                     dp.nip AS pembimbing_nip,
                     d1.id AS penguji1_id,
@@ -572,8 +560,10 @@ class SidangModel
     {
         return " FROM {$this->table} s
                  JOIN peserta_sidang ps ON ps.id = (
-                        SELECT ps2.id
-                          FROM peserta_sidang ps2
+                        SELECT ps2.id FROM peserta_sidang ps2
+                        JOIN anggota_kelompok ak
+                          ON ak.kelompok_id = ps2.kelompok_id
+                         AND ak.mahasiswa_id = ps2.mahasiswa_id
                          WHERE ps2.sidang_id = s.id
                          ORDER BY ak.id ASC
                          LIMIT 1)

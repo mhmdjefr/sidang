@@ -26,14 +26,10 @@ class AturanKompenSeederComponent extends Seeder
     public function run()
     {
         $this->truncate('aturan_kompen');
-        $periodeId = $this->idWhere('periode_akademik', [
-            'tahun_ajaran' => '2026/2027',
-            'semester'     => 'ganjil',
-        ]);
 
         $this->insert('aturan_kompen', [
             [
-                'periode_akademik_id' => $periodeId,
+                'periode_akademik_id' => 1,
                 'batas_waktu' => '2027-01-31',
                 'satuan_hari' => 1,
                 'kompen_per_satuan' => '1.00',
@@ -50,18 +46,18 @@ class PeriodeAkademikSeederComponent extends Seeder
 
         $this->insert('periode_akademik', [
             [
-                'tahun_ajaran'    => '2026/2027',
+                'tahun_ajaran'    => '2026/2027',//id=1
                 'semester'        => 'ganjil',
                 'tanggal_mulai'   => '2026-08-01',
                 'tanggal_selesai' => '2027-01-31',
                 'status'          => 'aktif',
             ],
             [
-                'tahun_ajaran'    => '2027/2028',
-                'semester'        => 'ganjil',
+                'tahun_ajaran'    => '2027/2028',//id=1
+                'semester'        => 'genap',
                 'tanggal_mulai'   => '2027-08-01',
                 'tanggal_selesai' => '2028-01-31',
-                'status'          => 'direncanakan',
+                'status'          => 'aktif',
             ],
         ], false);
     }
@@ -117,16 +113,12 @@ class KelasSeederComponent extends Seeder
 class JadwalKegiatanSeederComponent extends Seeder
 {
     public function run()
-    {
+    {        
         $this->truncate('jadwal_kegiatan');
-        $periodeId = $this->idWhere('periode_akademik', [
-            'tahun_ajaran' => '2026/2027',
-            'semester'     => 'ganjil',
-        ]);
      
         $this->insert('jadwal_kegiatan', [
             [
-                'periode_akademik_id' => $periodeId,
+                'periode_akademik_id' => '1', 
                 'nama' => 'Pengajuan Topik Skripsi dan Dosen Pembimbing',
                 'deskripsi' => 'Pengajuan topik skripsi dan dosen pembimbing untuk mahasiswa yang akan memulai penelitian skripsi.',
                 'jenis_kegiatan' => '-',
@@ -135,7 +127,7 @@ class JadwalKegiatanSeederComponent extends Seeder
                 'status'          => 'Berlangsung'
             ],
             [
-                'periode_akademik_id' => $periodeId,
+                'periode_akademik_id' => '1', 
                 'nama' => 'Pembagian Dosen Pembimbing',
                 'deskripsi' => 'Pembagian dosen pembimbing untuk mahasiswa yang telah mengajukan topik skripsi.',
                 'jenis_kegiatan' => '-',

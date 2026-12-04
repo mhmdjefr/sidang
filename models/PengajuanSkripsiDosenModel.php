@@ -90,10 +90,6 @@ class PengajuanSkripsiDosenModel
                            WHERE bm.mahasiswa_id = m.id
                              AND bm.dosen_id = :dosen_id
                              AND bm.status = 'aktif'
-                            FROM bimbingan_mahasiswa bm
-                           WHERE bm.mahasiswa_id = m.id
-                             AND bm.dosen_id = :dosen_id
-                             AND bm.status = 'aktif'
                       )";
             $params[':dosen_id'] = (int) $dosenId;
         }
@@ -135,7 +131,6 @@ class PengajuanSkripsiDosenModel
                  )
                  LEFT JOIN topik t ON t.id = pb.topik_id
                  LEFT JOIN persetujuan_pembimbing pp
-                   ON pp.mahasiswa_id = m.id
                    ON pp.mahasiswa_id = m.id
                   AND pp.tahap = 'skripsi'
                 WHERE m.status_mahasiswa = :status_pengajuan
@@ -185,10 +180,6 @@ class PengajuanSkripsiDosenModel
         if ($dosenId !== null) {
             $sql .= " AND EXISTS (
                           SELECT 1
-                            FROM bimbingan_mahasiswa bm
-                           WHERE bm.mahasiswa_id = m.id
-                             AND bm.dosen_id = :dosen_id
-                             AND bm.status = 'aktif'
                             FROM bimbingan_mahasiswa bm
                            WHERE bm.mahasiswa_id = m.id
                              AND bm.dosen_id = :dosen_id
@@ -325,7 +316,6 @@ class PengajuanSkripsiDosenModel
         }
 
         $effectiveDosenId = $dosenId !== null ? (int) $dosenId : $this->getActivePembimbingId($mahasiswaId);
-        $effectiveDosenId = $dosenId !== null ? (int) $dosenId : $this->getActivePembimbingId($mahasiswaId);
         if (!$effectiveDosenId) {
             return false;
         }
@@ -335,9 +325,7 @@ class PengajuanSkripsiDosenModel
             $stmt = $this->db->prepare(
                 "INSERT INTO persetujuan_pembimbing
                     (mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
-                    (mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
                  VALUES
-                    (:mahasiswa_id, 'skripsi', :dosen_id, :status, :catatan, NOW())
                     (:mahasiswa_id, 'skripsi', :dosen_id, :status, :catatan, NOW())
                  ON DUPLICATE KEY UPDATE
                     dosen_id = VALUES(dosen_id),
@@ -372,6 +360,7 @@ class PengajuanSkripsiDosenModel
                 }
                 $pendaftaranId = (int) $pendaftaran['id'];
 
+                // Cek apakah sudah ada pendaftaran_sidang skripsi aktif
                 $stmtCek = $this->db->prepare(
                     "SELECT id FROM pendaftaran_sidang
                       WHERE pendaftaran_id = :pendaftaran_id
@@ -397,9 +386,7 @@ class PengajuanSkripsiDosenModel
                     $stmtInsertSidang = $this->db->prepare(
                         "INSERT INTO pendaftaran_sidang
                             (pendaftaran_id, mahasiswa_id, jenis_sidang, percobaan_ke, tanggal_pengajuan, status)
-                            (pendaftaran_id, mahasiswa_id, jenis_sidang, percobaan_ke, tanggal_pengajuan, status)
                          VALUES
-                            (:pendaftaran_id, :mahasiswa_id, 'skripsi', :percobaan_ke, NOW(), 'diajukan')"
                             (:pendaftaran_id, :mahasiswa_id, 'skripsi', :percobaan_ke, NOW(), 'diajukan')"
                     );
                     $stmtInsertSidang->execute([
@@ -421,18 +408,14 @@ class PengajuanSkripsiDosenModel
     }
 
     private function getActivePembimbingId($mahasiswaId)
-    private function getActivePembimbingId($mahasiswaId)
     {
         $stmt = $this->db->prepare(
             "SELECT dosen_id
                FROM bimbingan_mahasiswa
               WHERE mahasiswa_id = ? AND status = 'aktif'
-               FROM bimbingan_mahasiswa
-              WHERE mahasiswa_id = ? AND status = 'aktif'
               ORDER BY id DESC
               LIMIT 1"
         );
-        $stmt->execute([(int) $mahasiswaId]);
         $stmt->execute([(int) $mahasiswaId]);
         $id = $stmt->fetchColumn();
 

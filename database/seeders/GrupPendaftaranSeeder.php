@@ -3,9 +3,9 @@ class PendaftaranSeederComponent extends Seeder
 {
     public function run()
     {
-        // Kosongkan tabel anak sebelum pendaftaran induk.
+        // pilihan_dosen = anak dari pendaftaran (diisi PilihanDosenSeederComponent). Dikosongkan
+        // lebih dulu karena memiliki FK ke pendaftaran.
         $this->truncate('pilihan_dosen');
-        $this->truncate('pendaftaran_pembahasan');
         $this->truncate('pendaftaran');
 
         $periodeId = $this->idWhere('periode_akademik', [
@@ -13,45 +13,31 @@ class PendaftaranSeederComponent extends Seeder
             'semester'     => 'ganjil',
         ]);
 
-        $pendaftar = [
-            'Kelompok Demo Pendaftaran 2026'   => ['tanggal' => '2026-11-14 09:00:00', 'nims' => ['2507411002', '2507411004'], 'individu' => false],
-            'Kelompok Demo Pendaftaran 2026 B' => ['tanggal' => '2026-11-14 09:00:00', 'nims' => ['2507411003', '2507411005'], 'individu' => false],
-            'Kelompok Demo Pendaftaran 2026 C' => ['tanggal' => '2026-11-14 09:00:00', 'nims' => ['2507411009', '2507411010'], 'individu' => false],
-            'Kelompok Demo Pendaftaran 2026 D' => ['tanggal' => null, 'nims' => ['2507411011', '2507411012'], 'individu' => false],
-            'Pendaftaran Individu Alya'        => ['tanggal' => '2026-11-14 09:00:00', 'nims' => ['2507411001'], 'individu' => true],
-            'Pendaftaran Individu Fajar'       => ['tanggal' => '2026-11-14 09:00:00', 'nims' => ['2507411006'], 'individu' => true],
-            'Pendaftaran Individu Gita'        => ['tanggal' => null, 'nims' => ['2507411007'], 'individu' => true],
-            'Pendaftaran Individu Hendra'      => ['tanggal' => '2026-11-14 09:00:00', 'nims' => ['2507411008'], 'individu' => true],
+        $daftarKelompok = [
+            'Kelompok Demo Pendaftaran 2026'   => '2026-11-14 09:00:00',
+            'Kelompok Demo Pendaftaran 2026 B' => '2026-11-14 09:00:00',
+            'Kelompok Demo Pendaftaran 2026 C' => '2026-11-14 09:00:00',
+            'Kelompok Demo Pendaftaran 2026 D' => null,
+            'Pendaftaran Individu Alya'        => '2026-11-14 09:00:00',
+            'Pendaftaran Individu Fajar'       => '2026-11-14 09:00:00',
+            'Pendaftaran Individu Gita'        => null,
+            'Pendaftaran Individu Hendra'      => '2026-11-14 09:00:00',
         ];
 
-        $pembahasanRows = [];
-        foreach ($pendaftar as $namaKelompok => $data) {
-            $kelompokId = $data['individu']
-                ? null
-                : $this->idWhere('kelompok', [
+        // Simpan data pendaftaran (1 pendaftaran per kelompok), dimulai dari status 'draft'
+        $pendaftaranRows = [];
+        foreach ($daftarKelompok as $namaKelompok => $tanggalPengajuan) {
+            $pendaftaranRows[] = [
+                'kelompok_id' => $this->idWhere('kelompok', [
                     'periode_akademik_id' => $periodeId,
                     'nama_kelompok'       => $namaKelompok,
-                ]);
-
-            $this->insert('pendaftaran', [[
-                'kelompok_id'       => $kelompokId,
-                'tanggal_pengajuan' => $data['tanggal'],
+                ]),
+                'tanggal_pengajuan' => $tanggalPengajuan,
                 'status'            => 'draft',
                 'catatan_admin'     => null,
-            ]], false);
-            $pendaftaranId = (int) $this->db->lastInsertId();
-
-            foreach ($data['nims'] as $nim) {
-                $mahasiswaId = $this->idOf('mahasiswa', 'nim', $nim);
-                $pembahasanRows[] = [
-                    'pendaftaran_id' => $pendaftaranId,
-                    'mahasiswa_id'   => $mahasiswaId,
-                    'pembahasan_id'  => $this->idWhere('pembahasan', ['mahasiswa_id' => $mahasiswaId]),
-                ];
-            }
+            ];
         }
-
-        $this->insert('pendaftaran_pembahasan', $pembahasanRows, false);
+        $this->insert('pendaftaran', $pendaftaranRows, false);
     }
 }
 
@@ -65,21 +51,37 @@ class PilihanDosenSeederComponent extends Seeder
         $nipBudi = '20390144503122022'; // Budi Setiawan, M.T.
         $nipRudi = '20390144503122033'; // Rudi Hartono, M.Kom.
 
+        $periodeId = $this->idWhere('periode_akademik', [
+            'tahun_ajaran' => '2026/2027',
+            'semester'     => 'ganjil',
+        ]);
         $dosen1 = $this->idOf('dosen', 'nip', $nipAndi);
         $dosen2 = $this->idOf('dosen', 'nip', $nipBudi);
         $dosen3 = $this->idOf('dosen', 'nip', $nipRudi);
 
-        // Setiap mahasiswa memilih tiga dosen pada pendaftaran yang diikutinya.
+        $daftarKelompok = [
+            'Kelompok Demo Pendaftaran 2026',
+            'Kelompok Demo Pendaftaran 2026 B',
+            'Kelompok Demo Pendaftaran 2026 C',
+            'Kelompok Demo Pendaftaran 2026 D',
+            'Pendaftaran Individu Alya',
+            'Pendaftaran Individu Fajar',
+            'Pendaftaran Individu Gita',
+            'Pendaftaran Individu Hendra',
+        ];
+
+        // Setiap kelompok pasti memilih tepat 3 dosen (3 baris di tabel pilihan_dosen)
         $pilihanDosenRows = [];
-        $pendaftaranMahasiswa = $this->db->prepare(
-            'SELECT mahasiswa_id, pendaftaran_id FROM pendaftaran_pembahasan ORDER BY mahasiswa_id'
-        );
-        $pendaftaranMahasiswa->execute();
-        foreach ($pendaftaranMahasiswa->fetchAll(PDO::FETCH_ASSOC) as $pendaftar) {
+        foreach ($daftarKelompok as $namaKelompok) {
+            $kelompokId = $this->idWhere('kelompok', [
+                'periode_akademik_id' => $periodeId,
+                'nama_kelompok'       => $namaKelompok,
+            ]);
+            $pendaftaranId = $this->idWhere('pendaftaran', ['kelompok_id' => $kelompokId]);
+
             foreach ([$dosen1, $dosen2, $dosen3] as $dId) {
                 $pilihanDosenRows[] = [
-                    'pendaftaran_id' => $pendaftar['pendaftaran_id'],
-                    'mahasiswa_id'   => $pendaftar['mahasiswa_id'],
+                    'pendaftaran_id' => $pendaftaranId,
                     'dosen_id'       => $dId,
                 ];
             }
@@ -88,33 +90,66 @@ class PilihanDosenSeederComponent extends Seeder
     }
 }
 
-class StatusPendaftaranSeederComponent extends Seeder
+class PendaftaranPembahasanSeederComponent extends Seeder
 {
     public function run()
     {
-        // Kelompok D dan Individu Gita tetap berstatus 'draft', sisanya 'diterima'.
-        $nimDiterima = [
-            '2507411002',
-            '2507411003',
-            '2507411009',
-            '2507411001',
-            '2507411006',
-            '2507411008',
+        $this->truncate('pendaftaran_pembahasan');
+
+        $periodeId = $this->idWhere('periode_akademik', [
+            'tahun_ajaran' => '2026/2027',
+            'semester'     => 'ganjil',
+        ]);
+        $rows = [];
+        $pendaftar = [
+            'Kelompok Demo Pendaftaran 2026'   => ['2507411002', '2507411004'],
+            'Kelompok Demo Pendaftaran 2026 B' => ['2507411003', '2507411005'],
+            'Kelompok Demo Pendaftaran 2026 C' => ['2507411009', '2507411010'],
+            'Kelompok Demo Pendaftaran 2026 D' => ['2507411011', '2507411012'],
+            'Pendaftaran Individu Alya'        => ['2507411001'],
+            'Pendaftaran Individu Fajar'       => ['2507411006'],
+            'Pendaftaran Individu Gita'        => ['2507411007'],
+            'Pendaftaran Individu Hendra'      => ['2507411008'],
         ];
-        $cariPendaftaran = $this->db->prepare(
-            'SELECT pendaftaran_id FROM pendaftaran_pembahasan WHERE mahasiswa_id = ? LIMIT 1'
-        );
-        $upd = $this->db->prepare(
-            "UPDATE pendaftaran SET status = 'diterima', catatan_admin = ? WHERE id = ?"
-        );
-        foreach ($nimDiterima as $nim) {
-            $mahasiswaId = $this->idOf('mahasiswa', 'nim', $nim);
-            $cariPendaftaran->execute([$mahasiswaId]);
-            $pendaftaranId = $cariPendaftaran->fetchColumn();
-            if ($pendaftaranId === false) {
-                throw new RuntimeException("Pendaftaran mahasiswa dengan NIM {$nim} tidak ditemukan.");
+
+        foreach ($pendaftar as $namaKelompok => $nims) {
+            $kelompokId = $this->idWhere('kelompok', [
+                'periode_akademik_id' => $periodeId,
+                'nama_kelompok'       => $namaKelompok,
+            ]);
+            $pendaftaranId = $this->idWhere('pendaftaran', ['kelompok_id' => $kelompokId]);
+
+            foreach ($nims as $nim) {
+                $mahasiswaId = $this->idOf('mahasiswa', 'nim', $nim);
+                $rows[] = [
+                    'pendaftaran_id' => $pendaftaranId,
+                    'kelompok_id'    => $kelompokId,
+                    'mahasiswa_id'   => $mahasiswaId,
+                    'pembahasan_id'  => $this->idWhere('pembahasan', ['mahasiswa_id' => $mahasiswaId]),
+                ];
             }
-            $upd->execute(['Pendaftaran diterima untuk pengajuan demo.', $pendaftaranId]);
+        }
+
+        $this->insert('pendaftaran_pembahasan', $rows, false);
+
+        // Kelompok D dan Individu Gita tetap berstatus 'draft', sisanya 'diterima'
+        $kelompokDiterima = [
+            'Kelompok Demo Pendaftaran 2026',
+            'Kelompok Demo Pendaftaran 2026 B',
+            'Kelompok Demo Pendaftaran 2026 C',
+            'Pendaftaran Individu Alya',
+            'Pendaftaran Individu Fajar',
+            'Pendaftaran Individu Hendra',
+        ];
+        $upd = $this->db->prepare(
+            "UPDATE pendaftaran SET status = 'diterima', catatan_admin = ? WHERE kelompok_id = ?"
+        );
+        foreach ($kelompokDiterima as $namaKelompok) {
+            $kelompokId = $this->idWhere('kelompok', [
+                'periode_akademik_id' => $periodeId,
+                'nama_kelompok'       => $namaKelompok,
+            ]);
+            $upd->execute(['Pendaftaran diterima untuk pengajuan demo.', $kelompokId]);
         }
     }
 }
@@ -123,22 +158,27 @@ class PendaftaranSidangSeederComponent extends Seeder
 {
     private $mahasiswa = [                        
         [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026',
             'nim'           => '2507411002',
             'jenis_sidang'  => 'proposal',
         ],    
         [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',
             'nim'           => '2507411005',
             'jenis_sidang'  => 'proposal',
         ],        
         [
+            'nama_kelompok' => 'Pendaftaran Individu Alya',
             'nim'           => '2507411001',
             'jenis_sidang'  => 'proposal',
         ],
         [
+            'nama_kelompok' => 'Pendaftaran Individu Hendra',
             'nim'           => '2507411008',
             'jenis_sidang'  => 'proposal',
         ],
         [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 C',
             'nim'           => '2507411010',
             'jenis_sidang'  => 'proposal',
         ],               
@@ -146,10 +186,12 @@ class PendaftaranSidangSeederComponent extends Seeder
 
     private $mahasiswaPengajuan = [                
         [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026',
             'nim'           => '2507411004',
             'jenis_sidang'  => 'proposal',
         ],        
         [
+            'nama_kelompok' => 'Kelompok Demo Pendaftaran 2026 B',
             'nim'           => '2507411003',
             'jenis_sidang'  => 'proposal',
         ],                  
@@ -168,11 +210,13 @@ class PendaftaranSidangSeederComponent extends Seeder
         $this->truncate('pendaftaran_sidang');
 
         foreach ($this->mahasiswaPengajuan as $data) {
+            $kelompokId    = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
             $mahasiswaId   = $this->idOf('mahasiswa', 'nim', $data['nim']);
-            $pendaftaranId = $this->pendaftaranIdForMahasiswa($mahasiswaId);
+            $pendaftaranId = $this->idOf('pendaftaran', 'kelompok_id', $kelompokId);
 
             $this->insert('pendaftaran_sidang', [[
                 'pendaftaran_id' => $pendaftaranId,
+                'kelompok_id'    => $kelompokId,
                 'mahasiswa_id'   => $mahasiswaId,
                 'jenis_sidang'   => $data['jenis_sidang'],
                 'percobaan_ke'   => 1,
@@ -181,31 +225,19 @@ class PendaftaranSidangSeederComponent extends Seeder
         }
 
         foreach ($this->mahasiswa as $data) {
+            $kelompokId    = $this->idOf('kelompok', 'nama_kelompok', $data['nama_kelompok']);
             $mahasiswaId   = $this->idOf('mahasiswa', 'nim', $data['nim']);
-            $pendaftaranId = $this->pendaftaranIdForMahasiswa($mahasiswaId);
+            $pendaftaranId = $this->idOf('pendaftaran', 'kelompok_id', $kelompokId);
 
             $this->insert('pendaftaran_sidang', [[
                 'pendaftaran_id' => $pendaftaranId,
+                'kelompok_id'    => $kelompokId,
                 'mahasiswa_id'   => $mahasiswaId,
                 'jenis_sidang'   => $data['jenis_sidang'],
                 'percobaan_ke'   => 1,
                 'status'         => 'diterima',
             ]], false);
         }
-    }
-
-    private function pendaftaranIdForMahasiswa($mahasiswaId)
-    {
-        $stmt = $this->db->prepare(
-            'SELECT pendaftaran_id FROM pendaftaran_pembahasan WHERE mahasiswa_id = ? LIMIT 1'
-        );
-        $stmt->execute([$mahasiswaId]);
-        $pendaftaranId = $stmt->fetchColumn();
-        if ($pendaftaranId === false) {
-            throw new RuntimeException("Pendaftaran pembahasan untuk mahasiswa {$mahasiswaId} tidak ditemukan.");
-        }
-
-        return (int) $pendaftaranId;
     }
 }
 
@@ -215,7 +247,7 @@ class GrupPendaftaranSeeder extends Seeder
     {
         (new PendaftaranSeederComponent())->run();
         (new PilihanDosenSeederComponent())->run();
-        (new StatusPendaftaranSeederComponent())->run();
+        (new PendaftaranPembahasanSeederComponent())->run();
         (new PendaftaranSidangSeederComponent())->run();
     }
 }

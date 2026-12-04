@@ -34,7 +34,6 @@ class PengajuanSidangModel
                    ON ak.kelompok_id = p.kelompok_id
                   AND ak.mahasiswa_id = ps.mahasiswa_id
                   AND ak.status_konfirmasi = 'disetujui'
-                  AND (p.kelompok_id IS NULL OR ak.kelompok_id = p.kelompok_id)
                  JOIN mahasiswa m ON m.id = ps.mahasiswa_id
                  JOIN program_studi prodi ON prodi.id = m.program_studi_id
                  LEFT JOIN kelas kls ON kls.id = m.kelas_id
@@ -48,7 +47,6 @@ class PengajuanSidangModel
                  LEFT JOIN topik t ON t.id = pb.topik_id
                 WHERE ps.jenis_sidang = 'skripsi'
                   AND ps.status = 'diajukan'
-                  AND p.status = 'diterima'
                   AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = ps.id)";
         $params = [];
 
@@ -158,7 +156,7 @@ class PengajuanSidangModel
     // helper: ambil data pendukung untuk banyak baris sekaligus
     // ------------------------------------------------------------------
 
-    /** @return array kelompok_id => approved student details */
+    /** @return array kelompok_id => approved student details (ketua lebih dulu) */
     private function getAnggota(array $kelompokIds)
     {
         $kelompokIds = array_values(array_unique(array_map('intval', $kelompokIds)));
@@ -175,7 +173,6 @@ class PengajuanSidangModel
                LEFT JOIN program_studi prodi ON prodi.id = m.program_studi_id
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
               WHERE ak.kelompok_id IN ($in) AND ak.status_konfirmasi = 'disetujui'
-              ORDER BY ak.id ASC"
               ORDER BY ak.id ASC"
         );
         $stmt->execute($kelompokIds);

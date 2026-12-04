@@ -115,12 +115,6 @@ class BimbinganModel
                          WHERE ak.mahasiswa_id = m.id
                            AND ak.status_konfirmasi = 'disetujui'
                     ), 0) AS kelompok_id
-                    COALESCE((
-                        SELECT MAX(ak.kelompok_id)
-                          FROM anggota_kelompok ak
-                         WHERE ak.mahasiswa_id = m.id
-                           AND ak.status_konfirmasi = 'disetujui'
-                    ), 0) AS kelompok_id
                {$fromWhere}
               AND m.id = :mahasiswa_id
               LIMIT 1"
@@ -161,10 +155,6 @@ class BimbinganModel
                 "UPDATE logbook_mahasiswa l
                    JOIN bimbingan b ON b.id = l.bimbingan_id
                    JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
-                   JOIN bimbingan_mahasiswa bm
-                     ON bm.mahasiswa_id = b.mahasiswa_id
-                    AND bm.dosen_id = j.dosen_id
-                    AND bm.status = 'aktif'
                    JOIN bimbingan_mahasiswa bm
                      ON bm.mahasiswa_id = b.mahasiswa_id
                     AND bm.dosen_id = j.dosen_id
@@ -266,10 +256,6 @@ class BimbinganModel
                      WHERE bm.mahasiswa_id = :mahasiswa_supervisi
                        AND bm.dosen_id = j.dosen_id
                        AND bm.status = 'aktif'
-                      FROM bimbingan_mahasiswa bm
-                     WHERE bm.mahasiswa_id = :mahasiswa_supervisi
-                       AND bm.dosen_id = j.dosen_id
-                       AND bm.status = 'aktif'
                 )
                 AND NOT EXISTS (
                     SELECT 1
@@ -348,8 +334,6 @@ class BimbinganModel
 
     private function studentDirectoryFromWhere($dosenId, $search, $extraJoin = '')
     {
-        $fromWhere = " FROM bimbingan_mahasiswa bm
-                       JOIN mahasiswa m ON m.id = bm.mahasiswa_id
         $fromWhere = " FROM bimbingan_mahasiswa bm
                        JOIN mahasiswa m ON m.id = bm.mahasiswa_id
                        JOIN akun a ON a.id = m.akun_id
