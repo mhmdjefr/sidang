@@ -81,10 +81,15 @@ class PenilaianProposalModel
                      AND pph.mahasiswa_id = ps.mahasiswa_id
                LEFT JOIN pembahasan ON pembahasan.id = pph.pembahasan_id
                LEFT JOIN topik ON topik.id = pembahasan.topik_id
-               LEFT JOIN dosen_pembimbing_kelompok dpk
-                      ON dpk.kelompok_id = ps.kelompok_id
-                     AND dpk.status = 'aktif'
-               LEFT JOIN dosen dp ON dp.id = dpk.dosen_id
+               LEFT JOIN bimbingan_mahasiswa bm ON bm.id = (
+                    SELECT bm2.id
+                      FROM bimbingan_mahasiswa bm2
+                     WHERE bm2.mahasiswa_id = ps.mahasiswa_id
+                       AND bm2.status = 'aktif'
+                     ORDER BY bm2.id DESC
+                     LIMIT 1
+               )
+               LEFT JOIN dosen dp ON dp.id = bm.dosen_id
               WHERE ps.sidang_id = :sidang_id
               ORDER BY m.nama, m.id"
         );

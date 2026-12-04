@@ -86,8 +86,6 @@ class RekapHasilSkripsiModel
 
         $pesertaSidangId = (int) $header['peserta_sidang_id'];
         $sidangId        = (int) $header['sidang_id'];
-        $kelompokId      = (int) $header['kelompok_id'];
-
         // 1. Hitung nilai per penguji berdasarkan kriteria_nilai & penilaian_sidang
         $stmtPenguji = $this->db->prepare(
             "SELECT pj.id AS penguji_sidang_id,
@@ -106,7 +104,7 @@ class RekapHasilSkripsiModel
                LEFT JOIN kriteria_nilai kn ON kn.id = pn.kriteria_nilai_id
               WHERE pj.sidang_id = :sidang_id
               GROUP BY pj.id, pj.peran_penguji, d.id, d.nama, d.nip
-              ORDER BY FIELD(pj.peran_penguji, 'penguji_1', 'penguji_2', 'penguji_3', 'pembimbing'), pj.id ASC"
+              ORDER BY FIELD(pj.peran_penguji, 'ketua_penguji', 'anggota_1', 'anggota_2', 'pembimbing', 'penguji_1', 'penguji_2', 'penguji_3'), pj.id ASC"
         );
         $stmtPenguji->execute([
             ':peserta_sidang_id' => $pesertaSidangId,
@@ -133,14 +131,23 @@ class RekapHasilSkripsiModel
                 $pengujiScores[] = $nilai;
             }
 
+            $slot = match ($peran) {
+                'ketua_penguji', 'penguji_1' => 'penguji_1',
+                'anggota_1', 'penguji_2' => 'penguji_2',
+                'anggota_2', 'penguji_3' => 'penguji_3',
+                default => null,
+            };
+            if ($slot === null) {
+                continue;
+            }
             $label = match ($peran) {
-                'penguji_1' => 'Ketua Sidang',
-                'penguji_2' => 'Penguji 2',
-                'penguji_3' => 'Penguji 3',
+                'ketua_penguji', 'penguji_1' => 'Ketua Sidang',
+                'anggota_1', 'penguji_2' => 'Penguji 2',
+                'anggota_2', 'penguji_3' => 'Penguji 3',
                 default     => ucwords(str_replace('_', ' ', $peran)),
             };
 
-            $pengujiMap[$peran] = [
+            $pengujiMap[$slot] = [
                 'role'      => $label,
                 'nama'      => $pj['nama'],
                 'nip'       => $pj['nip'],
@@ -156,29 +163,25 @@ class RekapHasilSkripsiModel
         // 2. Dosen Pembimbing aktif
         $stmtPembimbing = $this->db->prepare(
             "SELECT d.id, d.nama, d.nip
-               FROM dosen_pembimbing_kelompok dpk
-               JOIN dosen d ON d.id = dpk.dosen_id
-              WHERE dpk.kelompok_id = :kelompok_id
-                AND dpk.status = 'aktif'
-              ORDER BY dpk.id ASC
+               FROM bimbingan_mahasiswa bm
+               JOIN dosen d ON d.id = bm.dosen_id
+              WHERE bm.mahasiswa_id = :mahasiswa_id
+                AND bm.status = 'aktif'
+              ORDER BY bm.id DESC
               LIMIT 1"
         );
-        $stmtPembimbing->execute([':kelompok_id' => $kelompokId]);
+        $stmtPembimbing->execute([':mahasiswa_id' => $mahasiswaId]);
         $pembimbing = $stmtPembimbing->fetch(PDO::FETCH_ASSOC);
 
         $stmtPersetujuan = $this->db->prepare(
             "SELECT status
                FROM persetujuan_pembimbing
-              WHERE kelompok_id = :kelompok_id
-                AND mahasiswa_id = :mahasiswa_id
+              WHERE mahasiswa_id = :mahasiswa_id
                 AND tahap = 'skripsi'
               ORDER BY id DESC
               LIMIT 1"
         );
-        $stmtPersetujuan->execute([
-            ':kelompok_id'  => $kelompokId,
-            ':mahasiswa_id' => $mahasiswaId,
-        ]);
+        $stmtPersetujuan->execute([':mahasiswa_id' => $mahasiswaId]);
         $statusPersetujuan = $stmtPersetujuan->fetchColumn();
 
         // Nilai pembimbing (NB) dan Nilai Akhir Skripsi (NS)

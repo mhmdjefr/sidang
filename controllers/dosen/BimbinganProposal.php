@@ -135,9 +135,9 @@ class BimbinganProposal
         $this->review($id, 'disetujui');
     }
 
-    public function reject($id)
+    public function revision($id)
     {
-        $this->review($id, 'ditolak');
+        $this->review($id, 'revisi');
     }
 
     private function review($id, $status)
@@ -157,12 +157,18 @@ class BimbinganProposal
             $this->redirectWithFlash($pageConfig, $mahasiswaId, 'danger', 'Logbook yang dipilih tidak valid.');
         }
 
+        $catatan = trim((string) ($_POST['catatan'] ?? ''));
+        if ($status === 'revisi' && $catatan === '') {
+            $this->redirectWithFlash($pageConfig, $mahasiswaId, 'warning', 'Catatan revisi wajib diisi.');
+        }
+
         $updated = $this->model->reviewLogbook(
             $dosenId,
             $mahasiswaId,
             $pageConfig['tahap'],
             $logbookId,
-            $status
+            $status,
+            $catatan
         );
         if (!$updated) {
             $this->redirectWithFlash(
@@ -174,7 +180,6 @@ class BimbinganProposal
         }
 
         // Kirim notifikasi email ke mahasiswa
-        $catatan = trim((string) ($_POST['catatan'] ?? ''));
         try {
             NotificationMailer::sendLogbookReviewed($logbookId, $status, $catatan);
         } catch (\Throwable $ignored) {}
@@ -193,7 +198,9 @@ class BimbinganProposal
             } catch (\Throwable $ignored) {}
         }
 
-        $message = $status === 'disetujui' ? 'Logbook berhasil disetujui.' : 'Logbook berhasil ditolak.';
+        $message = $status === 'disetujui'
+            ? 'Logbook berhasil disetujui.'
+            : 'Catatan revisi berhasil dikirim kepada mahasiswa.';
         $this->redirectWithFlash($pageConfig, $mahasiswaId, 'success', $message);
     }
 
@@ -278,20 +285,6 @@ class BimbinganProposal
     {
         global $conn;
 
-        // Cari kelompok_id mahasiswa
-        $stmtKelompok = $conn->prepare(
-            "SELECT ak.kelompok_id
-               FROM anggota_kelompok ak
-              WHERE ak.mahasiswa_id = :mhs
-                AND ak.status_konfirmasi = 'disetujui'
-              ORDER BY ak.id DESC LIMIT 1"
-        );
-        $stmtKelompok->execute([':mhs' => (int) $mahasiswaId]);
-        $kelompokId = (int) $stmtKelompok->fetchColumn();
-        if ($kelompokId < 1) {
-            return;
-        }
-
         // Cek apakah sudah ada persetujuan aktif (menunggu atau disetujui)
         $stmtCek = $conn->prepare(
             "SELECT COUNT(*) FROM persetujuan_pembimbing
@@ -306,9 +299,9 @@ class BimbinganProposal
         // Buat persetujuan otomatis
         $stmtInsert = $conn->prepare(
             "INSERT INTO persetujuan_pembimbing
-                 (kelompok_id, mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
+                 (mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
              VALUES
-                 (:kelompok_id, :mhs, :tahap, :dosen, 'menunggu', NULL, NULL)
+                 (:mhs, :tahap, :dosen, 'menunggu', NULL, NULL)
              ON DUPLICATE KEY UPDATE
                  dosen_id = VALUES(dosen_id),
                  status = 'menunggu',
@@ -316,7 +309,6 @@ class BimbinganProposal
                  waktu_keputusan = NULL"
         );
         $stmtInsert->execute([
-            ':kelompok_id' => $kelompokId,
             ':mhs'         => (int) $mahasiswaId,
             ':tahap'       => $tahap,
             ':dosen'       => (int) $dosenId,

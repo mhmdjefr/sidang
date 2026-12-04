@@ -21,13 +21,13 @@ class Dasbor
     {
         $mahasiswaId = $this->requireMahasiswaId();
         if ($mahasiswaId === null) {
+            $this->renderEmptyDashboard();
             return;
         }
 
         $mhs = $this->dasborModel->getMahasiswaDashboardProfile($mahasiswaId);
         if ($mhs === null) {
-            http_response_code(403);
-            echo '403 - Profil mahasiswa tidak ditemukan';
+            $this->renderEmptyDashboard();
             return;
         }
 
@@ -105,20 +105,39 @@ class Dasbor
             exit();
         }
 
-        if (strtolower((string) ($_SESSION['user_tipe'] ?? '')) !== 'mahasiswa') {
-            http_response_code(403);
-            echo '403 - Halaman ini hanya untuk mahasiswa';
-            return null;
-        }
+        return $this->dasborModel->getMahasiswaIdByAkunId($akunId);
+    }
 
-        $mahasiswaId = $this->dasborModel->getMahasiswaIdByAkunId($akunId);
-        if ($mahasiswaId === null) {
-            http_response_code(403);
-            echo '403 - Profil mahasiswa tidak ditemukan';
-            return null;
-        }
-
-        return $mahasiswaId;
+    private function renderEmptyDashboard()
+    {
+        $this->load->view('views/mahasiswa/dasbor/index.php', [
+            'slug' => 'mahasiswa/dasbor',
+            'menuKey' => 'mahasiswa',
+            'judul' => 'Dasbor Akademik Mahasiswa',
+            'student' => [
+                'nama' => 'Profil mahasiswa tidak tersedia',
+                'nim' => '-',
+                'prodi' => '-',
+                'status' => '-',
+                'judul' => 'Tidak ada profil mahasiswa yang terhubung ke akun ini',
+                'logbook_selesai' => 0,
+                'logbook_target' => 0,
+            ],
+            'stats' => [
+                'tahap' => 'proposal',
+                'tahap_label' => 'SEMINAR PROPOSAL',
+                'progres_sesi' => 0,
+                'syarat_minimal' => 0,
+                'bimbingan_tanggal' => 'Belum ada profil mahasiswa',
+                'bimbingan_waktu' => '-',
+                'bimbingan_ruang' => '-',
+                'periode_nama' => 'Tidak tersedia',
+                'periode_rentang' => '-',
+            ],
+            'availableSlots' => [],
+            'calendarEvents' => [],
+            'dashboardNotice' => 'Izin Lihat Dashboard Mahasiswa aktif, tetapi akun ini belum terhubung ke profil Mahasiswa. Data personal dan tindakan bimbingan tidak ditampilkan.',
+        ]);
     }
 
     private function formatTanggalIndo($dateStr)

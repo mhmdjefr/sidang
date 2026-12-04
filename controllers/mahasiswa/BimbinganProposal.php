@@ -56,12 +56,17 @@ class BimbinganProposal
             return;
         }
 
+        $actionType = trim((string) ($_POST['action_type'] ?? 'booking'));
+        if ($actionType === 'resubmit') {
+            $this->resubmitLogbook($page, $mahasiswaId);
+            return;
+        }
+
         $stageBlockReason = $this->checkStageEligibility($mahasiswaId);
         if ($stageBlockReason !== null) {
             $this->redirectWithFlash($page, 'warning', $stageBlockReason);
         }
 
-        $actionType = trim((string) ($_POST['action_type'] ?? 'booking'));
         if ($actionType === 'logbook') {
             $this->storeLogbook($page, $mahasiswaId);
             return;
@@ -126,6 +131,38 @@ class BimbinganProposal
         }
 
         $this->redirectWithFlash($page, 'success', 'Logbook bimbingan berhasil ditambahkan dan menunggu review dosen pembimbing.');
+    }
+
+    private function resubmitLogbook(array $page, $mahasiswaId)
+    {
+        $logbookId = filter_var($_POST['logbook_id'] ?? null, FILTER_VALIDATE_INT);
+        $materi = trim((string) ($_POST['materi_pembahasan'] ?? ''));
+        $capaian = trim((string) ($_POST['capaian'] ?? ''));
+
+        if ($logbookId === false || $logbookId === null || $logbookId < 1) {
+            $this->redirectWithFlash($page, 'danger', 'Logbook yang dipilih tidak valid.');
+        }
+        if ($materi === '' || $capaian === '') {
+            $this->redirectWithFlash($page, 'danger', 'Uraian bimbingan dan rencana pencapaian wajib diisi.');
+        }
+
+        try {
+            $updated = $this->model->updateLogbookForResubmission(
+                $mahasiswaId,
+                $page['tahap'],
+                $logbookId,
+                $materi,
+                $capaian
+            );
+        } catch (Throwable $e) {
+            $this->redirectWithFlash($page, 'danger', 'Gagal mengajukan ulang logbook. ' . $e->getMessage());
+        }
+
+        if (!$updated) {
+            $this->redirectWithFlash($page, 'warning', 'Logbook tidak ditemukan atau tidak sedang menunggu perbaikan.');
+        }
+
+        $this->redirectWithFlash($page, 'success', 'Perbaikan logbook berhasil diajukan ulang kepada dosen pembimbing.');
     }
 
     private function storePengajuan(array $page, $mahasiswaId)

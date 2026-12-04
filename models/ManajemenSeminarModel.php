@@ -145,13 +145,13 @@ class ManajemenSeminarModel
         $this->db->beginTransaction();
         try {
             $stmtApp = $this->db->prepare(
-                "SELECT pds.id, pds.kelompok_id, pds.mahasiswa_id, pds.jenis_sidang, pds.status,
+                "SELECT pds.id, p.kelompok_id, pds.mahasiswa_id, pds.jenis_sidang, pds.status,
                         p.status AS pendaftaran_status, kel.periode_akademik_id
                    FROM pendaftaran_sidang pds
-                   JOIN pendaftaran p ON p.id = pds.pendaftaran_id AND p.kelompok_id = pds.kelompok_id
-                   JOIN kelompok kel ON kel.id = pds.kelompok_id
+                   JOIN pendaftaran p ON p.id = pds.pendaftaran_id
+                   JOIN kelompok kel ON kel.id = p.kelompok_id
                    JOIN anggota_kelompok ak
-                     ON ak.kelompok_id = pds.kelompok_id
+                     ON ak.kelompok_id = p.kelompok_id
                     AND ak.mahasiswa_id = pds.mahasiswa_id
                     AND ak.status_konfirmasi = 'disetujui'
                   WHERE pds.id = :id
@@ -372,7 +372,7 @@ class ManajemenSeminarModel
                     s.lokasi AS ruang,
                     s.lokasi,
                     s.lokasi AS tempat,
-                    dpk.dosen_id AS pembimbing_id,
+                    bm.dosen_id AS pembimbing_id,
                     dp.nama AS pembimbing,
                     dp.nip AS pembimbing_nip,
                     d1.id AS penguji1,
@@ -397,12 +397,13 @@ class ManajemenSeminarModel
                  ON pp.pendaftaran_id = pds.pendaftaran_id
                 AND pp.mahasiswa_id = COALESCE(s.mahasiswa_id, ps.mahasiswa_id)
                LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
-               LEFT JOIN dosen_pembimbing_kelompok dpk ON dpk.id = (
-                    SELECT dpk2.id FROM dosen_pembimbing_kelompok dpk2
-                     WHERE dpk2.kelompok_id = s.kelompok_id AND dpk2.status = 'aktif'
-                     ORDER BY dpk2.id ASC LIMIT 1
+               LEFT JOIN bimbingan_mahasiswa bm ON bm.id = (
+                    SELECT bm2.id FROM bimbingan_mahasiswa bm2
+                     WHERE bm2.mahasiswa_id = COALESCE(s.mahasiswa_id, ps.mahasiswa_id)
+                       AND bm2.status = 'aktif'
+                     ORDER BY bm2.id DESC LIMIT 1
                )
-               LEFT JOIN dosen dp ON dp.id = dpk.dosen_id
+               LEFT JOIN dosen dp ON dp.id = bm.dosen_id
                LEFT JOIN penguji_sidang pj1 ON pj1.sidang_id = s.id AND pj1.peran_penguji = 'ketua_penguji'
                LEFT JOIN dosen d1 ON d1.id = pj1.dosen_id
                LEFT JOIN penguji_sidang pj2 ON pj2.sidang_id = s.id AND pj2.peran_penguji = 'anggota_1'
@@ -495,9 +496,8 @@ class ManajemenSeminarModel
     {
         return " JOIN pendaftaran p
                     ON p.id = $applicationAlias.pendaftaran_id
-                   AND p.kelompok_id = $applicationAlias.kelompok_id
                  JOIN anggota_kelompok ak
-           ON ak.kelompok_id = $applicationAlias.kelompok_id
+           ON ak.kelompok_id = p.kelompok_id
           AND ak.mahasiswa_id = $applicationAlias.mahasiswa_id
           AND ak.status_konfirmasi = 'disetujui'
         JOIN mahasiswa m ON m.id = $applicationAlias.mahasiswa_id
@@ -505,19 +505,18 @@ class ManajemenSeminarModel
                  LEFT JOIN kelas kls ON kls.id = m.kelas_id
                  LEFT JOIN pendaftaran_pembahasan pp
                     ON pp.pendaftaran_id = $applicationAlias.pendaftaran_id
-                   AND pp.kelompok_id = $applicationAlias.kelompok_id
                    AND pp.mahasiswa_id = m.id
                  LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
                  LEFT JOIN topik t ON t.id = pb.topik_id
-                 LEFT JOIN dosen_pembimbing_kelompok dpk ON dpk.id = (
-                        SELECT dpk2.id
-                          FROM dosen_pembimbing_kelompok dpk2
-                         WHERE dpk2.kelompok_id = $applicationAlias.kelompok_id
-                           AND dpk2.status = 'aktif'
-                         ORDER BY dpk2.id ASC
+                 LEFT JOIN bimbingan_mahasiswa bm ON bm.id = (
+                        SELECT bm2.id
+                          FROM bimbingan_mahasiswa bm2
+                         WHERE bm2.mahasiswa_id = $applicationAlias.mahasiswa_id
+                           AND bm2.status = 'aktif'
+                         ORDER BY bm2.id DESC
                          LIMIT 1
                     )
-                 LEFT JOIN dosen d ON d.id = dpk.dosen_id";
+                 LEFT JOIN dosen d ON d.id = bm.dosen_id";
     }
 
     private function selectApplicationColumns($idColumn, $dateColumn, $applicationDateColumn = null, $additionalColumns = '')
@@ -528,7 +527,7 @@ class ManajemenSeminarModel
         return "SELECT $idColumn,
                        pds.id AS pendaftaran_sidang_id,
                        pds.pendaftaran_id,
-                       pds.kelompok_id,
+                       p.kelompok_id,
                        pds.jenis_sidang,
                        pds.status,
                        $dateColumn,
@@ -538,7 +537,7 @@ class ManajemenSeminarModel
                        m.nim,
                        prodi.nama AS prodi,
                        kls.nama AS kelas,
-                       dpk.dosen_id AS pembimbing_id,
+                       bm.dosen_id AS pembimbing_id,
                        d.nama AS dosen_nama,
                        d.nip AS dosen_nip,
                        pb.id AS pembahasan_id,
@@ -645,7 +644,7 @@ class ManajemenSeminarModel
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
               WHERE ak.kelompok_id IN ($placeholders)
                 AND ak.status_konfirmasi = 'disetujui'
-           ORDER BY (ak.peran = 'ketua') DESC, ak.id ASC"
+           ORDER BY ak.id ASC"
         );
         $stmt->execute($groupIds);
 

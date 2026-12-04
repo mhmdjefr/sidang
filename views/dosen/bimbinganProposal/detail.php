@@ -74,18 +74,19 @@ if (is_file($formFile)) {
 .bp-review-badge { background: var(--bg-input); border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text-desc); font-size: 12px; padding: 3px 7px; white-space: nowrap; }
 .bp-review-badge.accepted { background: #EAF7EF; border-color: var(--success); color: var(--success); }
 .bp-review-badge.rejected { background: var(--bg-input); border-color: var(--danger); color: var(--danger); }
+.bp-review-badge.revision { background: #fff7ed; border-color: #f59e0b; color: #b45309; }
 .bp-summary { background: var(--bg-input); border: 1px solid var(--color-border); border-radius: 8px; margin-top: 9px; padding: 9px; }
 .bp-summary label { color: var(--color-text-desc); display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
 .bp-summary p { color: var(--color-text); font-size: 14px; line-height: 1.45; margin: 0; }
 .bp-session-actions { align-items: center; display: flex; justify-content: space-between; margin-top: 9px; }
 .bp-action-group { display: flex; gap: 8px; }
-.bp-btn-detail, .bp-btn-accept, .bp-btn-reject { border: 0; border-radius: 8px; color: #fff; font-size: 14px; font-weight: 600; min-width: 74px; padding: 6px 10px; }
+.bp-btn-detail, .bp-btn-accept, .bp-btn-revision { border: 0; border-radius: 8px; color: #fff; font-size: 14px; font-weight: 600; min-width: 74px; padding: 6px 10px; }
 .bp-btn-detail { background: var(--primary); }
 .bp-btn-accept { background: var(--success); }
-.bp-btn-reject { background: var(--danger); }
+.bp-btn-revision { background: #d97706; }
 .bp-btn-detail:hover { background: var(--primary); }
 .bp-btn-accept:hover { background: #047857; }
-.bp-btn-reject:hover { background: var(--danger); }
+.bp-btn-revision:hover { background: #b45309; }
 .bp-session-modal { font-family:inherit; }
 .bp-session-modal .modal-dialog { max-width: min(828px, calc(100vw - 1rem)); }
 .bp-session-modal .modal-content { background:#fff; border:1px solid var(--color-border); border-radius:12px; overflow:hidden; }
@@ -188,7 +189,9 @@ if (is_file($formFile)) {
         <?php
         $statusClass = $entry['status'] === 'Diterima' || $entry['status'] === 'Disetujui'
             ? 'accepted'
-            : ($entry['status'] === 'Ditolak' ? 'rejected' : '');
+            : (($entry['status_raw'] ?? '') === 'revisi'
+                ? 'revision'
+                : (($entry['status_raw'] ?? '') === 'ditolak' ? 'rejected' : ''));
         ?>
         <article class="bp-session-card">
             <div class="bp-session-head">
@@ -202,17 +205,20 @@ if (is_file($formFile)) {
                 <span class="bp-review-badge <?= $e($statusClass) ?>"><?= $e($entry['status']) ?></span>
             </div>
             <div class="bp-summary">
-                <label>Catatan Perbaikan:</label>
+                <label>Ringkasan Logbook:</label>
                 <p><?= $e($entry['ringkasan']) ?></p>
             </div>
+            <?php if (($entry['status_raw'] ?? '') === 'revisi' && trim((string) ($entry['catatan_dosen'] ?? '')) !== ''): ?>
+                <div class="bp-summary">
+                    <label>Catatan Revisi:</label>
+                    <p><?= nl2br($e($entry['catatan_dosen'])) ?></p>
+                </div>
+            <?php endif; ?>
             <div class="bp-session-actions">
                 <button type="button" class="bp-btn-detail" data-bs-toggle="modal" data-bs-target="#modalSesi<?= $e($entry['no']) ?>">Detail</button>
-                <?php if ($entry['status'] === 'Menunggu Review'): ?>
+                <?php if (($entry['status_raw'] ?? '') === 'menunggu'): ?>
                     <div class="bp-action-group">
-                        <form method="post" action="<?= $e(BASE_URL) ?>/dosen/<?= $e($routeSlug) ?>/<?= $e($student['id']) ?>/reject">
-                            <input type="hidden" name="logbook_id" value="<?= (int) $entry['id'] ?>">
-                            <button type="submit" class="bp-btn-reject">Tolak</button>
-                        </form>
+                        <button type="button" class="bp-btn-revision" data-bs-toggle="modal" data-bs-target="#modalCatatanRevisi<?= (int) $entry['id'] ?>">Catatan Revisi</button>
                         <form method="post" action="<?= $e(BASE_URL) ?>/dosen/<?= $e($routeSlug) ?>/<?= $e($student['id']) ?>/accept">
                             <input type="hidden" name="logbook_id" value="<?= (int) $entry['id'] ?>">
                             <button type="submit" class="bp-btn-accept"><i class="bi bi-check-lg me-1"></i>Terima</button>
@@ -253,12 +259,9 @@ if (is_file($formFile)) {
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-primary btn-sm px-3" data-bs-dismiss="modal">Tutup</button>
-                        <?php if ($entry['status'] === 'Menunggu Review'): ?>
+                        <?php if (($entry['status_raw'] ?? '') === 'menunggu'): ?>
                             <div class="bp-action-group">
-                                <form method="post" action="<?= $e(BASE_URL) ?>/dosen/<?= $e($routeSlug) ?>/<?= $e($student['id']) ?>/reject">
-                                    <input type="hidden" name="logbook_id" value="<?= (int) $entry['id'] ?>">
-                                    <button type="submit" class="bp-btn-reject">Tolak</button>
-                                </form>
+                                <button type="button" class="bp-btn-revision" data-bs-toggle="modal" data-bs-target="#modalCatatanRevisi<?= (int) $entry['id'] ?>">Catatan Revisi</button>
                                 <form method="post" action="<?= $e(BASE_URL) ?>/dosen/<?= $e($routeSlug) ?>/<?= $e($student['id']) ?>/accept">
                                     <input type="hidden" name="logbook_id" value="<?= (int) $entry['id'] ?>">
                                     <button type="submit" class="bp-btn-accept">Terima</button>
@@ -266,6 +269,32 @@ if (is_file($formFile)) {
                             </div>
                         <?php endif; ?>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade bp-session-modal" id="modalCatatanRevisi<?= (int) $entry['id'] ?>" tabindex="-1" aria-labelledby="modalCatatanRevisiLabel<?= (int) $entry['id'] ?>" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form method="post" action="<?= $e(BASE_URL) ?>/dosen/<?= $e($routeSlug) ?>/<?= (int) $student['id'] ?>/revision">
+                        <input type="hidden" name="logbook_id" value="<?= (int) $entry['id'] ?>">
+                        <div class="modal-header">
+                            <div>
+                                <div class="bp-modal-title" id="modalCatatanRevisiLabel<?= (int) $entry['id'] ?>">Catatan Revisi</div>
+                                <div class="bp-modal-subtitle">Bimbingan Ke-<?= $e($entry['no']) ?> · <?= $e($student['nama']) ?></div>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                        </div>
+                        <div class="modal-body">
+                            <label class="form-label fw-semibold small text-primary" for="catatanRevisi<?= (int) $entry['id'] ?>">Catatan untuk mahasiswa <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="catatanRevisi<?= (int) $entry['id'] ?>" name="catatan" rows="5" required></textarea>
+                            <div class="form-text">Mahasiswa dapat memperbaiki isi logbook yang sama dan mengajukannya kembali.</div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-warning btn-sm px-3">Kirim Catatan Revisi</button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </div>

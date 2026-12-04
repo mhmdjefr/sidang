@@ -109,7 +109,12 @@ class BimbinganModel
                         WHEN NULLIF(pb.judul, '') IS NOT NULL THEN COALESCE(pb.sub_judul, '')
                         ELSE ''
                     END AS subjudul,
-                    assignment.kelompok_id
+                    COALESCE((
+                        SELECT MAX(ak.kelompok_id)
+                          FROM anggota_kelompok ak
+                         WHERE ak.mahasiswa_id = m.id
+                           AND ak.status_konfirmasi = 'disetujui'
+                    ), 0) AS kelompok_id
                {$fromWhere}
               AND m.id = :mahasiswa_id
               LIMIT 1"
@@ -134,11 +139,14 @@ class BimbinganModel
         return $student;
     }
 
-    public function reviewLogbook($dosenId, $mahasiswaId, $tahap, $logbookId, $status)
+    public function reviewLogbook($dosenId, $mahasiswaId, $tahap, $logbookId, $status, $catatan = '')
     {
         $this->assertStage($tahap);
-        if (!in_array($status, ['disetujui', 'ditolak'], true)) {
+        if (!in_array($status, ['disetujui', 'revisi'], true)) {
             throw new InvalidArgumentException('Status review logbook tidak valid.');
+        }
+        if ($status === 'revisi' && trim((string) $catatan) === '') {
+            throw new InvalidArgumentException('Catatan revisi wajib diisi.');
         }
 
         $this->db->beginTransaction();
@@ -147,14 +155,12 @@ class BimbinganModel
                 "UPDATE logbook_mahasiswa l
                    JOIN bimbingan b ON b.id = l.bimbingan_id
                    JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
-                   JOIN anggota_kelompok ak
-                     ON ak.mahasiswa_id = b.mahasiswa_id
-                    AND ak.status_konfirmasi = 'disetujui'
-                   JOIN dosen_pembimbing_kelompok dpk
-                     ON dpk.kelompok_id = ak.kelompok_id
-                    AND dpk.dosen_id = j.dosen_id
-                    AND dpk.status = 'aktif'
+                   JOIN bimbingan_mahasiswa bm
+                     ON bm.mahasiswa_id = b.mahasiswa_id
+                    AND bm.dosen_id = j.dosen_id
+                    AND bm.status = 'aktif'
                     SET l.status = :status,
+                        l.catatan_dosen = :catatan,
                         l.waktu_verifikasi = CURRENT_TIMESTAMP
                   WHERE l.id = :logbook_id
                     AND b.mahasiswa_id = :mahasiswa_id
@@ -164,6 +170,7 @@ class BimbinganModel
             );
             $stmt->execute([
                 ':status' => $status,
+                ':catatan' => trim((string) $catatan),
                 ':logbook_id' => (int) $logbookId,
                 ':mahasiswa_id' => (int) $mahasiswaId,
                 ':tahap' => $tahap,
@@ -245,13 +252,10 @@ class BimbinganModel
                 )
                 AND EXISTS (
                     SELECT 1
-                      FROM anggota_kelompok ak
-                      JOIN dosen_pembimbing_kelompok dpk
-                        ON dpk.kelompok_id = ak.kelompok_id
-                       AND dpk.dosen_id = j.dosen_id
-                       AND dpk.status = 'aktif'
-                     WHERE ak.mahasiswa_id = :mahasiswa_supervisi
-                       AND ak.status_konfirmasi = 'disetujui'
+                      FROM bimbingan_mahasiswa bm
+                     WHERE bm.mahasiswa_id = :mahasiswa_supervisi
+                       AND bm.dosen_id = j.dosen_id
+                       AND bm.status = 'aktif'
                 )
                 AND NOT EXISTS (
                     SELECT 1
@@ -330,19 +334,8 @@ class BimbinganModel
 
     private function studentDirectoryFromWhere($dosenId, $search, $extraJoin = '')
     {
-        $fromWhere = " FROM (
-                            SELECT ak.mahasiswa_id, MAX(dpk.id) AS penugasan_id
-                              FROM dosen_pembimbing_kelompok dpk
-                              JOIN anggota_kelompok ak
-                                ON ak.kelompok_id = dpk.kelompok_id
-                               AND ak.status_konfirmasi = 'disetujui'
-                             WHERE dpk.dosen_id = :dosen_id
-                               AND dpk.status = 'aktif'
-                             GROUP BY ak.mahasiswa_id
-                       ) penugasan
-                       JOIN dosen_pembimbing_kelompok assignment
-                         ON assignment.id = penugasan.penugasan_id
-                       JOIN mahasiswa m ON m.id = penugasan.mahasiswa_id
+        $fromWhere = " FROM bimbingan_mahasiswa bm
+                       JOIN mahasiswa m ON m.id = bm.mahasiswa_id
                        JOIN akun a ON a.id = m.akun_id
                        JOIN program_studi ps ON ps.id = m.program_studi_id
                        LEFT JOIN kelas k ON k.id = m.kelas_id
@@ -356,7 +349,9 @@ class BimbinganModel
                        )
                         LEFT JOIN topik t ON t.id = pb.topik_id
                        {$extraJoin}
-                      WHERE m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')";
+                      WHERE bm.dosen_id = :dosen_id
+                        AND bm.status = 'aktif'
+                        AND m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')";
         $params = [':dosen_id' => (int) $dosenId];
 
         if ($search !== '') {
@@ -393,7 +388,7 @@ class BimbinganModel
               WHERE ak.kelompok_id = :kelompok_id
                 AND ak.mahasiswa_id <> :mahasiswa_id
                 AND ak.status_konfirmasi = 'disetujui'
-              ORDER BY (ak.peran = 'ketua') DESC, m.nama"
+              ORDER BY ak.id ASC, m.nama ASC"
         );
         $stmt->execute([
             ':kelompok_id' => (int) $kelompokId,
@@ -433,7 +428,7 @@ class BimbinganModel
         $statusLabels = [
             'menunggu' => 'Menunggu Review',
             'disetujui' => 'Disetujui',
-            'ditolak' => 'Ditolak',
+            'revisi' => 'Perlu Perbaikan',
         ];
         $weekdayNames = [
             1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis',

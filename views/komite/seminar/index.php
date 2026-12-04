@@ -143,12 +143,12 @@ if (is_file($formFile)) {
                             <button type="button" class="form-select w-100 text-start d-flex align-items-center gap-2"
                                     style="border-color: var(--primary); border-radius: 8px; font-size: 14px;"
                                     data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-filter text-muted"></i>
+                                <i class="bi bi-sort-down text-muted"></i>
                                 <span class="text-truncate"><?= htmlspecialchars($currentLabel) ?></span>
                             </button>
 
                             <ul class="dropdown-menu w-100">
-                                <li><h6 class="dropdown-header">Urutkan berdasarka</h6></li>
+                                <li><h6 class="dropdown-header">Urutkan berdasarkan</h6></li>
                                 <?php foreach ($sortOptions as $value => $label): ?>
                                     <li>
                                         <button type="button"
@@ -164,7 +164,7 @@ if (is_file($formFile)) {
                     <?php endif; ?>
                 </form>
 
-                <div class="d-flex justify-content-end mt-3 mb-3">
+                <div class="d-flex justify-content-end pt-4 pb-3">
                     <button type="button" class="btn btn-sidang px-3 d-flex align-items-center gap-2"
                             style="border-radius: 8px; font-size: 14px;"
                             <?= empty($applications) ? 'disabled title="Belum ada pengajuan seminar yang dapat dijadwalkan."' : '' ?>
@@ -185,20 +185,21 @@ if (is_file($formFile)) {
                     </div>
                 <?php else: ?>
                     <div class="border rounded overflow-hidden">
-                        <table class="table tbl-sidang table-hover align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <?php foreach ($columns as $key => $label): ?>
-                                        <th class="py-2" style="width: <?= $widths[$key] ?? 0 ?>%;">
-                                            <?= htmlspecialchars($label) ?>
-                                        </th>
-                                    <?php endforeach; ?>
-                                    <th class="py-2 text-center" style="width: 11%;">Detail</th>
-                                    <th class="py-2 text-center" style="width: 11%;">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php foreach ($rows as $row): ?>
+                        <div class="table-responsive">
+                            <table class="table tbl-sidang table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <?php foreach ($columns as $key => $label): ?>
+                                            <th class="py-2" style="width: <?= $widths[$key] ?? 0 ?>%;">
+                                                <?= htmlspecialchars($label) ?>
+                                            </th>
+                                        <?php endforeach; ?>
+                                        <th class="py-2 text-center" style="width: 11%;">Detail</th>
+                                        <th class="py-2 text-center" style="width: 11%;">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($rows as $row): ?>
                                     <?php
                                     $pembimbing = $row['dosen'][0] ?? [];
                                     $peserta = [[
@@ -234,8 +235,8 @@ if (is_file($formFile)) {
                                         'penguji3' => $row['penguji3_id'] ?? '',
                                     ];
                                     ?>
-                                    <tr data-row="<?= htmlspecialchars(json_encode($rowData, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>">
-                                        <?php foreach ($columns as $key => $label): ?>
+                                        <tr data-row="<?= htmlspecialchars(json_encode($rowData, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>">
+                                            <?php foreach ($columns as $key => $label): ?>
                                             <?php $cell = (string) ($row[$key] ?? ''); ?>
                                             <td class="py-2 <?= $key === $firstKey ? 'fw-semibold' : '' ?>">
                                                 <?php if ($key === 'tanggal'): ?>
@@ -272,27 +273,29 @@ if (is_file($formFile)) {
                                                     <?php endif; ?>
                                                 <?php endif; ?>
                                             </td>
-                                        <?php endforeach; ?>
-                                        <td class="py-2 text-center">
-                                            <button type="button" class="btn btn-lihat btn-sm px-2"
-                                                    data-mode="detail"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#<?= htmlspecialchars($modalFormId) ?>">
-                                                <i class="bi bi-eye-fill"></i> Lihat
-                                            </button>
-                                        </td>
-                                        <td class="py-2 text-center">
-                                            <button type="button" class="btn btn-sidang btn-sm px-2"
-                                                    data-mode="edit"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#<?= htmlspecialchars($modalFormId) ?>">
-                                                Edit
-                                            </button>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
+                                            <?php endforeach; ?>
+                                            <td class="py-2 text-center">
+                                                <button type="button" class="btn btn-lihat btn-sm px-3"
+                                                        data-mode="detail"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#<?= htmlspecialchars($modalFormId) ?>">
+                                                    <i class="bi bi-eye-fill"></i> Lihat
+                                                </button>
+                                            </td>
+                                            <td class="py-2 text-center">
+                                                <button type="button" class="btn btn-outline-primary btn-sm px-2"
+                                                        title="Edit jadwal" aria-label="Edit jadwal"
+                                                        data-mode="edit"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#<?= htmlspecialchars($modalFormId) ?>">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
 
                         <?php
                         $window = 2;
@@ -341,7 +344,7 @@ if (is_file($formFile)) {
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm mt-4">
+        <div class="card border-0 shadow-sm">
             <div class="card-body p-3">
                 <div class="d-flex flex-column gap-1 mb-3">
                     <h5 class="mb-0 fw-bold" style="color: var(--primary); font-size: 1rem;">Kalender Akademik</h5>
@@ -405,7 +408,7 @@ if (is_file($formFile)) {
                         <div class="border rounded p-3 h-100">
                             <div class="d-flex justify-content-between align-items-start mb-3">
                                 <div>
-                                    <div class="text-uppercase text-muted" style="font-size: 10px; letter-spacing: .04em;">Jadwal Terpilih</div>
+                                    <div class="text-uppercase text-muted" style="font-size: 10px; letter-spacing: .04em;">Jadwal Terdekat</div>
                                     <div class="fw-bold"><?= htmlspecialchars($nearestLabel) ?></div>
                                 </div>
                                 <span class="badge rounded-pill" style="background: var(--color-secondary); color: var(--primary); border: 1px solid #a9c5e6;">

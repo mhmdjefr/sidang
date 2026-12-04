@@ -18,12 +18,41 @@ if (PHP_SAPI === 'cli-server') {
 
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/core/Loader.php';
+require_once __DIR__ . '/core/AccessControl.php';
 
 // URL parser
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $base = trim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
 
 define('BASE_URL', $base === '' ? '' : '/' . $base);
+
+function renderForbidden($message)
+{
+    http_response_code(403);
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => '403 - ' . $message], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $userRole = strtolower((string) ($_SESSION['user_tipe'] ?? ''));
+    $homeRoutes = [
+        'komite' => 'komite',
+        'superadmin' => 'komite',
+        'dosen' => 'dosen/dasbor-pembimbing',
+        'mahasiswa' => 'mahasiswa',
+    ];
+    $menuKey = $userRole === 'superadmin'
+        ? 'komite'
+        : (isset($homeRoutes[$userRole]) ? $userRole : '');
+    $forbiddenHomeUrl = $homeRoutes[$userRole] ?? 'auth';
+    $slug = $forbiddenHomeUrl;
+    $breadcrumb = 'Akses Ditolak';
+    $forbiddenMessage = $message;
+
+    require __DIR__ . '/views/errors/403.php';
+    exit;
+}
 
 if ($base !== '' && ($uri === '/' . $base || strpos($uri, '/' . $base . '/') === 0)) {
     $uri = substr($uri, strlen('/' . $base));
@@ -76,7 +105,7 @@ if (!isset($segments[1]) || $segments[1] === '') {
 $method = $_SERVER['REQUEST_METHOD'];
 
 // POST-only actions
-$postOnlyActions = ['store', 'update', 'delete', 'login', 'accept', 'reject', 'import', 'generateAkun', 'generate-akun', 'finalize', 'status', 'preview', 'submit'];
+$postOnlyActions = ['store', 'update', 'delete', 'login', 'accept', 'reject', 'revision', 'import', 'generateAkun', 'generate-akun', 'finalize', 'status', 'preview', 'submit'];
 $expectsPost = in_array($action, $postOnlyActions, true);
 
 // Find controller
@@ -170,15 +199,15 @@ if ($requiredRole !== '' && in_array($requiredRole, ['komite', 'dosen', 'mahasis
         exit;
     }
 
-    if (strtolower((string) ($_SESSION['user_tipe'] ?? '')) !== $requiredRole) {
-        http_response_code(403);
-        if ($method === 'GET') {
-            echo '403 - Anda tidak memiliki akses ke halaman ini';
-        } else {
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(['error' => '403 - Anda tidak memiliki akses ke halaman ini']);
-        }
-        exit;
+    $accessModule = $requiredRole . '/' . $canonicalPage;
+    $requiredPermission = AccessControl::permissionForRequest($method, $action);
+    if (!AccessControl::allows(
+        $_SESSION['user_id'],
+        $_SESSION['user_tipe'] ?? '',
+        $accessModule,
+        $requiredPermission
+    )) {
+        renderForbidden('Role Anda belum diberikan izin untuk halaman atau tindakan ini.');
     }
 }
 

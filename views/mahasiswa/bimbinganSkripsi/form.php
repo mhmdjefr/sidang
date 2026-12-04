@@ -174,6 +174,58 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
     </div>
 </div>
 
+<!-- ===================== MODAL PERBAIKI LOGBOOK REVISI ===================== -->
+<div class="modal fade" id="modalPerbaikiLogbook" tabindex="-1" aria-labelledby="modalPerbaikiLogbookLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-scroll-body">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header px-4 py-3 border-bottom align-items-center bg-white">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rubrik-form-accent"></div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-primary" id="modalPerbaikiLogbookLabel">Perbaiki Logbook Bimbingan</h5>
+                        <small class="text-secondary">Bimbingan Ke-<span id="nomorSesiPerbaikan">-</span> &bull; <?= $e($page['label'] ?? 'Skripsi') ?></small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <form action="<?= $e(BASE_URL . '/mahasiswa/' . $page['route'] . '/store') ?>" method="POST">
+                <input type="hidden" name="action_type" value="resubmit">
+                <input type="hidden" name="logbook_id" id="logbookIdPerbaikan">
+                <div class="modal-body bg-white scroll-thin">
+                    <div class="alert alert-warning small mb-3">
+                        <div class="fw-semibold mb-1">Catatan Revisi Dosen</div>
+                        <div id="catatanDosenPerbaikan"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small text-primary" for="materiPerbaikan">Uraian Bimbingan &amp; Catatan Diskusi <span class="text-danger">*</span></label>
+                        <textarea class="form-control form-control-custom" id="materiPerbaikan" name="materi_pembahasan" rows="5" required></textarea>
+                    </div>
+                    <div>
+                        <label class="form-label fw-semibold small text-primary" for="capaianPerbaikan">Rencana Pencapaian Berikutnya <span class="text-danger">*</span></label>
+                        <textarea class="form-control form-control-custom" id="capaianPerbaikan" name="capaian" rows="4" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer px-4 py-3 bg-white border-top">
+                    <button type="button" class="btn btn-outline-secondary px-3" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-sidang px-4"><i class="bi bi-arrow-repeat me-1"></i> Ajukan Ulang</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('modalPerbaikiLogbook')?.addEventListener('show.bs.modal', function (event) {
+    const trigger = event.relatedTarget;
+    if (!trigger) return;
+    document.getElementById('logbookIdPerbaikan').value = trigger.dataset.logbookId || '';
+    document.getElementById('nomorSesiPerbaikan').textContent = trigger.dataset.sessionNo || '-';
+    document.getElementById('materiPerbaikan').value = trigger.dataset.materi || '';
+    document.getElementById('capaianPerbaikan').value = trigger.dataset.capaian || '';
+    document.getElementById('catatanDosenPerbaikan').textContent = trigger.dataset.catatan || 'Tidak ada catatan yang tersedia.';
+});
+</script>
+
 <!-- ===================== MODAL KONFIRMASI AJUKAN SIDANG SKRIPSI ===================== -->
 <div class="modal fade" id="modalKonfirmasiAjukan" tabindex="-1" aria-labelledby="modalKonfirmasiAjukanLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

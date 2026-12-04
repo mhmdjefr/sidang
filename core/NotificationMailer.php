@@ -546,12 +546,12 @@ class NotificationMailer
     }
 
     /**
-     * Notifikasi ke MAHASISWA ketika dosen menyetujui atau menolak logbook.
+     * Notifikasi ke MAHASISWA ketika dosen menyetujui atau meminta revisi logbook.
      * Dipanggil oleh controllers/dosen/BimbinganProposal.php setelah reviewLogbook().
      *
      * @param int    $logbookId  ID baris di tabel `logbook_mahasiswa`
-     * @param string $status     'disetujui' | 'ditolak'
-     * @param string $catatan    Catatan dosen (opsional)
+     * @param string $status     'disetujui' | 'revisi'
+     * @param string $catatan    Catatan dosen
      */
     public static function sendLogbookReviewed(int $logbookId, string $status, string $catatan = '')
     {
@@ -584,7 +584,7 @@ class NotificationMailer
         }
 
         $tahapLabel   = $row['tahap'] === 'skripsi' ? 'Skripsi' : 'Proposal';
-        $statusLabel  = $status === 'disetujui' ? 'Disetujui ✓' : 'Ditolak ✗';
+        $statusLabel  = $status === 'disetujui' ? 'Disetujui ✓' : 'Perlu Perbaikan';
         $tgl          = date('d F Y', strtotime($row['tanggal']));
         $detailCatatan = ($catatan !== '') ? $catatan : '-';
 
@@ -601,7 +601,7 @@ class NotificationMailer
                 'Materi'            => mb_substr($row['materi_pembahasan'], 0, 120),
                 'Catatan Dosen'     => $detailCatatan,
             ],
-            $status === 'ditolak'
+            $status === 'revisi'
                 ? 'Silakan perbaiki logbook sesuai catatan dosen dan ajukan kembali.'
                 : 'Logbook Anda telah disetujui. Terus semangat!',
             'Lihat Logbook',

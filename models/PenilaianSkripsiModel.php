@@ -29,10 +29,11 @@ class PenilaianSkripsiModel
         $pembimbingSql = $role === 'pembimbing'
             ? "AND EXISTS (
                     SELECT 1
-                      FROM dosen_pembimbing_kelompok dpk
-                     WHERE dpk.kelompok_id = s.kelompok_id
-                       AND dpk.dosen_id = pj.dosen_id
-                       AND dpk.status = 'aktif'
+                      FROM peserta_sidang ps
+                      JOIN bimbingan_mahasiswa bm ON bm.mahasiswa_id = ps.mahasiswa_id
+                     WHERE ps.sidang_id = s.id
+                       AND bm.dosen_id = pj.dosen_id
+                       AND bm.status = 'aktif'
                 )"
             : '';
         $stmt = $this->db->prepare(
@@ -83,10 +84,15 @@ class PenilaianSkripsiModel
                      AND pph.mahasiswa_id = ps.mahasiswa_id
                LEFT JOIN pembahasan ON pembahasan.id = pph.pembahasan_id
                LEFT JOIN topik ON topik.id = pembahasan.topik_id
-               LEFT JOIN dosen_pembimbing_kelompok dpk
-                      ON dpk.kelompok_id = ps.kelompok_id
-                     AND dpk.status = 'aktif'
-               LEFT JOIN dosen dp ON dp.id = dpk.dosen_id
+               LEFT JOIN bimbingan_mahasiswa bm ON bm.id = (
+                    SELECT bm2.id
+                      FROM bimbingan_mahasiswa bm2
+                     WHERE bm2.mahasiswa_id = ps.mahasiswa_id
+                       AND bm2.status = 'aktif'
+                     ORDER BY bm2.id DESC
+                     LIMIT 1
+               )
+               LEFT JOIN dosen dp ON dp.id = bm.dosen_id
               WHERE ps.sidang_id = :sidang_id
               ORDER BY m.nama, m.id"
         );
@@ -250,10 +256,11 @@ class PenilaianSkripsiModel
             $pembimbingSql = $role === 'pembimbing'
                 ? "AND EXISTS (
                         SELECT 1
-                          FROM dosen_pembimbing_kelompok dpk
-                         WHERE dpk.kelompok_id = s.kelompok_id
-                           AND dpk.dosen_id = pj.dosen_id
-                           AND dpk.status = 'aktif'
+                          FROM peserta_sidang ps
+                          JOIN bimbingan_mahasiswa bm ON bm.mahasiswa_id = ps.mahasiswa_id
+                         WHERE ps.sidang_id = s.id
+                           AND bm.dosen_id = pj.dosen_id
+                           AND bm.status = 'aktif'
                     )"
                 : '';
             $stmt = $this->db->prepare(
@@ -462,7 +469,7 @@ class PenilaianSkripsiModel
     public function getRecap($sidangId, $dosenId, $pesertaSidangId = null, array $statusDrafts = [])
     {
         $stmt = $this->db->prepare(
-            "SELECT s.id, s.kelompok_id, s.versi_kriteria_id, s.tanggal,
+            "SELECT s.id, s.kelompok_id, s.mahasiswa_id, s.versi_kriteria_id, s.tanggal,
                     s.jam_mulai, s.jam_selesai, s.lokasi, s.status,
                     s.waktu_finalisasi, s.difinalisasi_oleh_akun_id
                FROM sidang s
@@ -504,11 +511,11 @@ class PenilaianSkripsiModel
                LEFT JOIN pembahasan ON pembahasan.id = pph.pembahasan_id
                LEFT JOIN topik ON topik.id = pembahasan.topik_id
                LEFT JOIN dosen dp ON dp.id = (
-                   SELECT dpk.dosen_id
-                     FROM dosen_pembimbing_kelompok dpk
-                    WHERE dpk.kelompok_id = ps.kelompok_id
-                      AND dpk.status = 'aktif'
-                    ORDER BY dpk.id
+                   SELECT bm.dosen_id
+                     FROM bimbingan_mahasiswa bm
+                    WHERE bm.mahasiswa_id = ps.mahasiswa_id
+                      AND bm.status = 'aktif'
+                    ORDER BY bm.id DESC
                     LIMIT 1
                )
               WHERE ps.sidang_id = :sidang_id
@@ -526,7 +533,7 @@ class PenilaianSkripsiModel
             ];
         }
 
-        $dewanPenguji = $this->getDewanPenguji($sidangId, $sidang['kelompok_id']);
+        $dewanPenguji = $this->getDewanPenguji($sidangId, $sidang['mahasiswa_id']);
         $pesertaTerpilih = null;
         foreach ($peserta as &$row) {
             $pesertaId = (int) $row['peserta_sidang_id'];
@@ -652,10 +659,11 @@ class PenilaianSkripsiModel
         $pembimbingSql = $role === 'pembimbing'
             ? "AND EXISTS (
                     SELECT 1
-                      FROM dosen_pembimbing_kelompok dpk
-                     WHERE dpk.kelompok_id = s.kelompok_id
-                       AND dpk.dosen_id = pj.dosen_id
-                       AND dpk.status = 'aktif'
+                      FROM peserta_sidang ps
+                      JOIN bimbingan_mahasiswa bm ON bm.mahasiswa_id = ps.mahasiswa_id
+                     WHERE ps.sidang_id = s.id
+                       AND bm.dosen_id = pj.dosen_id
+                       AND bm.status = 'aktif'
                 )"
             : '';
         $stmt = $this->db->prepare(
@@ -927,10 +935,12 @@ class PenilaianSkripsiModel
                     pj.peran_penguji <> 'pembimbing'
                     OR EXISTS (
                         SELECT 1
-                          FROM dosen_pembimbing_kelompok dpk
-                         WHERE dpk.kelompok_id = s.kelompok_id
-                           AND dpk.dosen_id = pj.dosen_id
-                           AND dpk.status = 'aktif'
+                          FROM peserta_sidang ps
+                          JOIN bimbingan_mahasiswa bm ON bm.mahasiswa_id = ps.mahasiswa_id
+                         WHERE ps.id = :mentor_peserta_sidang_id
+                           AND ps.sidang_id = s.id
+                           AND bm.dosen_id = pj.dosen_id
+                           AND bm.status = 'aktif'
                     )
                 )
               GROUP BY pj.id, pj.peran_penguji"
@@ -939,6 +949,7 @@ class PenilaianSkripsiModel
             ':peserta_sidang_id' => (int) $pesertaSidangId,
             ':sidang_id' => (int) $sidangId,
             ':versi_kriteria_id' => (int) $versiKriteriaId,
+            ':mentor_peserta_sidang_id' => (int) $pesertaSidangId,
         ]);
 
         $requiredRoles = ['ketua_penguji', 'anggota_1', 'anggota_2', 'pembimbing'];
@@ -968,7 +979,7 @@ class PenilaianSkripsiModel
         ];
     }
 
-    private function getDewanPenguji($sidangId, $kelompokId)
+    private function getDewanPenguji($sidangId, $mahasiswaId)
     {
         $stmt = $this->db->prepare(
             "SELECT pj.peran_penguji, d.nama, d.nip
@@ -980,10 +991,10 @@ class PenilaianSkripsiModel
                     pj.peran_penguji <> 'pembimbing'
                     OR EXISTS (
                         SELECT 1
-                          FROM dosen_pembimbing_kelompok dpk
-                         WHERE dpk.kelompok_id = :kelompok_id
-                           AND dpk.dosen_id = pj.dosen_id
-                           AND dpk.status = 'aktif'
+                          FROM bimbingan_mahasiswa bm
+                         WHERE bm.mahasiswa_id = :mahasiswa_id
+                           AND bm.dosen_id = pj.dosen_id
+                           AND bm.status = 'aktif'
                     )
                 )
               ORDER BY FIELD(
@@ -996,7 +1007,7 @@ class PenilaianSkripsiModel
         );
         $stmt->execute([
             ':sidang_id' => (int) $sidangId,
-            ':kelompok_id' => (int) $kelompokId,
+            ':mahasiswa_id' => (int) $mahasiswaId,
         ]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $labels = [
@@ -1178,10 +1189,11 @@ class PenilaianSkripsiModel
         $pembimbingSql = $role === 'pembimbing'
             ? "AND EXISTS (
                     SELECT 1
-                      FROM dosen_pembimbing_kelompok dpk
-                     WHERE dpk.kelompok_id = s.kelompok_id
-                       AND dpk.dosen_id = pj.dosen_id
-                       AND dpk.status = 'aktif'
+                      FROM peserta_sidang ps
+                      JOIN bimbingan_mahasiswa bm ON bm.mahasiswa_id = ps.mahasiswa_id
+                     WHERE ps.sidang_id = s.id
+                       AND bm.dosen_id = pj.dosen_id
+                       AND bm.status = 'aktif'
                 )"
             : '';
         $where = " WHERE s.jenis_sidang = 'skripsi'

@@ -32,7 +32,11 @@ $inisialDosen = function ($nama) {
 /* ── helper: label dropdown pilihan kelompok/individu ── */
 $labelPilihan = function ($pilihan) {
     if (($pilihan['tipe'] ?? 'individu') === 'kelompok') {
-        return $pilihan['nama_kelompok'] . ' (Ketua: ' . $pilihan['ketua'] . ', NIM: ' . $pilihan['ketua_nim'] . ')';
+        $namaKelompok = trim((string) ($pilihan['nama_kelompok'] ?? ''));
+        $namaKelompok = $namaKelompok !== '' ? $namaKelompok : 'Kelompok ' . (int) ($pilihan['kelompok_id'] ?? 0);
+        $jumlahAnggota = count($pilihan['anggota'] ?? []);
+
+        return $namaKelompok . ' (' . $jumlahAnggota . ' mahasiswa)';
     }
     $anggota = $pilihan['anggota'][0] ?? [];
     return ($anggota['nama'] ?? '') . ' (NIM: ' . ($anggota['nim'] ?? '') . ')';

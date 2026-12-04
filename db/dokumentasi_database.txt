@@ -1,7 +1,7 @@
 DOKUMENTASI PENGELOMPOKAN TABEL - DATABASE pbl_sidang
 ============================================================
 Sumber: pbl_sidang.dbml (TableGroup) dan dump SQL pbl_sidang.
-Total: 41 tabel, 9 grup, 56 foreign key.
+Total: 42 tabel, 9 grup, 56 foreign key.
 Bagian 4-8 mendokumentasikan 6 view, 5 function, 6 procedure, dan 35 trigger.
 Bagian 9 mendokumentasikan detail perubahan dari empat migrasi terbaru:
 PreparePenilaianSidang, UbahSidangPermahasiswa, CreateRevisiTable, dan
@@ -11,13 +11,14 @@ SupportMultiPesertaSidang.
 1. ISI DARI 9 GRUP
 ============================================================
 
-GRUP 1 - AKUN & AKSES  (5 tabel)
+GRUP 1 - AKUN & AKSES  (6 tabel)
 ------------------------------------------------------------
   - akun                        akun login (username, email, password hash, tipe_profil, status)
   - akun_role                   penghubung akun dengan role
-  - role                        daftar role
+  - role                        daftar role dan level otoritas (Superadmin 100 > Komite 80 > role operasional 40; role kustom baru 10)
   - role_akses                  penghubung role dengan hak akses
   - akses                       daftar hak akses (module + permission)
+  - modul_akses                 label, section, dan sumber katalog modul hak akses
 
 GRUP 2 - PROFIL PENGGUNA  (6 tabel)
 ------------------------------------------------------------

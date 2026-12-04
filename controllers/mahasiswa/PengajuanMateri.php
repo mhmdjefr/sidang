@@ -54,7 +54,8 @@ class PengajuanMateri
             return;
         }
 
-        $topikList     = $this->model->getTopikList();
+        $topikModel = $this->load->model('TopikDosen');
+        $topikList = $topikModel->getApprovedTopicProposals();
         $mahasiswaList = $this->model->getAvailableMahasiswa($mahasiswaId);
 
         $draft = $_SESSION['pengajuan_materi_draft'] ?? null;
@@ -67,7 +68,7 @@ class PengajuanMateri
         }
         $topikMap = [];
         foreach ($topikList as $t) {
-            $topikMap[(int) $t['id']] = $t['nama'];
+            $topikMap[(int) $t['id']] = $t['nama_topik'];
         }
         $mhsMap = [
             $mahasiswaId => [
@@ -121,8 +122,14 @@ class PengajuanMateri
         $anggotaRaw = $_POST['anggota_ids'] ?? [];
         $anggotaIds = array_values(array_unique(array_filter(array_map('intval', (array) $anggotaRaw))));
 
-        $topikId    = (int) ($_POST['topik_id'] ?? 0);
-        $judul      = trim((string) ($_POST['judul'] ?? ''));
+        $topikUsulanId = filter_var($_POST['topik_usulan_id'] ?? null, FILTER_VALIDATE_INT);
+        $judulUsulanId = filter_var($_POST['judul_usulan_id'] ?? null, FILTER_VALIDATE_INT);
+        $topikUsulanId = $topikUsulanId !== false && $topikUsulanId > 0 ? (int) $topikUsulanId : 0;
+        $judulUsulanId = $judulUsulanId !== false && $judulUsulanId > 0 ? (int) $judulUsulanId : 0;
+        $topikModel = $this->load->model('TopikDosen');
+        $selection = $topikModel->getApprovedSelection($topikUsulanId, $judulUsulanId);
+        $topikId = $selection !== null ? (int) $selection['topik_id'] : 0;
+        $judul = $selection !== null ? (string) $selection['judul'] : '';
         $subJudul   = trim((string) ($_POST['sub_judul'] ?? ''));
         $abstrak    = trim((string) ($_POST['abstrak'] ?? ''));
         $studiKasus = trim((string) ($_POST['studi_kasus'] ?? ''));
@@ -153,6 +160,8 @@ class PengajuanMateri
         $draft = [
             'dosen_ids'               => $dosenIds,
             'anggota_ids'             => $anggotaIds,
+            'topik_usulan_id'         => $topikUsulanId,
+            'judul_usulan_id'         => $judulUsulanId,
             'topik_id'                => $topikId,
             'judul'                   => $judul,
             'sub_judul'               => $subJudul,
@@ -171,8 +180,8 @@ class PengajuanMateri
             $errors[] = 'Ketiga pilihan dosen pembimbing harus berbeda.';
         }
 
-        if ($topikId < 1 && $judul === '') {
-            $errors[] = 'Topik dari dosen atau Topik / Judul Usulan wajib diisi salah satu.';
+        if ($selection === null) {
+            $errors[] = 'Pilih topik dan judul yang sudah disetujui komite.';
         }
         if ($abstrak === '') {
             $errors[] = 'Abstrak ringkas wajib diisi.';
@@ -552,16 +561,12 @@ class PengajuanMateri
         }
 
         if (strtolower((string) ($_SESSION['user_tipe'] ?? '')) !== 'mahasiswa') {
-            http_response_code(403);
-            echo '403 - Halaman ini hanya untuk mahasiswa';
-            return null;
+            renderForbidden('Halaman ini hanya dapat diakses oleh mahasiswa.');
         }
 
         $mhs = $this->model->getMahasiswaByAkunId($akunId);
         if ($mhs === null) {
-            http_response_code(403);
-            echo '403 - Profil mahasiswa tidak ditemukan';
-            return null;
+            renderForbidden('Profil mahasiswa tidak ditemukan atau belum terhubung ke akun.');
         }
 
         return $mhs;

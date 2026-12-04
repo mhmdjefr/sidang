@@ -90,6 +90,10 @@ if (is_file($formFile)) {
                 </span>
             </div>
 
+            <?php if (!empty($dashboardNotice)): ?>
+                <div class="alert alert-info mb-0" role="status"><?= $e($dashboardNotice) ?></div>
+            <?php endif; ?>
+
             <!-- Row: 3 Summary Cards -->
             <div class="row g-3">
                 <!-- Card 1: Mahasiswa Bimbingan -->
@@ -150,9 +154,11 @@ if (is_file($formFile)) {
                                     <?= $e($stats['jadwal_minggu_ini']) ?>
                                 </div>
                                 <div class="small mt-1" style="font-size: 0.8rem;">
-                                    <a href="<?= $e(BASE_URL . '/dosen/jadwal-pembimbing') ?>" class="text-decoration-none fw-medium" style="color: var(--primary);">
-                                        Lihat jadwal bimbingan <i class="bi bi-chevron-right" style="font-size: 0.7rem;"></i>
-                                    </a>
+                                    <?php if (empty($dashboardNotice)): ?>
+                                        <a href="<?= $e(BASE_URL . '/dosen/jadwal-pembimbing') ?>" class="text-decoration-none fw-medium" style="color: var(--primary);">
+                                            Lihat jadwal bimbingan <i class="bi bi-chevron-right" style="font-size: 0.7rem;"></i>
+                                        </a>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                             <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
@@ -209,9 +215,11 @@ if (is_file($formFile)) {
                     <h5 class="fw-bold mb-0 text-uppercase" style="color: var(--primary); font-size: 0.95rem; letter-spacing: 0.03em;">
                         DAFTAR MAHASISWA & SIDANG
                     </h5>
-                    <a href="<?= $e(BASE_URL . '/dosen/mahasiswa-bimbingan') ?>" class="text-decoration-none fw-semibold small d-inline-flex align-items-center gap-1" style="color: var(--primary);">
-                        Lihat Detail <i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i>
-                    </a>
+                    <?php if (empty($dashboardNotice)): ?>
+                        <a href="<?= $e(BASE_URL . '/dosen/mahasiswa-bimbingan') ?>" class="text-decoration-none fw-semibold small d-inline-flex align-items-center gap-1" style="color: var(--primary);">
+                            Lihat Detail <i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i>
+                        </a>
+                    <?php endif; ?>
                 </div>
 
                 <div class="border rounded overflow-hidden">

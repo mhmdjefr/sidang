@@ -360,7 +360,7 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
         $viewDosen = array_map(static fn($id) => $dosenMap[(int) $id] ?? '-', $draft['dosen_ids'] ?? []);
         $selectedIds = array_values(array_unique(array_merge([(int) $mahasiswa['id']], array_map('intval', $draft['anggota_ids'] ?? []))));
         $viewAnggota = array_map(static fn($id) => $mhsMap[(int) $id] ?? ['nama' => '-', 'nim' => '-'], $selectedIds);
-        $viewTopikNama = $topikMap[(int) ($draft['topik_id'] ?? 0)] ?? '-';
+        $viewTopikNama = $topikMap[(int) ($draft['topik_usulan_id'] ?? 0)] ?? '-';
         $viewJudul = $draft['judul'] ?? '-';
         $viewSubJudul = $draft['sub_judul'] ?? '-';
         $viewAbstrak = $draft['abstrak'] ?? '-';
@@ -451,29 +451,38 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                             <span>Rincian Topik &amp; Judul Penelitian</span>
                         </div>
 
-                        <div class="alert alert-light border rounded-3 py-2 px-3 mb-3 small text-muted">
-                            <i class="bi bi-info-circle me-1 text-primary"></i>
-                            <strong>Topik dari Dosen</strong> dan <strong>Topik / Judul Usulan</strong> wajib diisi <strong>salah satu</strong>.
-                        </div>
-
                         <div class="mb-3">
-                            <label class="pm-label" for="topik_id">Topik dari Dosen <span class="text-muted fw-normal">(Opsional jika isi judul usulan)</span></label>
-                            <?php $selTopik = (int) ($draft['topik_id'] ?? 0); ?>
-                            <select class="form-select form-select-sm rounded-3" name="topik_id" id="topik_id">
+                            <label class="pm-label" for="topik_usulan_id">Topik yang disetujui komite <span class="text-danger">*</span></label>
+                            <?php $selTopik = (int) ($draft['topik_usulan_id'] ?? 0); ?>
+                            <select class="form-select form-select-sm rounded-3" name="topik_usulan_id" id="topik_usulan_id" required>
                                 <option value="">Pilih topik penelitian...</option>
                                 <?php foreach ($topikList as $t): ?>
                                     <option value="<?= (int) $t['id'] ?>" <?= $selTopik === (int) $t['id'] ? 'selected' : '' ?>>
-                                        <?= $e($t['nama']) ?>
+                                        <?= $e($t['nama_topik']) ?> - <?= $e($t['dosen_nama']) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
 
                         <div class="mb-3">
-                            <label class="pm-label" for="judul">Topik / Judul Usulan <span class="text-muted fw-normal">(Opsional jika pilih topik dosen)</span></label>
-                            <input type="text" class="form-control form-control-sm rounded-3" name="judul" id="judul"
-                                   placeholder="Masukkan judul usulan skripsi"
-                                   value="<?= $e($draft['judul'] ?? '') ?>">
+                            <label class="pm-label" for="judul_usulan_id">Judul yang disetujui komite <span class="text-danger">*</span></label>
+                            <?php $selJudul = (int) ($draft['judul_usulan_id'] ?? 0); ?>
+                            <select class="form-select form-select-sm rounded-3" name="judul_usulan_id" id="judul_usulan_id" required <?= $selTopik > 0 ? '' : 'disabled' ?>>
+                                <option value="">Pilih judul penelitian...</option>
+                                <?php foreach ($topikList as $t): ?>
+                                    <?php foreach ($t['titles'] as $title): ?>
+                                        <option value="<?= (int) $title['id'] ?>"
+                                                data-topik-id="<?= (int) $t['id'] ?>"
+                                                <?= $selJudul === (int) $title['id'] && $selTopik === (int) $t['id'] ? 'selected' : '' ?>
+                                                <?= $selTopik > 0 && $selTopik !== (int) $t['id'] ? 'hidden' : '' ?>>
+                                            <?= $e($title['judul']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php if ($topikList === []): ?>
+                                <div class="form-text text-danger">Belum ada topik dan judul yang disetujui. Silakan coba kembali setelah komite melakukan approval.</div>
+                            <?php endif; ?>
                         </div>
 
                         <div class="mb-3">
@@ -846,6 +855,32 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
         }
     });
 })();
+</script>
+<?php endif; ?>
+
+<?php if ($step === 'form'): ?>
+<script>
+    (function () {
+        var topicSelect = document.getElementById('topik_usulan_id');
+        var titleSelect = document.getElementById('judul_usulan_id');
+        if (!topicSelect || !titleSelect) return;
+
+        function filterTitles(preserveSelection) {
+            var selectedTopic = topicSelect.value;
+            var selectedTitle = preserveSelection ? titleSelect.value : '';
+            titleSelect.disabled = selectedTopic === '';
+            Array.prototype.forEach.call(titleSelect.options, function (option) {
+                if (!option.value) return;
+                option.hidden = option.dataset.topikId !== selectedTopic;
+            });
+            titleSelect.value = selectedTitle;
+        }
+
+        topicSelect.addEventListener('change', function () {
+            filterTitles(false);
+        });
+        filterTitles(true);
+    })();
 </script>
 <?php endif; ?>
 

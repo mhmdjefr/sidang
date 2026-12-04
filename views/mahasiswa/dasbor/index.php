@@ -52,14 +52,20 @@ require_once __DIR__ . '/../../layout/header.php';
             <div class="mhs-sub-breadcrumb mb-1">Portal Mahasiswa / Dasbor Utama</div>
             <h1 class="h4 fw-bold mb-0 text-dark">Dasbor Akademik Mahasiswa</h1>
         </div>
-        <button type="button"
-                class="btn btn-primary mhs-btn-primary d-inline-flex align-items-center gap-2 px-3 py-2"
-                data-bs-toggle="modal"
-                data-bs-target="#modalTambahLogbook">
-            <i class="bi bi-plus-lg"></i>
-            <span>Tambah Log Book</span>
-        </button>
+        <?php if (empty($dashboardNotice)): ?>
+            <button type="button"
+                    class="btn btn-primary mhs-btn-primary d-inline-flex align-items-center gap-2 px-3 py-2"
+                    data-bs-toggle="modal"
+                    data-bs-target="#modalTambahLogbook">
+                <i class="bi bi-plus-lg"></i>
+                <span>Tambah Log Book</span>
+            </button>
+        <?php endif; ?>
     </div>
+
+    <?php if (!empty($dashboardNotice)): ?>
+        <div class="alert alert-info mb-0" role="status"><?= $e($dashboardNotice) ?></div>
+    <?php endif; ?>
 
     <!-- Kartu Profil Mahasiswa -->
     <section class="card border-0 shadow-sm rounded-4 p-3 p-md-4 bg-white" aria-label="Profil Mahasiswa">
@@ -251,6 +257,7 @@ require_once __DIR__ . '/../../layout/header.php';
     </div>
 </div>
 
+<?php if (empty($dashboardNotice)): ?>
 <!-- Modal Tambah Log Book -->
 <div class="modal fade" id="modalTambahLogbook" tabindex="-1" aria-labelledby="modalTambahLogbookLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -259,6 +266,7 @@ require_once __DIR__ . '/../../layout/header.php';
                 <h5 class="modal-title fw-bold" id="modalTambahLogbookLabel">Tambah Log Book Bimbingan</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
+            <?php endif; ?>
             <form id="formTambahLogbook" action="<?= $e(BASE_URL . '/' . $bimbinganRoute) ?>" method="GET">
                 <div class="modal-body">
                     <div class="mb-3">

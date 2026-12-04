@@ -104,11 +104,11 @@ if (is_file($formFile)) {
                                             : $judulTampil;
                                         $judulDetail = trim(($mhs['topik'] !== '' ? $mhs['topik'] . ' - ' : '') . $judulTampil);
                                         $anggotaJson = $e(json_encode(
-                                            $mhs['anggota'],
+                                            $mhs['anggota'] ?? [],
                                             JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE
                                         ));
                                         $referensiJson = $e(json_encode(
-                                            $mhs['referensi'],
+                                            $mhs['referensi'] ?? [],
                                             JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE
                                         ));
                                         ?>
@@ -134,9 +134,9 @@ if (is_file($formFile)) {
                                                         data-prodi="<?= $e($mhs['prodi']) ?>"
                                                         data-kelas="<?= $e($mhs['kelas'] !== '' ? $mhs['kelas'] : 'Belum tersedia') ?>"
                                                         data-judul="<?= $e($judulDetail) ?>"
-                                                        data-sub-judul="<?= $e($mhs['sub_judul']) ?>"
-                                                        data-abstrak="<?= $e($mhs['abstrak']) ?>"
-                                                        data-studi-kasus="<?= $e($mhs['studi_kasus']) ?>"
+                                                        data-sub-judul="<?= $e($mhs['sub_judul'] ?? '') ?>"
+                                                        data-abstrak="<?= $e($mhs['abstrak'] ?? '') ?>"
+                                                        data-studi-kasus="<?= $e($mhs['studi_kasus'] ?? '') ?>"
                                                         data-anggota="<?= $anggotaJson ?>"
                                                         data-referensi="<?= $referensiJson ?>">
                                                     <i class="bi bi-eye-fill me-1" aria-hidden="true"></i> Lihat

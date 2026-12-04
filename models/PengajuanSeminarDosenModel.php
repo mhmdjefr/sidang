@@ -50,13 +50,10 @@ class PengajuanSeminarDosenModel
         if ($dosenId !== null) {
             $sql .= " AND EXISTS (
                           SELECT 1
-                            FROM dosen_pembimbing_kelompok dpk
-                            JOIN anggota_kelompok ak
-                              ON ak.kelompok_id = dpk.kelompok_id
-                             AND ak.status_konfirmasi = 'disetujui'
-                           WHERE ak.mahasiswa_id = m.id
-                             AND dpk.dosen_id = :dosen_id
-                             AND dpk.status = 'aktif'
+                            FROM bimbingan_mahasiswa bm
+                           WHERE bm.mahasiswa_id = m.id
+                             AND bm.dosen_id = :dosen_id
+                             AND bm.status = 'aktif'
                       )";
             $params[':dosen_id'] = (int) $dosenId;
         }
@@ -98,8 +95,7 @@ class PengajuanSeminarDosenModel
                  )
                  LEFT JOIN topik t ON t.id = pb.topik_id
                  LEFT JOIN persetujuan_pembimbing pp
-                   ON pp.kelompok_id = ak_mhs.kelompok_id
-                  AND pp.mahasiswa_id = m.id
+                   ON pp.mahasiswa_id = m.id
                   AND pp.tahap = 'proposal'
                 WHERE m.status_mahasiswa = :status_pengajuan
                   AND COALESCE(bg.total_bimbingan, 0) >= :min_bimbingan";
@@ -111,13 +107,10 @@ class PengajuanSeminarDosenModel
         if ($dosenId !== null) {
             $sql .= " AND EXISTS (
                           SELECT 1
-                            FROM dosen_pembimbing_kelompok dpk
-                            JOIN anggota_kelompok ak2
-                              ON ak2.kelompok_id = dpk.kelompok_id
-                             AND ak2.status_konfirmasi = 'disetujui'
-                           WHERE ak2.mahasiswa_id = m.id
-                             AND dpk.dosen_id = :dosen_id
-                             AND dpk.status = 'aktif'
+                            FROM bimbingan_mahasiswa bm
+                           WHERE bm.mahasiswa_id = m.id
+                             AND bm.dosen_id = :dosen_id
+                             AND bm.status = 'aktif'
                       )";
             $params[':dosen_id'] = (int) $dosenId;
         }
@@ -153,6 +146,7 @@ class PengajuanSeminarDosenModel
                        m.id AS mahasiswa_id,
                        ak_mhs.kelompok_id,
                        pp.id AS persetujuan_id,
+                       pp.dosen_id AS pembimbing_id,
                        COALESCE(pp.status, 'menunggu') AS status,
                        pp.catatan,
                        pp.waktu_keputusan,
@@ -249,12 +243,9 @@ class PengajuanSeminarDosenModel
             return false;
         }
 
-        $kelompokId = !empty($row['kelompok_id']) ? (int) $row['kelompok_id'] : null;
-        if (!$kelompokId) {
-            return false;
-        }
-
-        $effectiveDosenId = $dosenId !== null ? (int) $dosenId : $this->getActivePembimbingId($kelompokId);
+        $effectiveDosenId = $dosenId !== null
+            ? (int) $dosenId
+            : $this->getActivePembimbingId((int) $mahasiswaId);
         if (!$effectiveDosenId) {
             return false;
         }
@@ -263,9 +254,9 @@ class PengajuanSeminarDosenModel
         try {
             $stmt = $this->db->prepare(
                 "INSERT INTO persetujuan_pembimbing
-                    (kelompok_id, mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
+                    (mahasiswa_id, tahap, dosen_id, status, catatan, waktu_keputusan)
                  VALUES
-                    (:kelompok_id, :mahasiswa_id, 'proposal', :dosen_id, :status, :catatan, NOW())
+                    (:mahasiswa_id, 'proposal', :dosen_id, :status, :catatan, NOW())
                  ON DUPLICATE KEY UPDATE
                     dosen_id = VALUES(dosen_id),
                     status = VALUES(status),
@@ -273,7 +264,6 @@ class PengajuanSeminarDosenModel
                     waktu_keputusan = NOW()"
             );
             $stmt->execute([
-                ':kelompok_id'  => $kelompokId,
                 ':mahasiswa_id' => (int) $mahasiswaId,
                 ':dosen_id'     => $effectiveDosenId,
                 ':status'       => $status,
@@ -282,26 +272,31 @@ class PengajuanSeminarDosenModel
 
             if ($status === 'disetujui') {
                 $stmtPend = $this->db->prepare(
-                    "SELECT id FROM pendaftaran
-                      WHERE kelompok_id = :kelompok_id AND status = 'diterima'
-                      ORDER BY id DESC LIMIT 1"
+                    "SELECT p.id
+                       FROM pendaftaran p
+                       JOIN anggota_kelompok ak
+                         ON ak.kelompok_id = p.kelompok_id
+                        AND ak.mahasiswa_id = :mahasiswa_id
+                        AND ak.status_konfirmasi = 'disetujui'
+                      WHERE p.status = 'diterima'
+                      ORDER BY p.id DESC LIMIT 1"
                 );
-                $stmtPend->execute([':kelompok_id' => $kelompokId]);
+                $stmtPend->execute([':mahasiswa_id' => (int) $mahasiswaId]);
                 $pendaftaranId = (int) $stmtPend->fetchColumn();
                 if ($pendaftaranId < 1) {
-                    throw new RuntimeException('Pendaftaran kelompok berstatus diterima tidak ditemukan.');
+                    throw new RuntimeException('Pendaftaran mahasiswa berstatus diterima tidak ditemukan.');
                 }
 
                 $stmtCek = $this->db->prepare(
                     "SELECT id FROM pendaftaran_sidang
-                      WHERE kelompok_id = :kelompok_id
+                      WHERE pendaftaran_id = :pendaftaran_id
                         AND mahasiswa_id = :mahasiswa_id
                         AND jenis_sidang = 'proposal'
                         AND status IN ('diajukan', 'dijadwalkan', 'diterima')
                       LIMIT 1"
                 );
                 $stmtCek->execute([
-                    ':kelompok_id'  => $kelompokId,
+                    ':pendaftaran_id' => $pendaftaranId,
                     ':mahasiswa_id' => (int) $mahasiswaId,
                 ]);
                 if ($stmtCek->fetchColumn() === false) {
@@ -316,13 +311,12 @@ class PengajuanSeminarDosenModel
 
                     $stmtInsertSidang = $this->db->prepare(
                         "INSERT INTO pendaftaran_sidang
-                            (pendaftaran_id, kelompok_id, mahasiswa_id, jenis_sidang, percobaan_ke, tanggal_pengajuan, status)
+                            (pendaftaran_id, mahasiswa_id, jenis_sidang, percobaan_ke, tanggal_pengajuan, status)
                          VALUES
-                            (:pendaftaran_id, :kelompok_id, :mahasiswa_id, 'proposal', :percobaan_ke, NOW(), 'diajukan')"
+                            (:pendaftaran_id, :mahasiswa_id, 'proposal', :percobaan_ke, NOW(), 'diajukan')"
                     );
                     $stmtInsertSidang->execute([
                         ':pendaftaran_id' => $pendaftaranId,
-                        ':kelompok_id'    => $kelompokId,
                         ':mahasiswa_id'   => (int) $mahasiswaId,
                         ':percobaan_ke'   => $percobaanKe,
                     ]);
@@ -339,16 +333,16 @@ class PengajuanSeminarDosenModel
         }
     }
 
-    private function getActivePembimbingId($kelompokId)
+    private function getActivePembimbingId($mahasiswaId)
     {
         $stmt = $this->db->prepare(
             "SELECT dosen_id
-               FROM dosen_pembimbing_kelompok
-              WHERE kelompok_id = ? AND status = 'aktif'
+               FROM bimbingan_mahasiswa
+              WHERE mahasiswa_id = ? AND status = 'aktif'
               ORDER BY id DESC
               LIMIT 1"
         );
-        $stmt->execute([(int) $kelompokId]);
+        $stmt->execute([(int) $mahasiswaId]);
         $id = $stmt->fetchColumn();
 
         return $id === false ? null : (int) $id;

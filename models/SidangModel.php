@@ -50,7 +50,7 @@ class SidangModel
                     s.jam_mulai AS waktu,
                     s.jam_selesai,
                     pb.sub_judul,
-                    dpk.dosen_id AS pembimbing_id,
+                    bm.dosen_id AS pembimbing_id,
                     dp.nama AS pembimbing,
                     dp.nip AS pembimbing_nip,
                     d1.id AS penguji1_id,
@@ -113,7 +113,7 @@ class SidangModel
                     pr.nama AS prodi,
                     kls.nama AS kelas,
                     pb.sub_judul,
-                    dpk.dosen_id AS pembimbing_id,
+                    bm.dosen_id AS pembimbing_id,
                     dp.nama AS pembimbing,
                     dp.nip AS pembimbing_nip,
                     d1.id AS penguji1_id,
@@ -147,18 +147,20 @@ class SidangModel
     {
         $pendaftaranSidangId = (int) ($data['pendaftaran_sidang_id'] ?? 0);
         $stmt = $this->db->prepare(
-            "SELECT ps.id, ps.kelompok_id, ps.mahasiswa_id, ps.jenis_sidang, kel.periode_akademik_id
+            "SELECT ps.id, p.kelompok_id, ps.mahasiswa_id, ps.jenis_sidang, kel.periode_akademik_id,
+                    (SELECT bm.dosen_id
+                       FROM bimbingan_mahasiswa bm
+                      WHERE bm.mahasiswa_id = ps.mahasiswa_id
+                        AND bm.status = 'aktif'
+                      ORDER BY bm.id DESC
+                      LIMIT 1) AS pembimbing_id
                FROM pendaftaran_sidang ps
-               JOIN pendaftaran p ON p.id = ps.pendaftaran_id AND p.kelompok_id = ps.kelompok_id
+               JOIN pendaftaran p ON p.id = ps.pendaftaran_id
                JOIN anggota_kelompok ak
-                 ON ak.kelompok_id = ps.kelompok_id
+                 ON ak.kelompok_id = p.kelompok_id
                 AND ak.mahasiswa_id = ps.mahasiswa_id
                 AND ak.status_konfirmasi = 'disetujui'
-               JOIN kelompok kel ON kel.id = ps.kelompok_id
-               JOIN anggota_kelompok ak
-                 ON ak.kelompok_id = ps.kelompok_id
-                AND ak.mahasiswa_id = ps.mahasiswa_id
-                AND ak.status_konfirmasi = 'disetujui'
+               JOIN kelompok kel ON kel.id = p.kelompok_id
               WHERE ps.id = ? AND ps.jenis_sidang = 'skripsi'
                 AND ps.status = 'diajukan' AND p.status = 'diterima'
                 AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = ps.id)
@@ -169,6 +171,9 @@ class SidangModel
         if (!$application) {
             throw new RuntimeException('Pengajuan sidang skripsi tidak ditemukan, belum diterima, atau sudah dijadwalkan.');
         }
+        if (empty($application['pembimbing_id'])) {
+            throw new RuntimeException('Dosen pembimbing aktif belum ditetapkan untuk mahasiswa ini.');
+        }
 
         $pengujiIds = array_map('intval', [
             $data['penguji1'] ?? 0,
@@ -177,6 +182,9 @@ class SidangModel
         ]);
         if (in_array(0, $pengujiIds, true) || count(array_unique($pengujiIds)) !== 3) {
             throw new RuntimeException('Pilih tiga dosen penguji yang berbeda.');
+        }
+        if (in_array((int) $application['pembimbing_id'], $pengujiIds, true)) {
+            throw new RuntimeException('Dosen pembimbing tidak dapat dipilih sebagai dosen penguji.');
         }
 
         $stmt = $this->db->prepare(
@@ -219,9 +227,11 @@ class SidangModel
             $stmtPenguji = $this->db->prepare(
                 "INSERT INTO penguji_sidang (sidang_id, dosen_id, peran_penguji) VALUES (?, ?, ?)"
             );
+            $peranPenguji = ['ketua_penguji', 'anggota_1', 'anggota_2'];
             foreach ($pengujiIds as $index => $dosenId) {
-                $stmtPenguji->execute([$sidangId, $dosenId, 'penguji_' . ($index + 1)]);
+                $stmtPenguji->execute([$sidangId, $dosenId, $peranPenguji[$index]]);
             }
+            $stmtPenguji->execute([$sidangId, (int) $application['pembimbing_id'], 'pembimbing']);
 
             $stmtUpdatePendaftaran = $this->db->prepare(
                 "UPDATE pendaftaran_sidang SET status = 'dijadwalkan' WHERE id = ?"
@@ -241,16 +251,16 @@ class SidangModel
     public function getApplicationsForScheduling()
     {
         $stmt = $this->db->query(
-            "SELECT pds.id, pds.kelompok_id, pds.mahasiswa_id, pds.jenis_sidang, pds.tanggal_pengajuan,
+            "SELECT pds.id, p.kelompok_id, pds.mahasiswa_id, pds.jenis_sidang, pds.tanggal_pengajuan,
                     m.nama AS mahasiswa, m.nim,
                     pr.nama AS prodi, kls.nama AS kelas,
-                    (SELECT dpk.dosen_id FROM dosen_pembimbing_kelompok dpk
-                      WHERE dpk.kelompok_id = pds.kelompok_id AND dpk.status = 'aktif'
-                      ORDER BY dpk.id ASC LIMIT 1) AS pembimbing_id
+                    (SELECT bm.dosen_id FROM bimbingan_mahasiswa bm
+                      WHERE bm.mahasiswa_id = pds.mahasiswa_id AND bm.status = 'aktif'
+                      ORDER BY bm.id DESC LIMIT 1) AS pembimbing_id
                FROM pendaftaran_sidang pds
-               JOIN pendaftaran p ON p.id = pds.pendaftaran_id AND p.kelompok_id = pds.kelompok_id
+               JOIN pendaftaran p ON p.id = pds.pendaftaran_id
                JOIN anggota_kelompok ak
-                 ON ak.kelompok_id = pds.kelompok_id
+                 ON ak.kelompok_id = p.kelompok_id
                 AND ak.mahasiswa_id = pds.mahasiswa_id
                 AND ak.status_konfirmasi = 'disetujui'
                JOIN mahasiswa m ON m.id = pds.mahasiswa_id
@@ -321,21 +331,47 @@ class SidangModel
             ]);
 
             $pengujiMap = [
-                'penguji_1' => (int) ($data['penguji1'] ?? 0),
-                'penguji_2' => (int) ($data['penguji2'] ?? 0),
-                'penguji_3' => (int) ($data['penguji3'] ?? 0),
+                'ketua_penguji' => (int) ($data['penguji1'] ?? 0),
+                'anggota_1' => (int) ($data['penguji2'] ?? 0),
+                'anggota_2' => (int) ($data['penguji3'] ?? 0),
             ];
             if (in_array(0, $pengujiMap, true) || count(array_unique($pengujiMap)) !== 3) {
                 throw new RuntimeException('Pilih tiga dosen penguji yang berbeda.');
             }
 
             $stmtPenguji = $this->db->prepare(
-                "SELECT id, peran_penguji FROM penguji_sidang WHERE sidang_id = ? FOR UPDATE"
+                "SELECT id, dosen_id, peran_penguji FROM penguji_sidang WHERE sidang_id = ? FOR UPDATE"
             );
             $stmtPenguji->execute([$id]);
             $existingPenguji = [];
             foreach ($stmtPenguji->fetchAll(PDO::FETCH_ASSOC) as $pengujiRow) {
-                $existingPenguji[$pengujiRow['peran_penguji']] = (int) $pengujiRow['id'];
+                $existingPenguji[$pengujiRow['peran_penguji']] = [
+                    'id' => (int) $pengujiRow['id'],
+                    'dosen_id' => (int) $pengujiRow['dosen_id'],
+                ];
+            }
+
+            if (isset($existingPenguji['pembimbing'])) {
+                $pembimbingId = $existingPenguji['pembimbing']['dosen_id'];
+            } else {
+                $stmtPembimbing = $this->db->prepare(
+                    "SELECT bm.dosen_id
+                       FROM {$this->table} s
+                       JOIN bimbingan_mahasiswa bm
+                         ON bm.mahasiswa_id = s.mahasiswa_id
+                        AND bm.status = 'aktif'
+                      WHERE s.id = ?
+                      ORDER BY bm.id DESC
+                      LIMIT 1"
+                );
+                $stmtPembimbing->execute([$id]);
+                $pembimbingId = (int) $stmtPembimbing->fetchColumn();
+            }
+            if ($pembimbingId === 0) {
+                throw new RuntimeException('Dosen pembimbing aktif belum ditetapkan untuk mahasiswa ini.');
+            }
+            if (in_array($pembimbingId, array_values($pengujiMap), true)) {
+                throw new RuntimeException('Dosen pembimbing tidak dapat dipilih sebagai dosen penguji.');
             }
 
             $stmtUpdatePenguji = $this->db->prepare(
@@ -344,12 +380,28 @@ class SidangModel
             $stmtInsertPenguji = $this->db->prepare(
                 "INSERT INTO penguji_sidang (sidang_id, dosen_id, peran_penguji) VALUES (?, ?, ?)"
             );
+            $roleAliases = [
+                'ketua_penguji' => ['ketua_penguji', 'penguji_1'],
+                'anggota_1' => ['anggota_1', 'penguji_2'],
+                'anggota_2' => ['anggota_2', 'penguji_3'],
+            ];
             foreach ($pengujiMap as $peran => $dosenId) {
-                if (isset($existingPenguji[$peran])) {
-                    $stmtUpdatePenguji->execute([$dosenId, $existingPenguji[$peran]]);
+                $existingId = null;
+                foreach ($roleAliases[$peran] as $alias) {
+                    if (isset($existingPenguji[$alias])) {
+                        $existingId = $existingPenguji[$alias]['id'];
+                        break;
+                    }
+                }
+                if ($existingId !== null) {
+                    $stmtUpdatePenguji->execute([$dosenId, $existingId]);
                 } else {
                     $stmtInsertPenguji->execute([$id, $dosenId, $peran]);
                 }
+            }
+
+            if (!isset($existingPenguji['pembimbing'])) {
+                $stmtInsertPenguji->execute([$id, $pembimbingId, 'pembimbing']);
             }
 
             $this->db->commit();
@@ -450,7 +502,7 @@ class SidangModel
                     pb.sub_judul AS judul,
                     s.lokasi AS ruang,
                     s.lokasi AS tempat,
-                    dpk.dosen_id AS pembimbing_id,
+                    bm.dosen_id AS pembimbing_id,
                     dp.nama AS pembimbing,
                     dp.nip AS pembimbing_nip,
                     d1.id AS penguji1_id,
@@ -513,16 +565,22 @@ class SidangModel
                           ON ak.kelompok_id = ps2.kelompok_id
                          AND ak.mahasiswa_id = ps2.mahasiswa_id
                          WHERE ps2.sidang_id = s.id
-                         ORDER BY (ak.peran = 'ketua') DESC, ak.id ASC
+                         ORDER BY ak.id ASC
                          LIMIT 1)
                  JOIN mahasiswa m ON m.id = ps.mahasiswa_id
                  LEFT JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
                  LEFT JOIN pendaftaran_pembahasan pp
                    ON pp.pendaftaran_id = pds.pendaftaran_id AND pp.mahasiswa_id = m.id
                  LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
-                 LEFT JOIN dosen_pembimbing_kelompok dpk
-                   ON dpk.id = (SELECT dpk2.id FROM dosen_pembimbing_kelompok dpk2 WHERE dpk2.kelompok_id = s.kelompok_id AND dpk2.status = 'aktif' ORDER BY dpk2.id ASC LIMIT 1)
-                 LEFT JOIN dosen dp ON dp.id = dpk.dosen_id
+                 LEFT JOIN bimbingan_mahasiswa bm ON bm.id = (
+                    SELECT bm2.id
+                      FROM bimbingan_mahasiswa bm2
+                     WHERE bm2.mahasiswa_id = ps.mahasiswa_id
+                       AND bm2.status = 'aktif'
+                     ORDER BY bm2.id DESC
+                     LIMIT 1
+                 )
+                 LEFT JOIN dosen dp ON dp.id = bm.dosen_id
                  LEFT JOIN penguji_sidang pj1 ON pj1.sidang_id = s.id AND pj1.peran_penguji = 'ketua_penguji'
                  LEFT JOIN dosen d1 ON d1.id = pj1.dosen_id
                  LEFT JOIN penguji_sidang pj2 ON pj2.sidang_id = s.id AND pj2.peran_penguji = 'anggota_1'
@@ -574,10 +632,8 @@ class SidangModel
                JOIN mahasiswa m ON m.id = ps.mahasiswa_id
                LEFT JOIN program_studi pr ON pr.id = m.program_studi_id
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
-               LEFT JOIN anggota_kelompok ak
-                 ON ak.kelompok_id = ps.kelompok_id AND ak.mahasiswa_id = ps.mahasiswa_id
               WHERE ps.sidang_id IN ($in)
-           ORDER BY ps.sidang_id, (ak.peran = 'ketua') DESC, ak.id ASC, ps.id ASC"
+           ORDER BY ps.sidang_id, m.nama, ps.id"
         );
         $stmt->execute($sidangIds);
 

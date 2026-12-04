@@ -33,6 +33,10 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
 
 <div class="d-flex flex-column gap-4">
     <div id="content" class="main-content">
+        <?php if (!empty($dashboardNotice)): ?>
+            <div class="alert alert-info mb-3" role="status"><?= $e($dashboardNotice) ?></div>
+        <?php endif; ?>
+
         <!-- Header: Title & Academic Year -->
         <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
             <div class="d-flex flex-column gap-1">
@@ -122,9 +126,11 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                 <h5 class="fw-bold mb-0 text-uppercase" style="color: var(--primary); font-size: 0.95rem; letter-spacing: 0.03em;">
                     JADWAL PENGUJI TERDEKAT
                 </h5>
-                <a href="<?= $e($jadwalUrl) ?>" class="text-decoration-none fw-semibold small d-inline-flex align-items-center gap-1" style="color: var(--primary);">
-                    Lihat Semua Jadwal <i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i>
-                </a>
+                <?php if (empty($dashboardNotice)): ?>
+                    <a href="<?= $e($jadwalUrl) ?>" class="text-decoration-none fw-semibold small d-inline-flex align-items-center gap-1" style="color: var(--primary);">
+                        Lihat Semua Jadwal <i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i>
+                    </a>
+                <?php endif; ?>
             </div>
 
             <?php if (!$upcoming): ?>

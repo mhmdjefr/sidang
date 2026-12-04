@@ -68,6 +68,13 @@ class AuthModel
      */
     private function getNamaProfil($akunId, $tipeProfil)
     {
+        if (strtolower((string) $tipeProfil) === 'superadmin') {
+            $stmt = $this->db->prepare('SELECT username AS nama FROM akun WHERE id = :akun_id LIMIT 1');
+            $stmt->execute([':akun_id' => (int) $akunId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            return $row['nama'] ?? '';
+        }
+
         $table = match (strtolower($tipeProfil)) {
             'dosen'     => 'dosen',
             'komite'    => 'komite',

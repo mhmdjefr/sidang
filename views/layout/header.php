@@ -22,6 +22,43 @@ $allMenus     = require __DIR__ . '/menu.php';
 $e        = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 $menuHref = fn($url) => ($url === '' || $url === '#') ? '#' : BASE_URL . '/' . trim($url, '/');
 
+$sessionProfile = '';
+if (!empty($_SESSION['user_id'])) {
+    require_once __DIR__ . '/../../core/AccessControl.php';
+    $sessionProfile = strtolower((string) ($_SESSION['user_tipe'] ?? ''));
+    $areas = ['komite', 'dosen', 'mahasiswa'];
+    foreach ($areas as $area) {
+        if (isset($allMenus[$area])) {
+            $allMenus[$area] = AccessControl::filterMenu(
+                $allMenus[$area],
+                $_SESSION['user_id'],
+                $sessionProfile
+            );
+        }
+    }
+
+    if (isset($allMenus[$sessionProfile])) {
+        $combinedMenu = $allMenus[$sessionProfile];
+        $areaLabels = [
+            'komite' => 'Komite',
+            'dosen' => 'Dosen',
+            'mahasiswa' => 'Mahasiswa',
+        ];
+        foreach ($areas as $area) {
+            if ($area === $sessionProfile || empty($allMenus[$area])) {
+                continue;
+            }
+
+            foreach ($allMenus[$area] as &$item) {
+                $item['label'] = $areaLabels[$area] . ' · ' . $item['label'];
+            }
+            unset($item);
+            $combinedMenu = array_merge($combinedMenu, $allMenus[$area]);
+        }
+        $allMenus[$sessionProfile] = $combinedMenu;
+    }
+}
+
 // ---------- normalisasi slug: URL dasbor berhenti di folder (komite/dasbor -> komite) ----------
 $slug = trim((string) ($slug ?? ''), '/');
 $slug = trim(preg_replace('#(^|/)dasbor$#', '', $slug), '/');
@@ -46,7 +83,7 @@ $findActive = function (array $items) use ($slug) {
 
 // ---------- tentukan menu ----------
 // 1) $menuKey dari view (kalau ada)  2) menu yang memuat url halaman ini  3) segmen pertama slug
-$requestedKey = (string) ($menuKey ?? '');
+$requestedKey = $sessionProfile !== '' ? $sessionProfile : (string) ($menuKey ?? '');
 $menuKey      = isset($allMenus[$requestedKey]) ? $requestedKey : '';
 $active       = null;
 

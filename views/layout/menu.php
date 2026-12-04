@@ -30,6 +30,13 @@ return [
         ['label' => 'Manajemen Role',     'icon' => 'bi-shield-check', 'url' => 'komite/role'],
         ['label' => 'Manajemen Kegiatan', 'icon' => 'bi-calendar3',    'url' => 'komite/kegiatan'],
 
+        ['label' => 'Manajemen Akademik & Lokasi', 'icon' => 'bi-buildings', 'children' => [
+            ['label' => 'Gedung',          'url' => 'komite/gedung'],
+            ['label' => 'Ruangan',         'url' => 'komite/ruangan'],
+            ['label' => 'Program Studi',   'url' => 'komite/program-studi'],
+            ['label' => 'Kelas Mahasiswa', 'url' => 'komite/kelas'],
+        ]],
+
         ['label' => 'Manajemen Nilai', 'icon' => 'bi-bar-chart', 'children' => [
             ['label' => 'Rubrik Proposal', 'url' => 'komite/rubrik-proposal'],
             ['label' => 'Rubrik Skripsi',  'url' => 'komite/rubrik-skripsi'],
@@ -37,6 +44,7 @@ return [
 
         ['label' => 'Manajemen Skripsi', 'icon' => 'bi-mortarboard', 'children' => [
             ['label' => 'Pengajuan Proposal', 'url' => 'komite/pendaftaran-pembahasan'],
+            ['label' => 'Approval Topik Dosen', 'url' => 'komite/topik-dosen'],
             ['label' => 'Data Skripsi Mahasiswa',            'url' => 'komite/pembahasan-skripsi'],
         ]],
 
@@ -86,8 +94,10 @@ return [
 
         ['label' => 'Jadwal Pembimbing', 'icon' => 'bi-calendar3', 'url' => 'dosen/jadwal-pembimbing'],
         ['label' => 'Jadwal Penguji',    'icon' => 'bi-calendar3', 'url' => 'dosen/jadwal-penguji'],
+        ['label' => 'Topik Dosen',       'icon' => 'bi-lightbulb', 'url' => 'dosen/topik-dosen'],
 
         ['label' => 'Bimbingan', 'icon' => 'bi-book', 'children' => [
+            ['label' => 'Pengajuan Materi', 'url' => 'dosen/pengajuan-materi'],
             ['label' => 'Mahasiswa Bimbingan', 'url' => 'dosen/mahasiswa-bimbingan'],
             ['label' => 'Bimbingan Proposal',  'url' => 'dosen/bimbingan-proposal'],
             ['label' => 'Bimbingan Skripsi',   'url' => 'dosen/bimbingan-skripsi'],
@@ -96,16 +106,16 @@ return [
         ['label' => 'Seminar Proposal', 'icon' => 'bi-card-checklist', 'children' => [
             ['label' => 'Pengajuan Seminar Proposal',   'url' => 'dosen/pengajuan-seminar-proposal'],
             ['label' => 'Penilaian Proposal',           'url' => 'dosen/penilaian-proposal'],
-            ['label' => 'Revisi Proposal (Pembimbing)', 'url' => 'dosen/revisi-proposal-pembimbing'],
-            ['label' => 'Revisi Proposal (Penguji)',    'url' => 'dosen/revisi-proposal-penguji'],
+            ['label' => 'Catatan Revisi Proposal (Pembimbing)', 'url' => 'dosen/revisi-proposal-pembimbing'],
+            ['label' => 'Catatan Revisi Proposal (Penguji)',    'url' => 'dosen/revisi-proposal-penguji'],
         ]],
 
         ['label' => 'Sidang Skripsi', 'icon' => 'bi-mortarboard', 'children' => [
             ['label' => 'Pengajuan Sidang Skripsi',       'url' => 'dosen/pengajuan-sidang-skripsi'],
             ['label' => 'Penilaian Skripsi (Pembimbing)', 'url' => 'dosen/penilaian-skripsi-pembimbing'],
             ['label' => 'Penilaian Skripsi (Penguji)',    'url' => 'dosen/penilaian-skripsi-penguji'],
-            ['label' => 'Revisi Skripsi (Pembimbing)',    'url' => 'dosen/revisi-skripsi-pembimbing'],
-            ['label' => 'Revisi Skripsi (Penguji)',       'url' => 'dosen/revisi-skripsi-penguji'],
+            ['label' => 'Catatan Revisi Skripsi (Pembimbing)', 'url' => 'dosen/revisi-skripsi-pembimbing'],
+            ['label' => 'Catatan Revisi Skripsi (Penguji)',    'url' => 'dosen/revisi-skripsi-penguji'],
         ]],
 
         ['label' => 'Rekap Hasil', 'icon' => 'bi-bar-chart', 'children' => [

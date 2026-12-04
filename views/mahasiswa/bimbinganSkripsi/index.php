@@ -79,7 +79,7 @@ if (is_file($formFile)) {
                     <div class="small fw-bold text-uppercase text-primary mb-3">Dosen Pembimbing</div>
 
                     <?php if (!$advisor): ?>
-                        <p class="text-muted small mb-0">Dosen pembimbing aktif belum ditetapkan untuk kelompok Anda.</p>
+                        <p class="text-muted small mb-0">Dosen pembimbing aktif belum ditetapkan untuk Anda.</p>
                     <?php else: ?>
                         <div class="d-flex align-items-center gap-3 mb-4">
                             <span class="mhs-avatar rounded-circle text-white d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0">
@@ -257,23 +257,45 @@ if (is_file($formFile)) {
 
                                     <?php if ($statusRaw === 'menunggu'): ?>
                                         <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Menunggu Review</span>
+                                    <?php elseif ($statusRaw === 'revisi'): ?>
+                                        <span class="badge bg-warning-subtle text-warning-emphasis fw-semibold px-3 py-2 rounded-2">Perlu Perbaikan</span>
                                     <?php elseif ($statusRaw === 'ditolak'): ?>
                                         <span class="badge badge-nonaktif fw-semibold">Ditolak</span>
                                     <?php endif; ?>
                                 </div>
 
                                 <div class="bg-light border rounded-3 p-3 mb-3">
-                                    <div class="small text-secondary mb-1">Catatan Perbaikan:</div>
+                                    <div class="small text-secondary mb-1">Ringkasan Logbook:</div>
                                     <div class="small text-dark"><?= $e($preview) ?></div>
                                 </div>
 
-                                <div class="d-flex justify-content-end">
+                                <?php if ($statusRaw === 'revisi'): ?>
+                                    <div class="alert alert-warning py-2 px-3 mb-3">
+                                        <div class="small fw-semibold mb-1">Catatan Revisi Dosen</div>
+                                        <div class="small"><?= trim((string) ($session['catatan_dosen'] ?? '')) !== '' ? nl2br($e($session['catatan_dosen'])) : 'Belum ada catatan revisi dari dosen.' ?></div>
+                                    </div>
+                                <?php endif; ?>
+
+                                <div class="d-flex justify-content-end gap-2 flex-wrap">
                                     <button type="button"
                                             class="btn btn-sidang px-4"
                                             data-bs-toggle="modal"
                                             data-bs-target="#modalDetailBimbingan-<?= $e($session['uid']) ?>">
                                         Detail
                                     </button>
+                                    <?php if ($statusRaw === 'revisi' && !empty($session['has_logbook']) && !empty($session['logbook_id'])): ?>
+                                        <button type="button"
+                                                class="btn btn-warning px-4"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalPerbaikiLogbook"
+                                                data-logbook-id="<?= (int) $session['logbook_id'] ?>"
+                                                data-session-no="<?= (int) $session['no'] ?>"
+                                                data-materi="<?= $e($session['diskusi'] ?? '') ?>"
+                                                data-capaian="<?= $e($session['rencana'] ?? '') ?>"
+                                                data-catatan="<?= $e($session['catatan_dosen'] ?? '') ?>">
+                                            Perbaiki &amp; Ajukan Ulang
+                                        </button>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </div>

@@ -19,8 +19,15 @@ class DasborPembimbing
 
     public function index()
     {
-        $dosenId = $this->requireDosenId();
+        $akunId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($akunId === false || $akunId === null || $akunId < 1) {
+            header('Location: ' . BASE_URL . '/auth');
+            exit();
+        }
+
+        $dosenId = $this->model->getDosenIdByAkunId($akunId);
         if ($dosenId === null) {
+            $this->renderEmptyDashboard();
             return;
         }
 
@@ -115,27 +122,28 @@ class DasborPembimbing
         ]);
     }
 
-    private function requireDosenId()
+    private function renderEmptyDashboard()
     {
-        $akunId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
-        if ($akunId === false || $akunId === null || $akunId < 1) {
-            header('Location: ' . BASE_URL . '/auth');
-            exit();
-        }
-
-        if (strtolower((string) ($_SESSION['user_tipe'] ?? '')) !== 'dosen') {
-            http_response_code(403);
-            echo '403 - Halaman ini hanya untuk dosen';
-            return null;
-        }
-
-        $dosenId = $this->model->getDosenIdByAkunId($akunId);
-        if ($dosenId === null) {
-            http_response_code(403);
-            echo '403 - Profil dosen tidak ditemukan';
-            return null;
-        }
-
-        return $dosenId;
+        $this->load->view('views/dosen/dasborPembimbing/index.php', [
+            'slug' => 'dosen/dasbor-pembimbing',
+            'menuKey' => 'dosen',
+            'stats' => [
+                'mahasiswa_bimbingan' => 0,
+                'lulus_skripsi' => 0,
+                'menunggu_log' => 0,
+                'jadwal_minggu_ini' => '0 Sesi',
+            ],
+            'progres' => [],
+            'mahasiswaList' => [],
+            'totalMahasiswa' => 0,
+            'perPage' => self::PER_PAGE,
+            'currentPage' => 1,
+            'totalPages' => 1,
+            'from' => 0,
+            'to' => 0,
+            'tahunAjaran' => 'Profil dosen tidak tersedia',
+            'siklusLabel' => 'Profil dosen tidak tersedia',
+            'dashboardNotice' => 'Izin Lihat Dashboard Dosen aktif, tetapi akun ini belum terhubung ke profil Dosen. Data personal dan tindakan bimbingan tidak ditampilkan.',
+        ]);
     }
 }

@@ -528,69 +528,6 @@ class ManajemenSkripsiModel
     }
 
     // ================================================================
-    // UPDATE (Pembahasan Skripsi - Rincian Topik & Judul Penelitian)
-    // ================================================================
-    public function updatePembahasan($pendaftaranId, $data)
-    {
-        $row = $this->getPembahasanById($pendaftaranId);
-        if (!$row) return false;
-
-        $isKelompok = $row['tipe'] === 'kelompok';
-
-        $this->conn->beginTransaction();
-        try {
-            $topikId = !empty($data['topik_id']) ? (int) $data['topik_id'] : null;
-            $usulan  = trim($data['topik_usulan'] ?? $data['judul'] ?? '');
-
-            if (!$topikId && $usulan !== '') {
-                $stmt = $this->conn->prepare("SELECT id FROM topik WHERE nama = ? LIMIT 1");
-                $stmt->execute([$usulan]);
-                $existingId = $stmt->fetchColumn();
-
-                if ($existingId) {
-                    $topikId = (int) $existingId;
-                } else {
-                    $stmtIns = $this->conn->prepare("INSERT INTO topik (nama, status) VALUES (?, 'aktif')");
-                    $stmtIns->execute([$usulan]);
-                    $topikId = (int) $this->conn->lastInsertId();
-                }
-            }
-
-            if (!$topikId) {
-                $topikId = (int) $row['topik_id'];
-            }
-
-            $now        = date('Y-m-d H:i:s');
-            $subJudul   = $data['sub_judul'] ?? '';
-            $abstrak    = $data['abstrak'] ?? '';
-            $studiKasus = $data['studi_kasus'] ?? '';
-
-            if ($isKelompok) {
-                $stmt = $this->conn->prepare("
-                    UPDATE pembahasan pmb
-                    JOIN pendaftaran_pembahasan pp ON pp.pembahasan_id = pmb.id
-                    SET pmb.topik_id = ?, pmb.abstrak = ?, pmb.studi_kasus = ?, pmb.updated_at = ?
-                    WHERE pp.pendaftaran_id = ?
-                ");
-                $stmt->execute([$topikId, $abstrak, $studiKasus, $now, $pendaftaranId]);
-            } else {
-                $stmt = $this->conn->prepare("
-                    UPDATE pembahasan
-                    SET topik_id = ?, sub_judul = ?, abstrak = ?, studi_kasus = ?, updated_at = ?
-                    WHERE id = ?
-                ");
-                $stmt->execute([$topikId, $subJudul, $abstrak, $studiKasus, $now, $row['pembahasan_id']]);
-            }
-
-            $this->conn->commit();
-            return true;
-        } catch (\Throwable $e) {
-            $this->conn->rollBack();
-            throw $e;
-        }
-    }
-
-    // ================================================================
     // DAFTAR TOPIK DOSEN (Combobox pilihan topik dari dosen)
     // ================================================================
     public function getAllTopikDosen()

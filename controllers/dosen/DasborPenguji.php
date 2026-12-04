@@ -23,15 +23,8 @@ class DasborPenguji
             exit();
         }
 
-        if (strtolower((string) ($_SESSION['user_tipe'] ?? '')) !== 'dosen') {
-            http_response_code(403);
-            echo '403 - Halaman ini hanya untuk dosen';
-            return;
-        }
-
         if ($this->model->getDosenIdByAkunId($akunId) === null) {
-            http_response_code(403);
-            echo '403 - Profil dosen tidak ditemukan';
+            $this->renderEmptyDashboard();
             return;
         }
 
@@ -54,6 +47,22 @@ class DasborPenguji
             'academicPeriodLabel' => $academicPeriod
                 ? 'T.A. ' . $academicPeriod['tahun_ajaran'] . ' · Semester ' . ucfirst($academicPeriod['semester'])
                 : 'Periode akademik aktif belum ditetapkan',
+        ]);
+    }
+
+    private function renderEmptyDashboard()
+    {
+        $this->load->view('views/dosen/dasborPenguji/index.php', [
+            'slug' => 'dosen/dasbor-penguji',
+            'menuKey' => 'dosen',
+            'stats' => [
+                'agenda_minggu_ini' => 0,
+                'seminar_proposal' => 0,
+                'sidang_skripsi' => 0,
+            ],
+            'upcoming' => [],
+            'academicPeriodLabel' => 'Profil dosen tidak tersedia',
+            'dashboardNotice' => 'Izin Lihat Dashboard Dosen aktif, tetapi akun ini belum terhubung ke profil Dosen. Data agenda personal tidak ditampilkan.',
         ]);
     }
 }

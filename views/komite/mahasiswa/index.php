@@ -276,17 +276,17 @@ if (is_file($formFile)) {
                     <?php else: ?>
 
                         <!-- ===================== TABEL ===================== -->
-                        <div class="border rounded overflow-hidden">
+                        <div class="account-table-frame border rounded-3 shadow-sm overflow-hidden">
                             <div class="table-responsive">
-                                <table class="table tbl-sidang table-hover align-middle mb-0">
+                                <table class="table tbl-sidang account-management-table account-management-table--mahasiswa table-hover align-middle mb-0">
                                     <thead>
                                     <tr>
-                                        <th class="py-2" style="width: 40px;"></th>
+                                        <th class="py-2 text-center" scope="col" style="width: 44px;"></th>
                                         <?php foreach ($columns as $label): ?>
-                                            <th class="py-2"><?= htmlspecialchars($label) ?></th>
+                                            <th class="py-2" scope="col"><?= htmlspecialchars($label) ?></th>
                                         <?php endforeach; ?>
-                                        <th class="py-2 text-center">Detail</th>
-                                        <th class="py-2 text-center">Aksi</th>
+                                        <th class="py-2 text-center" scope="col" style="width: 76px;">Detail</th>
+                                        <th class="py-2 text-center" scope="col" style="width: 88px;">Aksi</th>
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -297,8 +297,9 @@ if (is_file($formFile)) {
                                         ?>
                                         <tr data-row="<?= htmlspecialchars(json_encode($rowData, JSON_UNESCAPED_UNICODE), ENT_QUOTES) ?>">
 
-                                            <td class="py-2">
-                                                <input class="form-check-input row-check" type="checkbox" name="ids[]" value="<?= htmlspecialchars($row['id']) ?>">
+                                            <td class="py-2 text-center">
+                                                <input class="form-check-input row-check" type="checkbox" name="ids[]" value="<?= htmlspecialchars($row['id']) ?>"
+                                                       aria-label="Pilih mahasiswa">
                                             </td>
 
                                            <?php foreach ($columns as $key => $label): ?>
@@ -321,20 +322,25 @@ if (is_file($formFile)) {
                                             <?php endforeach; ?>
 
                                             <td class="py-2 text-center">
-                                                <button type="button" class="btn btn-lihat btn-sm px-3"
+                                                <button type="button" class="btn btn-lihat btn-sm account-table-action"
+                                                        title="Lihat detail mahasiswa" aria-label="Lihat detail mahasiswa"
                                                         data-mode="detail" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
-                                                    <i class="bi bi-eye-fill"></i> Lihat
+                                                    <i class="bi bi-eye-fill" aria-hidden="true"></i>
                                                 </button>
                                             </td>
                                             <td class="py-2 text-center">
-                                                <button type="button" class="btn btn-sidang btn-sm px-2"
-                                                        data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
-                                                    Edit
-                                                </button>
-                                                <button type="button" class="btn btn-hapus btn-sm px-2 js-delete-btn"
-                                                        data-bs-toggle="modal" data-bs-target="#modalHapusMahasiswa">
-                                                    Hapus
-                                                </button>
+                                                <div class="d-inline-flex justify-content-center gap-1">
+                                                    <button type="button" class="btn btn-sidang-outline btn-sm account-table-action"
+                                                            title="Edit mahasiswa" aria-label="Edit mahasiswa"
+                                                            data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
+                                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-hapus btn-sm account-table-action js-delete-btn"
+                                                            title="Hapus mahasiswa" aria-label="Hapus mahasiswa"
+                                                            data-bs-toggle="modal" data-bs-target="#modalHapusMahasiswa">
+                                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>
@@ -348,7 +354,7 @@ if (is_file($formFile)) {
                             $start  = max(1, $currentPage - $window);
                             $end    = min($totalPages, $currentPage + $window);
                             ?>
-                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2" style="background: var(--bg-input);">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-top" style="background: var(--bg-input);">
                                 <small style="color: var(--color-text-desc);">
                                     Menampilkan <strong class="text-dark"><?= $from ?> - <?= $to ?></strong>
                                     dari <strong class="text-dark"><?= $total ?></strong> <?= htmlspecialchars($itemLabel) ?>

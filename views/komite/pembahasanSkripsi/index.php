@@ -7,9 +7,8 @@ $slug      = 'komite/pembahasan-skripsi';   // URL halaman (nama controller dala
 $modalName = 'PembahasanSkripsi';
 $up        = '../..';                       // views/komite/pembahasanSkripsi/ -> views/
 
-// data dari controller (kunci 'rows' dan 'topikDosenList')
-$rows           = $rows ?? [];
-$topikDosenList = $topikDosenList ?? [];
+// data dari controller
+$rows = $rows ?? [];
 
 // ====================================================================
 // KONFIGURASI HALAMAN
@@ -47,7 +46,7 @@ $filterOptions = [
 $searchPlaceholder = 'Cari mahasiswa, NIM, kelompok, topik, atau judul...';
 $itemLabel         = 'pembahasan skripsi';   // dipakai di teks "Menampilkan 1 - 10 dari 25 pembahasan skripsi"
 
-// Awalan id modal. Modal per baris: "<awalan>-Detail-<id>" dan "<awalan>-Edit-<id>" (dibuat di form.php)
+// Awalan id modal detail per baris (dibuat di form.php)
 $modalFormId = 'modalForm' . $modalName;
 
 // ====================================================================
@@ -61,7 +60,7 @@ $currentPage = (int) ($currentPage ?? 1);
 $totalPages  = (int) ($totalPages  ?? 1);
 $flash       = $flash ?? null;
 
-$from = $total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0;
+$from = $total > 0 ? ($currentPage - 1) * $perPage + 1 : 0;
 $to   = $total > 0 ? $from + count($rows) - 1 : 0;
 
 // URL halaman pagination, sudah di-escape untuk dipakai di atribut href
@@ -183,7 +182,6 @@ if (is_file($formFile)) {
                                         <th class="py-2 text-center">Proposal</th>
                                         <th class="py-2 text-center">Skripsi</th>
                                         <th class="py-2 text-center">Detail</th>                                        
-                                        <th class="py-2 text-center">Aksi</th>                                        
                                     </tr>
                                     </thead>
 
@@ -236,12 +234,6 @@ if (is_file($formFile)) {
                                                 </button>
                                             </td>
 
-                                            <td class="py-2 text-center">
-                                                <button type="button" class="btn btn-sidang btn-sm px-3"
-                                                        data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>-Edit-<?= $rowId ?>">
-                                                    Edit
-                                                </button>
-                                            </td>
                                         </tr>
                                     <?php endforeach; ?>
                                     </tbody>
@@ -331,16 +323,6 @@ if (is_file($formFile)) {
                 });
             });
 
-            // ---------- pilih topik dosen -> isi otomatis kolom judul di modal yang sama ----------
-            document.querySelectorAll('.js-topik-dosen').forEach(function (select) {
-                select.addEventListener('change', function () {
-                    var target = document.getElementById(select.dataset.target);
-                    var opt    = select.options[select.selectedIndex];
-                    if (target && select.value && opt.dataset.judul) {
-                        target.value = opt.dataset.judul;
-                    }
-                });
-            });
         })();
     </script>
 <?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>

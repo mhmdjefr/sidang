@@ -153,33 +153,17 @@ class ManajemenBimbinganSkripsiModel
     private function fromBimbinganSkripsi()
     {
         return "
-            FROM (
-                SELECT ak.mahasiswa_id, MAX(dpk.id) AS penugasan_id
-                FROM dosen_pembimbing_kelompok dpk
-                JOIN anggota_kelompok ak
-                  ON ak.kelompok_id = dpk.kelompok_id
-                 AND ak.status_konfirmasi = 'disetujui'
-                WHERE dpk.status = 'aktif'
-                  AND EXISTS (
-                      SELECT 1
-                      FROM peserta_sidang ps
-                      JOIN sidang s ON s.id = ps.sidang_id
-                      WHERE ps.mahasiswa_id = ak.mahasiswa_id
-                        AND s.jenis_sidang = 'proposal'
-                        AND s.status <> 'dibatalkan'
-                        AND ps.hasil = 'lulus'
-                  )
-                GROUP BY ak.mahasiswa_id
-            ) penugasan
-            JOIN dosen_pembimbing_kelompok dpk ON dpk.id = penugasan.penugasan_id
-            JOIN anggota_kelompok ak
-              ON ak.mahasiswa_id = penugasan.mahasiswa_id
-             AND ak.kelompok_id = dpk.kelompok_id
-             AND ak.status_konfirmasi = 'disetujui'
-            JOIN mahasiswa m ON m.id = penugasan.mahasiswa_id
-            JOIN dosen d ON d.id = dpk.dosen_id
-            JOIN kelompok kel ON kel.id = dpk.kelompok_id
-            JOIN periode_akademik pa ON pa.id = kel.periode_akademik_id
+            FROM bimbingan_mahasiswa bm
+            JOIN mahasiswa m ON m.id = bm.mahasiswa_id
+            JOIN dosen d ON d.id = bm.dosen_id
+            LEFT JOIN (
+                SELECT mahasiswa_id, MAX(kelompok_id) AS kelompok_id
+                  FROM anggota_kelompok
+                 WHERE status_konfirmasi = 'disetujui'
+                 GROUP BY mahasiswa_id
+            ) ak ON ak.mahasiswa_id = m.id
+            LEFT JOIN kelompok kel ON kel.id = ak.kelompok_id
+            LEFT JOIN periode_akademik pa ON pa.id = kel.periode_akademik_id
             JOIN program_studi ps ON ps.id = m.program_studi_id
             LEFT JOIN kelas k ON k.id = m.kelas_id
             LEFT JOIN (
@@ -198,6 +182,16 @@ class ManajemenBimbinganSkripsiModel
                 WHERE b.tahap = 'skripsi'
                 GROUP BY b.mahasiswa_id
             ) bg ON bg.mahasiswa_id = m.id
+            WHERE bm.status = 'aktif'
+              AND EXISTS (
+                  SELECT 1
+                    FROM peserta_sidang ps_prop
+                    JOIN sidang s_prop ON s_prop.id = ps_prop.sidang_id
+                   WHERE ps_prop.mahasiswa_id = m.id
+                     AND s_prop.jenis_sidang = 'proposal'
+                     AND s_prop.status <> 'dibatalkan'
+                     AND ps_prop.hasil = 'lulus'
+              )
         ";
     }
 

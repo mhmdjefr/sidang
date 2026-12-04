@@ -25,8 +25,7 @@ class Auth
 
         // Sudah login? redirect ke dashboard
         if (!empty($_SESSION['user_id']) && !empty($_SESSION['user_tipe'])) {
-            $role = strtolower($_SESSION['user_tipe']);
-            header('Location: ' . BASE_URL . '/' . $role);
+            header('Location: ' . BASE_URL . '/' . $this->dashboardRoute($_SESSION['user_tipe']));
             exit();
         }
 
@@ -60,13 +59,18 @@ class Auth
             $_SESSION['user_nama']  = $user['nama'] ?? '';
 
             // Redirect ke folder role → akan membuka controller Dasbor
-            $role = strtolower($user['tipe_profil']);
-            header('Location: ' . BASE_URL . '/' . $role);
+            header('Location: ' . BASE_URL . '/' . $this->dashboardRoute($user['tipe_profil']));
             exit();
         }
 
         $error_message = 'Email / NIM / NIP atau password salah.';
         $this->load->view('views/auth/index.php', ['error_message' => $error_message]);
+    }
+
+    private function dashboardRoute($profile)
+    {
+        $profile = strtolower((string) $profile);
+        return $profile === 'superadmin' ? 'komite' : $profile;
     }
 
     /**

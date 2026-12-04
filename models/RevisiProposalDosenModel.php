@@ -100,10 +100,10 @@ class RevisiProposalDosenModel
         if ($dosenId !== null) {
             $sql .= " AND EXISTS (
                           SELECT 1
-                            FROM dosen_pembimbing_kelompok dpk
-                           WHERE dpk.kelompok_id = ps.kelompok_id
-                             AND dpk.dosen_id = :dosen_id
-                             AND dpk.status = 'aktif'
+                            FROM bimbingan_mahasiswa bm
+                           WHERE bm.mahasiswa_id = ps.mahasiswa_id
+                             AND bm.dosen_id = :dosen_id
+                             AND bm.status = 'aktif'
                       )";
             $params[':dosen_id'] = (int) $dosenId;
         }
