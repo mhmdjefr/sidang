@@ -64,6 +64,15 @@ class PenilaianSkripsiModel
             return null;
         }
 
+        $pesertaPembimbingSql = $role === 'pembimbing'
+            ? "AND EXISTS (
+                    SELECT 1
+                      FROM bimbingan_mahasiswa bm_akses
+                     WHERE bm_akses.mahasiswa_id = ps.mahasiswa_id
+                       AND bm_akses.dosen_id = :peserta_dosen_id
+                       AND bm_akses.status = 'aktif'
+                )"
+            : '';
         $stmt = $this->db->prepare(
             "SELECT ps.id AS peserta_sidang_id, ps.kelompok_id, ps.mahasiswa_id,
                     ps.status_kehadiran, ps.nilai_akhir, ps.hasil,
@@ -94,9 +103,14 @@ class PenilaianSkripsiModel
                )
                LEFT JOIN dosen dp ON dp.id = bm.dosen_id
               WHERE ps.sidang_id = :sidang_id
+                {$pesertaPembimbingSql}
               ORDER BY m.nama, m.id"
         );
-        $stmt->execute([':sidang_id' => (int) $sidangId]);
+        $paramsPeserta = [':sidang_id' => (int) $sidangId];
+        if ($role === 'pembimbing') {
+            $paramsPeserta[':peserta_dosen_id'] = (int) $dosenId;
+        }
+        $stmt->execute($paramsPeserta);
         $peserta = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $filterKriteria = $role === 'pembimbing'
@@ -280,10 +294,14 @@ class PenilaianSkripsiModel
                   LIMIT 1
                   FOR UPDATE"
             );
-            $stmt->execute([
+            $paramsSidang = [
                 ':sidang_id' => (int) $sidangId,
                 ':dosen_id' => (int) $dosenId,
-            ]);
+            ];
+            if ($role === 'pembimbing') {
+                $paramsSidang[':pembimbing_peserta_id'] = (int) $pesertaSidangId;
+            }
+            $stmt->execute($paramsSidang);
             $sidang = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$sidang || $sidang['waktu_finalisasi'] !== null) {
                 $this->db->rollBack();
@@ -853,8 +871,17 @@ class PenilaianSkripsiModel
         }
     }
 
-    public function getNextParticipantId($sidangId, $pesertaSidangId = null)
+    public function getNextParticipantId($sidangId, $pesertaSidangId = null, $dosenId = null, $role = 'penguji')
     {
+        $pembimbingSql = $role === 'pembimbing'
+            ? "AND EXISTS (
+                    SELECT 1
+                      FROM bimbingan_mahasiswa bm
+                     WHERE bm.mahasiswa_id = ps.mahasiswa_id
+                       AND bm.dosen_id = :dosen_id
+                       AND bm.status = 'aktif'
+                )"
+            : '';
         $stmt = $this->db->prepare(
             "SELECT ps.id
                FROM peserta_sidang ps
@@ -862,9 +889,14 @@ class PenilaianSkripsiModel
               WHERE ps.sidang_id = :sidang_id
                 AND ps.status_kehadiran = 'hadir'
                 AND ps.nilai_akhir IS NULL
+                {$pembimbingSql}
               ORDER BY m.nama, m.id"
         );
-        $stmt->execute([':sidang_id' => (int) $sidangId]);
+        $params = [':sidang_id' => (int) $sidangId];
+        if ($role === 'pembimbing') {
+            $params[':dosen_id'] = (int) $dosenId;
+        }
+        $stmt->execute($params);
         $ids = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
         if (!$ids) {
             return null;
@@ -947,6 +979,7 @@ class PenilaianSkripsiModel
         );
         $stmt->execute([
             ':peserta_sidang_id' => (int) $pesertaSidangId,
+            ':pembimbing_peserta_id' => (int) $pesertaSidangId,
             ':sidang_id' => (int) $sidangId,
             ':versi_kriteria_id' => (int) $versiKriteriaId,
             ':mentor_peserta_sidang_id' => (int) $pesertaSidangId,

@@ -154,9 +154,10 @@ class ManajemenSeminarModel
                      ON ak.kelompok_id = p.kelompok_id
                     AND ak.mahasiswa_id = pds.mahasiswa_id
                     AND ak.status_konfirmasi = 'disetujui'
-                  WHERE pds.id = :id
-                    AND pds.jenis_sidang = 'proposal'
-                  LIMIT 1"
+                    AND (p.kelompok_id IS NULL OR ak.kelompok_id = p.kelompok_id)
+                JOIN kelompok kel ON kel.id = ak.kelompok_id
+                WHERE pds.id = :id AND pds.jenis_sidang = 'proposal'
+                LIMIT 1"
             );
             $stmtApp->execute([':id' => $pendaftaranSidangId]);
             $app = $stmtApp->fetch(PDO::FETCH_ASSOC);
@@ -373,6 +374,7 @@ class ManajemenSeminarModel
                     s.lokasi,
                     s.lokasi AS tempat,
                     bm.dosen_id AS pembimbing_id,
+                    bm.dosen_id AS pembimbing_id,
                     dp.nama AS pembimbing,
                     dp.nip AS pembimbing_nip,
                     d1.id AS penguji1,
@@ -538,6 +540,7 @@ class ManajemenSeminarModel
                        prodi.nama AS prodi,
                        kls.nama AS kelas,
                        bm.dosen_id AS pembimbing_id,
+                       bm.dosen_id AS pembimbing_id,
                        d.nama AS dosen_nama,
                        d.nip AS dosen_nip,
                        pb.id AS pembahasan_id,
@@ -614,7 +617,7 @@ class ManajemenSeminarModel
                 ? [['nama' => $row['dosen_nama'], 'nip' => $row['dosen_nip']]]
                 : [];
             $row['anggota'] = array_values(array_filter(
-                $anggotaByGroup[$row['kelompok_id']] ?? [],
+                $anggotaByGroup[$row['kelompok_id'] ?? 0] ?? [],
                 function ($member) use ($row) {
                     return (int) $member['mahasiswa_id'] !== (int) $row['mahasiswa_id'];
                 }
@@ -644,6 +647,7 @@ class ManajemenSeminarModel
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
               WHERE ak.kelompok_id IN ($placeholders)
                 AND ak.status_konfirmasi = 'disetujui'
+           ORDER BY ak.id ASC"
            ORDER BY ak.id ASC"
         );
         $stmt->execute($groupIds);

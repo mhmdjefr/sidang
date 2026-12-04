@@ -31,9 +31,12 @@ class ManajemenBimbinganModel
     public function countAllPembagianBimbingan($search = '')
     {
         [$where, $params] = $this->searchPembagianBimbingan($search);
-        $stmt = $this->conn->prepare(
-            "SELECT COUNT(DISTINCT d.id) " . $this->fromPembagianBimbingan() . $where
-        );
+        $stmt = $this->conn->prepare("
+            SELECT COUNT(DISTINCT d.id)
+            FROM dosen d
+            JOIN bimbingan_mahasiswa bm ON bm.dosen_id = d.id AND bm.status = 'aktif'
+            {$where}
+        ");
         $stmt->execute($params);
 
         return (int) $stmt->fetchColumn();
@@ -51,22 +54,13 @@ class ManajemenBimbinganModel
         " . $this->fromPembagianBimbingan() . $where . "
             GROUP BY d.id, d.nama, d.nip
             ORDER BY d.nama ASC, d.id ASC
-            LIMIT " . (int) $limit . " OFFSET " . (int) $offset;
-        $stmt = $this->conn->prepare($sql);
+            LIMIT " . (int) $limit . " OFFSET " . (int) $offset
+        );
         $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($rows as &$row) {
-            $row['kelompok'] = $this->getKelompokBimbingan($row['dosen_id']);
-            $row['mahasiswa'] = [];
-            foreach ($row['kelompok'] as $kelompok) {
-                foreach ($kelompok['anggota'] as $mahasiswa) {
-                    $mahasiswa['kelompok_id'] = $kelompok['kelompok_id'];
-                    $mahasiswa['nama_kelompok'] = $kelompok['nama_kelompok'];
-                    $mahasiswa['tipe'] = $kelompok['tipe'];
-                    $row['mahasiswa'][] = $mahasiswa;
-                }
-            }
+            $row['mahasiswa'] = $this->getMahasiswaBimbingan($row['dosen_id']);
         }
         unset($row);
 
@@ -98,10 +92,8 @@ class ManajemenBimbinganModel
                 ps.nama AS program_studi,
                 kls.nama AS kelas
             FROM pendaftaran p
-            JOIN kelompok kel ON kel.id = p.kelompok_id
-            JOIN anggota_kelompok ak
-              ON ak.kelompok_id = kel.id AND ak.status_konfirmasi = 'disetujui'
-            JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+            JOIN pendaftaran_pembahasan pp ON pp.pendaftaran_id = p.id
+            JOIN mahasiswa m ON m.id = pp.mahasiswa_id
             LEFT JOIN program_studi ps ON ps.id = m.program_studi_id
             LEFT JOIN kelas kls ON kls.id = m.kelas_id
             LEFT JOIN bimbingan_mahasiswa bm
@@ -112,7 +104,6 @@ class ManajemenBimbinganModel
         $stmt = $this->conn->prepare($sql);
         $stmt->execute();
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $pilihan = [];
 
         foreach ($rows as $row) {
             $kelompokId = (int) $row['kelompok_id'];
@@ -142,21 +133,17 @@ class ManajemenBimbinganModel
         return array_values($pilihan);
     }
 
-    public function createPembagianBimbingan($dosenId, array $kelompokIds)
+    public function createPembagianBimbingan($dosenId, array $mahasiswaIds)
     {
-        $kelompokIds = $this->normalizeIds($kelompokIds);
-        if ((int) $dosenId < 1 || !$kelompokIds) {
+        $mahasiswaIds = $this->normalizeIds($mahasiswaIds);
+        if ((int) $dosenId < 1 || !$mahasiswaIds) {
             return false;
         }
 
         $this->conn->beginTransaction();
         try {
-            if (!$this->dosenAda($dosenId)) {
-                $this->conn->rollBack();
-                return false;
-            }
-
-            if (count($this->getKelompokTersedia($kelompokIds)) !== count($kelompokIds)) {
+            if (!$this->dosenAda($dosenId)
+                || count($this->getMahasiswaTersedia($mahasiswaIds)) !== count($mahasiswaIds)) {
                 $this->conn->rollBack();
                 return false;
             }
@@ -185,9 +172,9 @@ class ManajemenBimbinganModel
         }
     }
 
-    public function updatePembagianBimbingan($dosenId, array $kelompokIds)
+    public function updatePembagianBimbingan($dosenId, array $mahasiswaIds)
     {
-        $kelompokIds = $this->normalizeIds($kelompokIds);
+        $mahasiswaIds = $this->normalizeIds($mahasiswaIds);
         if ((int) $dosenId < 1) {
             return false;
         }
@@ -208,14 +195,14 @@ class ManajemenBimbinganModel
                  WHERE bm.dosen_id = ? AND bm.status = 'aktif'
             ");
             $stmt->execute([(int) $dosenId]);
-            $kelompokSaatIni = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-            if (!$kelompokSaatIni) {
+            $mahasiswaSaatIni = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+            if (!$mahasiswaSaatIni) {
                 $this->conn->rollBack();
                 return false;
             }
 
-            $kelompokBaru = array_values(array_diff($kelompokIds, $kelompokSaatIni));
-            if ($kelompokBaru && count($this->getKelompokTersedia($kelompokBaru)) !== count($kelompokBaru)) {
+            if ($mahasiswaIds
+                && count($this->getMahasiswaTersedia($mahasiswaIds, (int) $dosenId)) !== count($mahasiswaIds)) {
                 $this->conn->rollBack();
                 return false;
             }
@@ -256,7 +243,7 @@ class ManajemenBimbinganModel
         }
     }
 
-    private function getKelompokBimbingan($dosenId)
+    private function getMahasiswaBimbingan($dosenId)
     {
         $sql = "
             SELECT
@@ -279,8 +266,9 @@ class ManajemenBimbinganModel
         ";
         $stmt = $this->conn->prepare($sql);
         $stmt->execute([(int) $dosenId]);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $kelompok = [];
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 
         foreach ($rows as $row) {
             $kelompokId = (int) $row['kelompok_id'];
@@ -303,7 +291,7 @@ class ManajemenBimbinganModel
             ];
         }
 
-        return array_values($kelompok);
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
 
     private function dosenAda($dosenId)
@@ -371,10 +359,9 @@ class ManajemenBimbinganModel
     {
         $normalized = [];
         foreach ($ids as $id) {
-            if (filter_var($id, FILTER_VALIDATE_INT) === false || (int) $id < 1) {
-                continue;
+            if (filter_var($id, FILTER_VALIDATE_INT) !== false && (int) $id > 0) {
+                $normalized[] = (int) $id;
             }
-            $normalized[] = (int) $id;
         }
 
         return array_values(array_unique($normalized));

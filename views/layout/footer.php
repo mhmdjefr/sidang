@@ -356,11 +356,11 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
         var choices     = Array.prototype.slice.call(options.querySelectorAll('.js-group-choice'));
         var emptyChoice = options.querySelector('.js-group-empty');
 
-        function isSelected(groupId) {
+        function isSelected(mahasiswaId) {
             return Array.prototype.some.call(
-                selected.querySelectorAll('[data-selected-group-id]'),
+                selected.querySelectorAll('[data-selected-mahasiswa-id]'),
                 function (input) {
-                    return input.dataset.selectedGroupId === groupId;
+                    return input.dataset.selectedMahasiswaId === mahasiswaId;
                 }
             );
         }
@@ -381,7 +381,7 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             var query = search.value.trim().toLocaleLowerCase();
             var matches = 0;
             choices.forEach(function (choice) {
-                var visible = !isSelected(choice.dataset.groupId)
+                var visible = !isSelected(choice.dataset.mahasiswaId)
                     && choice.dataset.search.toLocaleLowerCase().indexOf(query) !== -1;
                 choice.classList.toggle('d-none', !visible);
                 if (visible) matches++;
@@ -390,10 +390,16 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             toggleMhsDropdown(showOptions);
         }
 
-        function createStudentRow(mahasiswa, groupId) {
+        function createStudentRow(mahasiswa, mahasiswaId) {
             var row = document.createElement('div');
             row.className = 'd-flex align-items-center gap-3 border-bottom py-2 js-selected-student';
-            row.dataset.selectedGroup = groupId;
+            row.dataset.selectedMahasiswa = mahasiswaId;
+
+            var hidden = document.createElement('input');
+            hidden.type = 'hidden';
+            hidden.name = 'mahasiswa_ids[]';
+            hidden.value = mahasiswaId;
+            hidden.dataset.selectedMahasiswaId = mahasiswaId;
 
             var details = document.createElement('div');
             details.className = 'flex-grow-1 min-w-0';
@@ -405,6 +411,7 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             var line = 'NIM ' + (mahasiswa.nim || '');
             if (mahasiswa.program_studi) line += ' • ' + mahasiswa.program_studi;
             if (mahasiswa.kelas) line += ' • ' + mahasiswa.kelas;
+            if (mahasiswa.nama_kelompok) line += ' • ' + mahasiswa.nama_kelompok;
             sub.textContent = line;
             details.appendChild(name);
             details.appendChild(sub);
@@ -412,33 +419,25 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
             var remove = document.createElement('button');
             remove.type = 'button';
             remove.className = 'btn btn-link text-danger p-1 js-remove-group';
-            remove.dataset.groupId = groupId;
-            remove.title = 'Hapus penugasan kelompok ini';
-            remove.setAttribute('aria-label', 'Hapus penugasan kelompok ini');
+            remove.dataset.mahasiswaId = mahasiswaId;
+            remove.title = 'Hapus mahasiswa ini';
+            remove.setAttribute('aria-label', 'Hapus mahasiswa ini');
             var icon = document.createElement('i');
             icon.className = 'bi bi-x-lg';
             remove.appendChild(icon);
 
             row.appendChild(details);
             row.appendChild(remove);
+            row.insertBefore(hidden, details);
             return row;
         }
 
-        function addGroup(choice) {
-            var groupId = choice.dataset.groupId;
-            if (isSelected(groupId)) return;
+        function addStudent(choice) {
+            var mahasiswaId = choice.dataset.mahasiswaId;
+            if (isSelected(mahasiswaId)) return;
 
-            var hidden = document.createElement('input');
-            hidden.type = 'hidden';
-            hidden.name = 'kelompok_ids[]';
-            hidden.value = groupId;
-            hidden.dataset.selectedGroupId = groupId;
-            selected.insertBefore(hidden, selected.firstChild);
-
-            var roster = JSON.parse(choice.dataset.roster || '[]');
-            roster.forEach(function (mahasiswa) {
-                selected.appendChild(createStudentRow(mahasiswa, groupId));
-            });
+            var mahasiswa = JSON.parse(choice.dataset.mahasiswa || '{}');
+            selected.appendChild(createStudentRow(mahasiswa, mahasiswaId));
 
             search.value = '';
             updateEmptyState();
@@ -447,18 +446,19 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
 
         options.addEventListener('click', function (event) {
             var choice = event.target.closest('.js-group-choice');
-            if (choice) addGroup(choice);
+            if (choice) addStudent(choice);
         });
 
         selected.addEventListener('click', function (event) {
             var remove = event.target.closest('.js-remove-group');
             if (!remove) return;
 
-            var groupId = remove.dataset.groupId;
+            var mahasiswaId = remove.dataset.mahasiswaId;
             Array.prototype.forEach.call(
-                selected.querySelectorAll('[data-selected-group-id], .js-selected-student'),
+                selected.querySelectorAll('[data-selected-mahasiswa-id], .js-selected-student'),
                 function (item) {
-                    if (item.dataset.selectedGroupId === groupId || item.dataset.selectedGroup === groupId) {
+                    if (item.dataset.selectedMahasiswaId === mahasiswaId
+                        || item.dataset.selectedMahasiswa === mahasiswaId) {
                         item.remove();
                     }
                 }
@@ -488,7 +488,7 @@ document.querySelectorAll('.js-pembagian-form').forEach(function (form) {
                 var firstChoice = choices.find(function (choice) {
                     return !choice.classList.contains('d-none');
                 });
-                if (firstChoice) addGroup(firstChoice);
+                if (firstChoice) addStudent(firstChoice);
             }
         });
 
