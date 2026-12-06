@@ -32,6 +32,8 @@ composer serve
 
 Open http://localhost:5000.
 
+After importing an existing database, run `composer migrate` to enable the required first-login password change and profile page permissions. New student and lecturer accounts receive a randomly generated temporary password by email and must change it at first login. Login accepts email or NIM; lecturers should use their email.
+
 ## Project conventions
 
 Pages are grouped per user (role). Models are shared: one per table.

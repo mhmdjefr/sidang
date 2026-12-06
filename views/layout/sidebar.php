@@ -98,6 +98,13 @@ $menuHref = $menuHref ?? static function ($url) {
                         </div>
                     </nav>
 
+                    <form action="<?= BASE_URL ?>/auth/logout" method="POST" class="m-0 px-2 py-2 border-top border-light border-opacity-25">
+                        <button type="submit" class="btn btn-link text-white text-decoration-none w-100 text-start d-flex align-items-center gap-3 px-2 py-1">
+                            <i class="bi bi-box-arrow-right fs-6"></i>
+                            <span>Logout</span>
+                        </button>
+                    </form>
+
                     <!-- footer sidebar -->
                     <div class="d-flex flex-shrink-0 align-items-center gap-2 px-1 border-top border-light border-opacity-25 bg-black bg-opacity-25" style="height: 56px;">
                         <img src="<?= BASE_URL . $e($layoutConfig['logoInstansi']) ?>" alt="" width="36" height="36" class="flex-shrink-0 object-fit-contain">

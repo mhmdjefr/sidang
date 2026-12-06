@@ -432,7 +432,7 @@ if (is_file($formFile)) {
                             <label for="file_excel_dosen" class="form-label fw-semibold small">Pilih File (.xls / .csv)</label>
                             <input type="file" class="form-control" id="file_excel_dosen" name="file_excel" accept=".xls,.csv" required>
                             <div class="form-text small text-muted">
-                                <i class="fa-solid fa-circle-info me-1"></i> Username & Password login awal otomatis di-set menggunakan NIP masing-masing.
+                                <i class="fa-solid fa-circle-info me-1"></i> Password awal dibuat acak dan dikirim ke email akun.
                             </div>
                         </div>
                     </div>

@@ -26,7 +26,7 @@ class NotificationMailer
             [
                 'Nama'          => $data['nama'] ?? '-',
                 'NIM / Username'=> $data['nim'] ?? '-',
-                'Password Awal' => $data['nim'] ?? '-',
+                'Password Awal' => $data['password_awal'] ?? '-',
                 'Program Studi' => $data['prodi'] ?? '-',
                 'Kelas'         => $data['kelas'] ?? '-',
                 'Status Akun'   => $statusLabel,
@@ -60,7 +60,7 @@ class NotificationMailer
             [
                 'Nama'          => $data['nama'] ?? '-',
                 'NIP / Username'=> $data['nip'] ?? '-',
-                'Password Awal' => $data['nip'] ?? '-',
+                'Password Awal' => $data['password_awal'] ?? '-',
                 'Role'          => $roleLabel,
                 'Status Akun'   => $statusLabel,
             ],

@@ -144,6 +144,9 @@ $initials = '';
 foreach (array_slice(preg_split('/\s+/', $userName), 0, 2) as $word) {
     $initials .= mb_strtoupper(mb_substr($word, 0, 1));
 }
+$profileHref = in_array($sessionProfile, ['dosen', 'mahasiswa'], true)
+    ? BASE_URL . '/' . $sessionProfile . '/profile'
+    : null;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -208,22 +211,20 @@ foreach (array_slice(preg_split('/\s+/', $userName), 0, 2) as $word) {
                     <i class="bi bi-bell fs-5"></i>
                 </button>
 
-                <div class="dropdown ps-4 border-start">
-                    <a href="#" class="d-flex align-items-center gap-3 text-body text-decoration-none"
-                       data-bs-toggle="dropdown" aria-expanded="false" role="button">
+                <div class="ps-4 border-start">
+                    <?php if ($profileHref !== null): ?>
+                    <a href="<?= $e($profileHref) ?>" class="d-flex align-items-center gap-3 text-body text-decoration-none" aria-label="Buka profil">
                         <span class="small fw-medium d-none d-sm-inline"><?= $e($userName) ?></span>
                         <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white fw-semibold flex-shrink-0"
                               style="width: 35px; height: 35px; background-color: #0B4A8B; font-size: .8rem;"><?= $e($initials) ?></span>
                     </a>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                        <li>
-                            <form action="<?= BASE_URL ?>/auth/logout" method="POST" class="m-0">
-                                <button type="submit" class="dropdown-item">
-                                    <i class="bi bi-box-arrow-right me-2"></i> Logout
-                                </button>
-                            </form>
-                        </li>
-                    </ul>
+                    <?php else: ?>
+                    <div class="d-flex align-items-center gap-3 text-body">
+                        <span class="small fw-medium d-none d-sm-inline"><?= $e($userName) ?></span>
+                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white fw-semibold flex-shrink-0"
+                              style="width: 35px; height: 35px; background-color: #0B4A8B; font-size: .8rem;"><?= $e($initials) ?></span>
+                    </div>
+                    <?php endif; ?>
                 </div>
             </div>
         </header>

@@ -83,6 +83,19 @@ $tahunAkademikList = $tahunAkademikList ?? [];
 
                             <div class="row g-3 mb-3">
                                 <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-tanggal_lahir">Tanggal Lahir</label>
+                                    <input type="date" id="field-tanggal_lahir" name="tanggal_lahir"
+                                           class="form-control bg-detail form-control-custom">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-alamat">Alamat</label>
+                                    <textarea id="field-alamat" name="alamat" class="form-control bg-detail form-control-custom"
+                                              rows="2" placeholder="Masukkan alamat mahasiswa..."></textarea>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
                                     <label class="form-label fw-semibold small">
                                         Program Studi <span class="text-danger js-edit-only">*</span>
                                     </label>

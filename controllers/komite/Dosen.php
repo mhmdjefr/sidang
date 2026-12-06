@@ -59,7 +59,9 @@ class Dosen
 
     public function store()
     {
+        require_once __DIR__ . '/../../core/CredentialHelper.php';
         $data = $this->getFormData();
+        $data['password_awal'] = CredentialHelper::generateTemporaryPassword();
 
         if ($error = $this->validate($data)) {
             $this->redirect('danger', $error);
@@ -220,6 +222,7 @@ class Dosen
     public function import()
     {
         require_once __DIR__ . '/../../core/ExcelHelper.php';
+        require_once __DIR__ . '/../../core/NotificationMailer.php';
 
         if (empty($_FILES['file_excel']['tmp_name'])) {
             $this->redirect('danger', 'Silakan pilih file Excel (.xls) atau CSV untuk diimpor.');
@@ -232,8 +235,21 @@ class Dosen
             }
 
             $res = $this->model->importFromRows($rows);
+            $sentCredentials = 0;
+            foreach ($res['credentials'] as $credential) {
+                if (NotificationMailer::sendAkunBaruDosen($credential)['ok']) {
+                    $sentCredentials++;
+                }
+            }
 
             $msg = "Impor selesai: {$res['success']} data baru berhasil disimpan dan akun otomatis dibuat.";
+            if ($res['success'] > 0) {
+                $msg .= " Kredensial password acak dikirim melalui email untuk {$sentCredentials} akun.";
+            }
+            $failedEmails = count($res['credentials']) - $sentCredentials;
+            if ($failedEmails > 0) {
+                $msg .= " {$failedEmails} email gagal dikirim; periksa konfigurasi email.";
+            }
             if ($res['skipped'] > 0) {
                 $msg .= " ({$res['skipped']} data telah diperbarui/dilewati).";
             }
@@ -241,7 +257,10 @@ class Dosen
                 $msg .= " Catatan kendala: " . implode(', ', array_slice($res['errors'], 0, 3));
             }
 
-            $this->redirect('success', $msg);
+            $this->redirect(
+                $sentCredentials === count($res['credentials']) ? 'success' : 'warning',
+                $msg
+            );
         } catch (Throwable $e) {
             $this->redirect('danger', 'Gagal memproses file: ' . $e->getMessage());
         }
@@ -251,8 +270,22 @@ class Dosen
     {
         try {
             $res = $this->model->generateAkunOtomatis();
-            $msg = "Pembuatan akun otomatis berhasil: {$res['created']} akun baru dibuat, {$res['updated']} akun disinkronkan dari total {$res['total']} dosen. Password default adalah NIP masing-masing.";
-            $this->redirect('success', $msg);
+            require_once __DIR__ . '/../../core/NotificationMailer.php';
+            $sentCredentials = 0;
+            foreach ($res['credentials'] as $credential) {
+                if (NotificationMailer::sendAkunBaruDosen($credential)['ok']) {
+                    $sentCredentials++;
+                }
+            }
+            $msg = "Pembuatan akun otomatis berhasil: {$res['created']} akun baru dibuat, {$res['updated']} akun disinkronkan dari total {$res['total']} dosen. Password acak dikirim melalui email untuk {$sentCredentials} akun baru.";
+            $failedEmails = count($res['credentials']) - $sentCredentials;
+            if ($failedEmails > 0) {
+                $msg .= " {$failedEmails} email gagal dikirim; periksa konfigurasi email.";
+            }
+            $this->redirect(
+                $sentCredentials === count($res['credentials']) ? 'success' : 'warning',
+                $msg
+            );
         } catch (Throwable $e) {
             $this->redirect('danger', 'Gagal membuat akun otomatis: ' . $e->getMessage());
         }

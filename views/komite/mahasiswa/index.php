@@ -38,7 +38,7 @@ $subText = [
 // Kunci data yang dikirim ke modal form saat klik Edit / Lihat.
 // Atribut name pada input di form.php harus sama dengan kunci ini.
 // (ortu_nama & ortu_no_hp tidak tampil di tabel, tapi dibutuhkan form)
-$formFields = array_merge(array_keys($columns), ['nim', 'ortu_nama', 'ortu_no_hp']);
+$formFields = array_merge(array_keys($columns), ['nim', 'ortu_nama', 'ortu_no_hp', 'tanggal_lahir', 'alamat']);
 
 // Pilihan filter berkategori (Program Studi, Kelas, Status)
 $kelasList = [];
@@ -438,7 +438,7 @@ if (is_file($formFile)) {
                             <label for="file_excel_mhs" class="form-label fw-semibold small">Pilih File (.xls / .csv)</label>
                             <input type="file" class="form-control" id="file_excel_mhs" name="file_excel" accept=".xls,.csv" required>
                             <div class="form-text small text-muted">
-                                <i class="fa-solid fa-circle-info me-1"></i> Username & Password akun awal dibuat otomatis berdasarkan NIM masing-masing.
+                                <i class="fa-solid fa-circle-info me-1"></i> Password awal dibuat acak dan dikirim ke email akun.
                             </div>
                         </div>
                     </div>

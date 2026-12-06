@@ -88,7 +88,7 @@ if (count($segments) === 1 && preg_match('/^[a-z]+$/', $segments[0])
 }
 
 // Default controller
-$noIdActions = ['create', 'store', 'login', 'logout', 'export', 'template', 'import', 'generateAkun', 'generate-akun', 'preview', 'submit', 'responUndangan', 'respon-undangan'];
+$noIdActions = ['create', 'store', 'login', 'logout', 'change-password', 'export', 'template', 'import', 'generateAkun', 'generate-akun', 'preview', 'submit', 'responUndangan', 'respon-undangan'];
 $page = $segments[0] ?: 'auth';
 
 if (!isset($segments[1]) || $segments[1] === '') {
@@ -105,7 +105,7 @@ if (!isset($segments[1]) || $segments[1] === '') {
 $method = $_SERVER['REQUEST_METHOD'];
 
 // POST-only actions
-$postOnlyActions = ['store', 'update', 'delete', 'login', 'accept', 'reject', 'revision', 'import', 'generateAkun', 'generate-akun', 'finalize', 'status', 'preview', 'submit'];
+$postOnlyActions = ['store', 'update', 'delete', 'login', 'change-password', 'accept', 'reject', 'revision', 'import', 'generateAkun', 'generate-akun', 'finalize', 'status', 'preview', 'submit'];
 $expectsPost = in_array($action, $postOnlyActions, true);
 
 // Find controller
@@ -178,6 +178,17 @@ if ($action === 'logout') {
     } else {
         echo json_encode(['error' => '405 - Method not allowed']);
     }
+    exit;
+}
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+$isPasswordChangePage = $page === 'auth' && $action === 'change-password';
+$isLogoutRequest = $page === 'auth' && $action === 'logout';
+if (!empty($_SESSION['user_id']) && !empty($_SESSION['password_must_change'])
+    && !$isPasswordChangePage && !$isLogoutRequest) {
+    header('Location: ' . BASE_URL . '/auth/change-password');
     exit;
 }
 

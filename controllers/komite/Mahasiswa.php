@@ -59,7 +59,9 @@ class Mahasiswa
 
     public function store()
     {
+        require_once __DIR__ . '/../../core/CredentialHelper.php';
         $data = $this->getFormData();
+        $data['password_awal'] = CredentialHelper::generateTemporaryPassword();
 
         if ($error = $this->validate($data)) {
             $this->redirect('danger', $error);
@@ -164,7 +166,7 @@ class Mahasiswa
         $data   = $this->model->getAllForExport($search, $filter);
 
         $headers = [
-            'No', 'NIM', 'Nama Lengkap', 'Email', 'No. HP',
+            'No', 'NIM', 'Nama Lengkap', 'Email', 'No. HP', 'Tanggal Lahir', 'Alamat',
             'Program Studi', 'Kelas', 'Semester', 'Tahun Akademik', 'Status Mahasiswa',
             'Nama Orang Tua / Wali', 'No. HP Orang Tua / Wali'
         ];
@@ -177,6 +179,8 @@ class Mahasiswa
                 $row['nama'],
                 $row['email'],
                 $row['no_hp'] ?? '-',
+                $row['tanggal_lahir'] ?? '-',
+                $row['alamat'] ?? '-',
                 $row['prodi'] ?? '-',
                 $row['kelas'] ?? '-',
                 $row['semester'] ?? '-',
@@ -196,7 +200,7 @@ class Mahasiswa
         require_once __DIR__ . '/../../core/ExcelHelper.php';
 
         $headers = [
-            'NIM', 'Nama Lengkap', 'Email', 'No HP',
+            'NIM', 'Nama Lengkap', 'Email', 'No HP', 'Tanggal Lahir (YYYY-MM-DD)', 'Alamat',
             'Program Studi', 'Kelas', 'Semester', 'Tahun Akademik', 'Status',
             'Nama Orang Tua / Wali', 'No HP Wali'
         ];
@@ -207,6 +211,7 @@ class Mahasiswa
     public function import()
     {
         require_once __DIR__ . '/../../core/ExcelHelper.php';
+        require_once __DIR__ . '/../../core/NotificationMailer.php';
 
         if (empty($_FILES['file_excel']['tmp_name'])) {
             $this->redirect('danger', 'Silakan pilih file Excel (.xls) atau CSV untuk diimpor.');
@@ -219,8 +224,21 @@ class Mahasiswa
             }
 
             $res = $this->model->importFromRows($rows);
+            $sentCredentials = 0;
+            foreach ($res['credentials'] as $credential) {
+                if (NotificationMailer::sendAkunBaruMahasiswa($credential)['ok']) {
+                    $sentCredentials++;
+                }
+            }
 
             $msg = "Impor selesai: {$res['success']} data baru berhasil disimpan dan akun otomatis dibuat.";
+            if ($res['success'] > 0) {
+                $msg .= " Kredensial password acak dikirim melalui email untuk {$sentCredentials} akun.";
+            }
+            $failedEmails = count($res['credentials']) - $sentCredentials;
+            if ($failedEmails > 0) {
+                $msg .= " {$failedEmails} email gagal dikirim; periksa konfigurasi email.";
+            }
             if ($res['skipped'] > 0) {
                 $msg .= " ({$res['skipped']} data telah diperbarui/dilewati).";
             }
@@ -228,7 +246,10 @@ class Mahasiswa
                 $msg .= " Catatan kendala: " . implode(', ', array_slice($res['errors'], 0, 3));
             }
 
-            $this->redirect('success', $msg);
+            $this->redirect(
+                $sentCredentials === count($res['credentials']) ? 'success' : 'warning',
+                $msg
+            );
         } catch (Throwable $e) {
             $this->redirect('danger', 'Gagal memproses file: ' . $e->getMessage());
         }
@@ -238,8 +259,22 @@ class Mahasiswa
     {
         try {
             $res = $this->model->generateAkunOtomatis();
-            $msg = "Pembuatan akun otomatis berhasil: {$res['created']} akun baru dibuat, {$res['updated']} akun disinkronkan dari total {$res['total']} mahasiswa. Password default adalah NIM masing-masing.";
-            $this->redirect('success', $msg);
+            require_once __DIR__ . '/../../core/NotificationMailer.php';
+            $sentCredentials = 0;
+            foreach ($res['credentials'] as $credential) {
+                if (NotificationMailer::sendAkunBaruMahasiswa($credential)['ok']) {
+                    $sentCredentials++;
+                }
+            }
+            $msg = "Pembuatan akun otomatis berhasil: {$res['created']} akun baru dibuat, {$res['updated']} akun disinkronkan dari total {$res['total']} mahasiswa. Password acak dikirim melalui email untuk {$sentCredentials} akun baru.";
+            $failedEmails = count($res['credentials']) - $sentCredentials;
+            if ($failedEmails > 0) {
+                $msg .= " {$failedEmails} email gagal dikirim; periksa konfigurasi email.";
+            }
+            $this->redirect(
+                $sentCredentials === count($res['credentials']) ? 'success' : 'warning',
+                $msg
+            );
         } catch (Throwable $e) {
             $this->redirect('danger', 'Gagal membuat akun otomatis: ' . $e->getMessage());
         }
@@ -252,6 +287,8 @@ class Mahasiswa
             'nim'            => trim($_POST['nim'] ?? ''),
             'email'          => trim($_POST['email'] ?? ''),
             'no_hp'          => trim($_POST['no_hp'] ?? ''),
+            'tanggal_lahir'  => trim($_POST['tanggal_lahir'] ?? ''),
+            'alamat'         => trim($_POST['alamat'] ?? ''),
             'prodi'          => trim($_POST['prodi'] ?? ''),
             'kelas'          => trim($_POST['kelas'] ?? ''),
             'semester'       => trim($_POST['semester'] ?? ''),
@@ -277,6 +314,13 @@ class Mahasiswa
 
         if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             return 'Format email tidak valid.';
+        }
+
+        if ($data['tanggal_lahir'] !== '') {
+            $tanggalLahir = DateTime::createFromFormat('!Y-m-d', $data['tanggal_lahir']);
+            if (!$tanggalLahir || $tanggalLahir->format('Y-m-d') !== $data['tanggal_lahir']) {
+                return 'Format tanggal lahir tidak valid.';
+            }
         }
 
         if (!ctype_digit($data['semester']) || (int) $data['semester'] < 1 || (int) $data['semester'] > 14) {

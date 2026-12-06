@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../core/CredentialHelper.php';
 
 class MahasiswaModel
 {
@@ -17,6 +18,8 @@ class MahasiswaModel
         return "SELECT m.id, m.nim, m.nama,
                        a.email,
                        dp.nomor_telepon AS no_hp,
+                       dp.tanggal_lahir,
+                       dp.alamat,
                        ps.kode AS prodi,
                        k.nama AS kelas,
                        m.semester,
@@ -187,12 +190,12 @@ class MahasiswaModel
         $this->db->beginTransaction();
 
         try {
-            // 1. akun login (password awal = NIM, di-hash)
-            $stmt = $this->db->prepare("INSERT INTO akun (username, email, password, tipe_profil, status) VALUES (?, ?, ?, 'mahasiswa', ?)");
+            // 1. akun login
+            $stmt = $this->db->prepare("INSERT INTO akun (username, email, password, tipe_profil, status, password_must_change) VALUES (?, ?, ?, 'mahasiswa', ?, 1)");
             $stmt->execute([
                 $data['nim'],
                 $data['email'],
-                password_hash($data['nim'], PASSWORD_DEFAULT),
+                password_hash($data['password_awal'] ?? CredentialHelper::generateTemporaryPassword(), PASSWORD_DEFAULT),
                 $status,
             ]);
             $akunId = $this->db->lastInsertId();
@@ -218,8 +221,16 @@ class MahasiswaModel
             $id = $this->db->lastInsertId();
 
             // 3. no hp
-            $stmt = $this->db->prepare("INSERT INTO data_pribadi_mahasiswa (mahasiswa_id, nomor_telepon) VALUES (?, ?)");
-            $stmt->execute([$id, $data['no_hp']]);
+            $stmt = $this->db->prepare(
+                "INSERT INTO data_pribadi_mahasiswa (mahasiswa_id, nomor_telepon, tanggal_lahir, alamat)
+                 VALUES (?, ?, ?, ?)"
+            );
+            $stmt->execute([
+                $id,
+                $data['no_hp'],
+                ($data['tanggal_lahir'] ?? '') !== '' ? $data['tanggal_lahir'] : null,
+                ($data['alamat'] ?? '') !== '' ? $data['alamat'] : null,
+            ]);
 
             // 4. orang tua
             $this->simpanOrangTua($id, $data);
@@ -284,9 +295,23 @@ class MahasiswaModel
                 $id,
             ]);
 
-            $stmt = $this->db->prepare("INSERT INTO data_pribadi_mahasiswa (mahasiswa_id, nomor_telepon) VALUES (?, ?)
-                                        ON DUPLICATE KEY UPDATE nomor_telepon = VALUES(nomor_telepon)");
-            $stmt->execute([$id, $data['no_hp']]);
+            $personalData = ['nomor_telepon' => $data['no_hp']];
+            foreach (['tanggal_lahir', 'alamat'] as $field) {
+                if (array_key_exists($field, $data)) {
+                    $personalData[$field] = $data[$field] !== '' ? $data[$field] : null;
+                }
+            }
+            $columns = array_keys($personalData);
+            $updates = array_map(
+                static fn($column) => "{$column} = VALUES({$column})",
+                $columns
+            );
+            $stmt = $this->db->prepare(
+                'INSERT INTO data_pribadi_mahasiswa (mahasiswa_id, ' . implode(', ', $columns) . ')
+                 VALUES (?,' . implode(', ', array_fill(0, count($columns), '?')) . ')
+                 ON DUPLICATE KEY UPDATE ' . implode(', ', $updates)
+            );
+            $stmt->execute(array_merge([$id], array_values($personalData)));
 
             $this->simpanOrangTua($id, $data);
 
@@ -417,6 +442,7 @@ class MahasiswaModel
 
         $createdCount = 0;
         $updatedCount = 0;
+        $credentials = [];
 
         $this->db->beginTransaction();
         try {
@@ -425,15 +451,14 @@ class MahasiswaModel
             foreach ($allMhs as $m) {
                 $nim = trim((string)$m['nim']);
                 $email = !empty($m['email']) ? trim($m['email']) : strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $nim)) . '@stu.pnj.ac.id';
-                $defaultPass = password_hash($nim, PASSWORD_DEFAULT);
-
                 $cek = $this->db->prepare("SELECT id FROM akun WHERE username = ? OR id = ?");
                 $cek->execute([$nim, $m['akun_id'] ?? 0]);
                 $existingAkunId = $cek->fetchColumn();
 
                 if (!$existingAkunId) {
-                    $ins = $this->db->prepare("INSERT INTO akun (username, email, password, tipe_profil, status) VALUES (?, ?, ?, 'mahasiswa', 'aktif')");
-                    $ins->execute([$nim, $email, $defaultPass]);
+                    $password = CredentialHelper::generateTemporaryPassword();
+                    $ins = $this->db->prepare("INSERT INTO akun (username, email, password, tipe_profil, status, password_must_change) VALUES (?, ?, ?, 'mahasiswa', 'aktif', 1)");
+                    $ins->execute([$nim, $email, password_hash($password, PASSWORD_DEFAULT)]);
                     $newAkunId = $this->db->lastInsertId();
 
                     $upd = $this->db->prepare("UPDATE mahasiswa SET akun_id = ? WHERE id = ?");
@@ -442,6 +467,13 @@ class MahasiswaModel
                     $link = $this->db->prepare("INSERT IGNORE INTO akun_role (akun_id, role_id) VALUES (?, ?)");
                     $link->execute([$newAkunId, $roleId]);
 
+                    $credentials[] = [
+                        'nim' => $nim,
+                        'nama' => $m['nama'],
+                        'email' => $email,
+                        'password_awal' => $password,
+                        'status' => 'aktif',
+                    ];
                     $createdCount++;
                 } else {
                     $upd = $this->db->prepare("UPDATE akun SET tipe_profil = 'mahasiswa', status = 'aktif' WHERE id = ?");
@@ -458,7 +490,7 @@ class MahasiswaModel
             }
 
             $this->db->commit();
-            return ['created' => $createdCount, 'updated' => $updatedCount, 'total' => count($allMhs)];
+            return ['created' => $createdCount, 'updated' => $updatedCount, 'total' => count($allMhs), 'credentials' => $credentials];
         } catch (Throwable $e) {
             $this->db->rollBack();
             throw $e;
@@ -470,6 +502,7 @@ class MahasiswaModel
         $success = 0;
         $skipped = 0;
         $errors  = [];
+        $credentials = [];
 
         $prodiList = array_keys($this->getProdiList());
         $defaultProdi = $prodiList[0] ?? 'TI';
@@ -481,6 +514,10 @@ class MahasiswaModel
             $nama           = '';
             $email          = '';
             $noHp           = '';
+            $tanggalLahir   = '';
+            $alamat         = '';
+            $tanggalLahirAda = false;
+            $alamatAda       = false;
             $prodi          = '';
             $kelas          = '';
             $semester       = '1';
@@ -496,6 +533,13 @@ class MahasiswaModel
                 elseif (strpos($lk, 'nama') !== false) $nama = trim((string)$v);
                 elseif (strpos($lk, 'email') !== false) $email = trim((string)$v);
                 elseif (strpos($lk, 'hp wali') !== false || strpos($lk, 'ortu_no_hp') !== false || strpos($lk, 'no wali') !== false) $ortuNoHp = trim((string)$v);
+                elseif (strpos($lk, 'tanggal lahir') !== false || strpos($lk, 'tanggal_lahir') !== false) {
+                    $tanggalLahir = trim((string) $v);
+                    $tanggalLahirAda = true;
+                } elseif (strpos($lk, 'alamat') !== false) {
+                    $alamat = trim((string) $v);
+                    $alamatAda = true;
+                }
                 elseif (strpos($lk, 'no') !== false || strpos($lk, 'telepon') !== false || strpos($lk, 'hp') !== false) $noHp = trim((string)$v);
                 elseif (strpos($lk, 'prodi') !== false || strpos($lk, 'program studi') !== false) $prodi = strtoupper(trim((string)$v));
                 elseif (strpos($lk, 'kelas') !== false) $kelas = strtoupper(trim((string)$v));
@@ -506,6 +550,11 @@ class MahasiswaModel
 
             if ($nim === '' || $nama === '') {
                 $skipped++;
+                continue;
+            }
+
+            if ($tanggalLahir !== '' && !$this->isValidBirthDate($tanggalLahir)) {
+                $errors[] = "Baris {$barisKe} (NIM {$nim}): Format tanggal lahir harus YYYY-MM-DD.";
                 continue;
             }
 
@@ -543,6 +592,8 @@ class MahasiswaModel
                     'nama'           => $nama,
                     'email'          => $email,
                     'no_hp'          => $noHp,
+                    'tanggal_lahir'  => $tanggalLahir,
+                    'alamat'         => $alamat,
                     'prodi'          => $prodi,
                     'kelas'          => $kelas,
                     'semester'       => $semester,
@@ -551,12 +602,20 @@ class MahasiswaModel
                     'ortu_nama'      => $ortuNama,
                     'ortu_no_hp'     => $ortuNoHp,
                 ];
+                if (!$tanggalLahirAda) {
+                    unset($payload['tanggal_lahir']);
+                }
+                if (!$alamatAda) {
+                    unset($payload['alamat']);
+                }
 
                 if ($existingId) {
                     $this->update($existingId, $payload);
                     $skipped++;
                 } else {
+                    $payload['password_awal'] = CredentialHelper::generateTemporaryPassword();
                     $this->create($payload);
+                    $credentials[] = $payload;
                     $success++;
                 }
             } catch (Throwable $e) {
@@ -564,6 +623,12 @@ class MahasiswaModel
             }
         }
 
-        return ['success' => $success, 'skipped' => $skipped, 'errors' => $errors];
+        return ['success' => $success, 'skipped' => $skipped, 'errors' => $errors, 'credentials' => $credentials];
+    }
+
+    private function isValidBirthDate($date)
+    {
+        $parsed = DateTime::createFromFormat('!Y-m-d', $date);
+        return $parsed !== false && $parsed->format('Y-m-d') === $date;
     }
 }

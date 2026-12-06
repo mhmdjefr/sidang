@@ -57,14 +57,53 @@ class Auth
             $_SESSION['user_email'] = $user['email'];
             $_SESSION['user_tipe']  = $user['tipe_profil'];
             $_SESSION['user_nama']  = $user['nama'] ?? '';
+            $_SESSION['password_must_change'] = (int) ($user['password_must_change'] ?? 0);
 
-            // Redirect ke folder role → akan membuka controller Dasbor
+            if ($_SESSION['password_must_change'] === 1) {
+                header('Location: ' . BASE_URL . '/auth/change-password');
+                exit();
+            }
+
             header('Location: ' . BASE_URL . '/' . $this->dashboardRoute($user['tipe_profil']));
             exit();
         }
 
-        $error_message = 'Email / NIM / NIP atau password salah.';
+        $error_message = 'Email / NIM atau password salah.';
         $this->load->view('views/auth/index.php', ['error_message' => $error_message]);
+    }
+
+    public function changePassword()
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+        if (empty($_SESSION['user_id'])) {
+            header('Location: ' . BASE_URL . '/auth');
+            exit();
+        }
+        if (empty($_SESSION['password_must_change'])) {
+            header('Location: ' . BASE_URL . '/' . $this->dashboardRoute($_SESSION['user_tipe'] ?? ''));
+            exit();
+        }
+
+        $error_message = null;
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $password = $_POST['password'] ?? '';
+            $confirmation = $_POST['password_confirmation'] ?? '';
+
+            if (strlen($password) < 8) {
+                $error_message = 'Password baru minimal 8 karakter.';
+            } elseif ($password !== $confirmation) {
+                $error_message = 'Konfirmasi password tidak sama.';
+            } else {
+                $this->model->changePassword($_SESSION['user_id'], $password);
+                $_SESSION['password_must_change'] = 0;
+                header('Location: ' . BASE_URL . '/' . $this->dashboardRoute($_SESSION['user_tipe']));
+                exit();
+            }
+        }
+
+        $this->load->view('views/auth/change-password.php', ['error_message' => $error_message]);
     }
 
     private function dashboardRoute($profile)

@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../core/CredentialHelper.php';
 
 class DosenModel
 {
@@ -156,12 +157,12 @@ class DosenModel
         $this->db->beginTransaction();
 
         try {
-            // 1. akun login (username = NIP, password awal = NIP yang di-hash)
-            $stmt = $this->db->prepare("INSERT INTO akun (username, email, password, tipe_profil, status) VALUES (?, ?, ?, 'dosen', ?)");
+            // 1. akun login
+            $stmt = $this->db->prepare("INSERT INTO akun (username, email, password, tipe_profil, status, password_must_change) VALUES (?, ?, ?, 'dosen', ?, 1)");
             $stmt->execute([
                 $data['nip'],
                 $data['email'],
-                password_hash($data['nip'], PASSWORD_DEFAULT),
+                password_hash($data['password_awal'] ?? CredentialHelper::generateTemporaryPassword(), PASSWORD_DEFAULT),
                 $status,
             ]);
             $akunId = $this->db->lastInsertId();
@@ -323,27 +324,35 @@ class DosenModel
 
         $createdCount = 0;
         $updatedCount = 0;
+        $credentials = [];
 
         $this->db->beginTransaction();
         try {
             foreach ($allDosen as $d) {
                 $nip = trim($d['nip']);
                 $email = !empty($d['email']) ? trim($d['email']) : strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $nip)) . '@sidang.ac.id';
-                $defaultPass = password_hash($nip, PASSWORD_DEFAULT);
-
                 $cek = $this->db->prepare("SELECT id FROM akun WHERE username = ? OR id = ?");
                 $cek->execute([$nip, $d['akun_id'] ?? 0]);
                 $existingAkunId = $cek->fetchColumn();
 
                 if (!$existingAkunId) {
-                    $ins = $this->db->prepare("INSERT INTO akun (username, email, password, tipe_profil, status) VALUES (?, ?, ?, 'dosen', 'aktif')");
-                    $ins->execute([$nip, $email, $defaultPass]);
+                    $password = CredentialHelper::generateTemporaryPassword();
+                    $ins = $this->db->prepare("INSERT INTO akun (username, email, password, tipe_profil, status, password_must_change) VALUES (?, ?, ?, 'dosen', 'aktif', 1)");
+                    $ins->execute([$nip, $email, password_hash($password, PASSWORD_DEFAULT)]);
                     $newAkunId = $this->db->lastInsertId();
 
                     $upd = $this->db->prepare("UPDATE dosen SET akun_id = ? WHERE id = ?");
                     $upd->execute([$newAkunId, $d['id']]);
 
                     $this->syncRoles($newAkunId, ['pembimbing', 'penguji']);
+                    $credentials[] = [
+                        'nip' => $nip,
+                        'nama' => $d['nama'],
+                        'email' => $email,
+                        'password_awal' => $password,
+                        'status' => 'aktif',
+                        'roles' => ['pembimbing', 'penguji'],
+                    ];
                     $createdCount++;
                 } else {
                     $upd = $this->db->prepare("UPDATE akun SET tipe_profil = 'dosen', status = 'aktif' WHERE id = ?");
@@ -358,7 +367,7 @@ class DosenModel
             }
 
             $this->db->commit();
-            return ['created' => $createdCount, 'updated' => $updatedCount, 'total' => count($allDosen)];
+            return ['created' => $createdCount, 'updated' => $updatedCount, 'total' => count($allDosen), 'credentials' => $credentials];
         } catch (Throwable $e) {
             $this->db->rollBack();
             throw $e;
@@ -370,6 +379,7 @@ class DosenModel
         $success = 0;
         $skipped = 0;
         $errors  = [];
+        $credentials = [];
 
         foreach ($rows as $index => $row) {
             $barisKe = $index + 2;
@@ -429,14 +439,17 @@ class DosenModel
                     ]);
                     $skipped++;
                 } else {
-                    $this->create([
+                    $payload = [
                         'nip'             => $nip,
                         'nama'            => $nama,
                         'email'           => $email,
                         'kuota_bimbingan' => $kuotaInt,
                         'status'          => $status,
                         'roles'           => $roles,
-                    ]);
+                        'password_awal'   => CredentialHelper::generateTemporaryPassword(),
+                    ];
+                    $this->create($payload);
+                    $credentials[] = $payload;
                     $success++;
                 }
             } catch (Throwable $e) {
@@ -444,6 +457,6 @@ class DosenModel
             }
         }
 
-        return ['success' => $success, 'skipped' => $skipped, 'errors' => $errors];
+        return ['success' => $success, 'skipped' => $skipped, 'errors' => $errors, 'credentials' => $credentials];
     }
 }

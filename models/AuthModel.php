@@ -13,13 +13,12 @@ class AuthModel
     }
 
     /**
-     * Cari akun berdasar email / NIM / NIP, verifikasi password, dan kembalikan
+     * Cari akun berdasar email / NIM, verifikasi password, dan kembalikan
      * data akun + nama dari tabel profil (dosen / komite / mahasiswa).
      *
      * Urutan pencocokan:
      *   1. email (akun.email)
      *   2. NIM   (mahasiswa.nim  JOIN akun)
-     *   3. NIP   (dosen.nip      JOIN akun)
      */
     public function login($identifier, $password)
     {
@@ -41,19 +40,6 @@ class AuthModel
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
         }
 
-        // 3. Coba cocokkan sebagai NIP dosen
-        if (!$user) {
-            $stmt = $this->db->prepare(
-                "SELECT a.*
-                   FROM akun a
-                   JOIN dosen d ON d.akun_id = a.id
-                  WHERE d.nip = :val
-                  LIMIT 1"
-            );
-            $stmt->execute([':val' => $identifier]);
-            $user = $stmt->fetch(PDO::FETCH_ASSOC);
-        }
-
         if ($user && password_verify($password, $user['password'])) {
             // Ambil nama dari tabel profil yang sesuai
             $user['nama'] = $this->getNamaProfil($user['id'], $user['tipe_profil']);
@@ -61,6 +47,23 @@ class AuthModel
         }
 
         return false;
+    }
+
+    public function changePassword($accountId, $password)
+    {
+        $stmt = $this->db->prepare(
+            'UPDATE akun
+                SET password = :password, password_must_change = 0
+              WHERE id = :id'
+        );
+        $stmt->execute([
+            ':password' => password_hash($password, PASSWORD_DEFAULT),
+            ':id' => (int) $accountId,
+        ]);
+
+        if ($stmt->rowCount() !== 1) {
+            throw new RuntimeException('Password akun tidak berhasil diperbarui.');
+        }
     }
 
     /**

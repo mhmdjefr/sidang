@@ -68,6 +68,7 @@ return [
     // --------------------------------------------------------- MAHASISWA
     'mahasiswa' => [
         ['label' => 'Dasbor',           'icon' => 'bi-grid',              'url' => 'mahasiswa', 'exact' => true],
+        ['label' => 'Profil',           'icon' => 'bi-person',            'url' => 'mahasiswa/profile'],
         ['label' => 'Jadwal',           'icon' => 'bi-calendar3',         'url' => 'mahasiswa/jadwal'],
         ['label' => 'Pengajuan Materi', 'icon' => 'bi-file-earmark-text', 'url' => 'mahasiswa/pengajuan-materi'],
 
@@ -91,6 +92,7 @@ return [
     'dosen' => [
         ['label' => 'Dasbor Pembimbing', 'icon' => 'bi-grid',      'url' => 'dosen/dasbor-pembimbing', 'exact' => true],
         ['label' => 'Dasbor Penguji',    'icon' => 'bi-grid',      'url' => 'dosen/dasbor-penguji',    'exact' => true],
+        ['label' => 'Profil',            'icon' => 'bi-person',    'url' => 'dosen/profile'],
 
         ['label' => 'Jadwal Pembimbing', 'icon' => 'bi-calendar3', 'url' => 'dosen/jadwal-pembimbing'],
         ['label' => 'Jadwal Penguji',    'icon' => 'bi-calendar3', 'url' => 'dosen/jadwal-penguji'],
