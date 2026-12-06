@@ -104,16 +104,6 @@ $menuHref = $menuHref ?? static function ($url) {
                             <span>Logout</span>
                         </button>
                     </form>
-
-                    <!-- footer sidebar -->
-                    <div class="d-flex flex-shrink-0 align-items-center gap-2 px-1 border-top border-light border-opacity-25 bg-black bg-opacity-25" style="height: 56px;">
-                        <img src="<?= BASE_URL . $e($layoutConfig['logoInstansi']) ?>" alt="" width="36" height="36" class="flex-shrink-0 object-fit-contain">
-                        <div class="lh-sm">
-                            <div class="fw-bold text-uppercase" style="font-size: .75rem;"><?= $e($layoutConfig['instansi']) ?></div>
-                            <div class="opacity-75" style="font-size: .75rem;"><?= $e($layoutConfig['tahunAjaran']) ?></div>
-                        </div>
-                    </div>
-
                 </div>
             </div>
         </div>

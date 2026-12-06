@@ -1,4 +1,5 @@
 <?php
+// Deployment tracking: tampilan bimbingan proposal diselaraskan dengan pola halaman Kegiatan.
 $slug = $slug ?? 'komite/bimbingan-proposal';
 $menuKey = 'komite';
 $up = '../..';
@@ -12,6 +13,12 @@ $perPage = (int) ($perPage ?? 10);
 $currentPage = (int) ($currentPage ?? $page ?? 1);
 $totalPages = (int) ($totalPages ?? 1);
 $flash = $flash ?? null;
+$sortOptions = [
+    'nama' => 'Nama Mahasiswa (A-Z)',
+    'status' => 'Status Bimbingan',
+    'jumlah' => 'Total Bimbingan (Terbanyak)',
+];
+$currentLabel = $sortOptions[$sort] ?? 'Urutkan';
 $minimumSessions = isset($minimalBimbingan) ? max(1, (int) $minimalBimbingan) : 3;
 $perPage = max(1, $perPage);
 $currentPage = max(1, $currentPage);
@@ -23,23 +30,23 @@ $statusForRow = static function (array $row) use ($minimumSessions) {
         return ['Terlambat', 'terlambat', 'nonaktif'];
     }
     if (strpos($status, 'belum memenuhi') !== false) {
-        return ['Berjalan', 'berjalan', 'berjalan'];
+        return ['Berjalan', 'berjalan', 'berlangsung'];
     }
     if (
         strpos($status, 'tercapai') !== false
         || strpos($status, 'terpenuhi') !== false
         || strpos($status, 'memenuhi') !== false
     ) {
-        return ['Tercapai', 'tercapai', 'selesai'];
+        return ['Tercapai', 'tercapai', 'aktif'];
     }
     if (strpos($status, 'berjalan') !== false || strpos($status, 'proses') !== false) {
-        return ['Berjalan', 'berjalan', 'berjalan'];
+        return ['Berjalan', 'berjalan', 'berlangsung'];
     }
 
     $sessions = (int) ($row['total_bimbingan'] ?? $row['jumlah_bimbingan'] ?? $row['total_logbook'] ?? 0);
     return $sessions >= $minimumSessions
-        ? ['Tercapai', 'tercapai', 'selesai']
-        : ['Berjalan', 'berjalan', 'berjalan'];
+        ? ['Tercapai', 'tercapai', 'aktif']
+        : ['Berjalan', 'berjalan', 'berlangsung'];
 };
 
 $statusCounts = ['tercapai' => 0, 'berjalan' => 0, 'terlambat' => 0];
@@ -84,46 +91,46 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
         </div>
     <?php endif; ?>
 
-    <section class="row g-3" aria-label="Ringkasan status bimbingan">
+    <section class="row g-3 mb-1" aria-label="Ringkasan status bimbingan">
         <div class="col-12 col-md-4">
-            <article class="card border-0 shadow-sm h-100">
-                <div class="card-body d-flex justify-content-between gap-3">
-                    <div>
-                        <p class="small fw-bold mb-1 text-primary">BIMBINGAN TERCAPAI</p>
-                        <p class="fs-4 fw-bold mb-1"><?= $completedCount ?></p>
-                        <p class="small mb-0 text-secondary"><?= $completedCount ?> mahasiswa memenuhi syarat <?= $minimumSessions ?>x bimbingan</p>
+            <article class="card border-0 shadow-sm stat-card h-100">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-label">Bimbingan Tercapai</div>
+                            <div class="stat-value"><?= $completedCount ?></div>
+                        </div>
+                        <div class="stat-icon" aria-hidden="true"><i class="bi bi-check-circle"></i></div>
                     </div>
-                    <span class="rounded-2 bg-success-subtle text-success p-2 align-self-start" aria-hidden="true">
-                        <i class="bi bi-check-circle"></i>
-                    </span>
+                    <div class="stat-desc mt-2"><?= $completedCount ?> mahasiswa memenuhi syarat <?= $minimumSessions ?>x bimbingan</div>
                 </div>
             </article>
         </div>
         <div class="col-12 col-md-4">
-            <article class="card border-0 shadow-sm h-100">
-                <div class="card-body d-flex justify-content-between gap-3">
-                    <div>
-                        <p class="small fw-bold mb-1 text-primary">BIMBINGAN BERJALAN</p>
-                        <p class="fs-4 fw-bold mb-1"><?= $runningCount ?></p>
-                        <p class="small mb-0 text-secondary"><?= $runningCount ?> mahasiswa sedang menjalani bimbingan</p>
+            <article class="card border-0 shadow-sm stat-card h-100">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-label">Bimbingan Berjalan</div>
+                            <div class="stat-value"><?= $runningCount ?></div>
+                        </div>
+                        <div class="stat-icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></div>
                     </div>
-                    <span class="rounded-2 bg-primary-subtle text-primary p-2 align-self-start" aria-hidden="true">
-                        <i class="bi bi-hourglass-split"></i>
-                    </span>
+                    <div class="stat-desc mt-2"><?= $runningCount ?> mahasiswa sedang menjalani bimbingan</div>
                 </div>
             </article>
         </div>
         <div class="col-12 col-md-4">
-            <article class="card border-0 shadow-sm h-100">
-                <div class="card-body d-flex justify-content-between gap-3">
-                    <div>
-                        <p class="small fw-bold mb-1 text-primary">TERLAMBAT BIMBINGAN</p>
-                        <p class="fs-4 fw-bold mb-1"><?= $lateCount ?></p>
-                        <p class="small mb-0 text-secondary"><?= $lateCount ?> mahasiswa terlambat memenuhi syarat <?= $minimumSessions ?>x bimbingan</p>
+            <article class="card border-0 shadow-sm stat-card h-100">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="stat-label">Terlambat Bimbingan</div>
+                            <div class="stat-value"><?= $lateCount ?></div>
+                        </div>
+                        <div class="stat-icon" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></div>
                     </div>
-                    <span class="rounded-2 bg-danger-subtle text-danger p-2 align-self-start" aria-hidden="true">
-                        <i class="bi bi-exclamation-triangle"></i>
-                    </span>
+                    <div class="stat-desc mt-2"><?= $lateCount ?> mahasiswa terlambat memenuhi syarat <?= $minimumSessions ?>x bimbingan</div>
                 </div>
             </article>
         </div>
@@ -133,26 +140,43 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
         <div class="card border-0 shadow-sm">
             <div class="card-body p-3">
                 <form action="<?= BASE_URL ?>/<?= htmlspecialchars($slug, ENT_QUOTES, 'UTF-8') ?>" method="GET"
-                      class="d-flex flex-wrap align-items-stretch gap-3 pb-3 border-bottom" role="search">
-                    <div class="d-flex align-items-center gap-2" style="width: 220px; max-width: 100%;">
-                        <i class="bi bi-filter text-muted" aria-hidden="true"></i>
-                        <select name="sort" class="form-select input-sidang" aria-label="Urutkan daftar" onchange="this.form.submit()">
-                            <option value="" <?= $sort === '' ? 'selected' : '' ?>>Urutkan</option>
-                            <option value="nama" <?= $sort === 'nama' ? 'selected' : '' ?>>Nama mahasiswa</option>
-                            <option value="status" <?= $sort === 'status' ? 'selected' : '' ?>>Status bimbingan</option>
-                            <option value="jumlah" <?= $sort === 'jumlah' ? 'selected' : '' ?>>Total bimbingan</option>
-                        </select>
-                    </div>
+                      class="d-flex flex-wrap align-items-stretch gap-3 gap-lg-5 pb-3 border-bottom" role="search">
                     <div class="flex-grow-1" style="min-width: 240px;">
-                        <div class="position-relative">
-                            <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" aria-hidden="true"></i>
-                            <input type="search" name="q" class="form-control input-sidang ps-5"
-                                   placeholder="Cari nama Mahasiswa..."
+                        <div class="d-flex gap-2">
+                            <input type="search" name="q" class="form-control px-2 py-2 input-sidang ps-3"
+                                   style="border-radius: 8px; font-size: 14px;"
+                                   placeholder="Cari nama mahasiswa..."
                                    value="<?= htmlspecialchars((string) $search, ENT_QUOTES, 'UTF-8') ?>"
                                    aria-label="Cari nama mahasiswa">
+                            <button type="submit"
+                                    class="btn btn-primary px-3 d-flex align-items-center gap-2 text-nowrap"
+                                    style="background-color: #0b4f8a; border-color: #0b4f8a; border-radius: 8px; font-size: 14px;">
+                                <i class="bi bi-search" aria-hidden="true"></i> Cari
+                            </button>
                         </div>
                     </div>
-                    <button type="submit" class="visually-hidden">Cari</button>
+                    <div class="dropdown sort-dropdown d-flex" style="width: 220px; max-width: 100%;">
+                        <input type="hidden" name="sort" value="<?= htmlspecialchars($sort, ENT_QUOTES, 'UTF-8') ?>">
+                        <button type="button" class="form-select w-100 text-start d-flex align-items-center gap-2"
+                                style="border-color: var(--primary); border-radius: 8px; font-size: 14px;"
+                                data-bs-toggle="dropdown" aria-expanded="false" aria-label="Urutkan daftar bimbingan">
+                            <i class="bi bi-sort-down text-muted" aria-hidden="true"></i>
+                            <span class="text-truncate"><?= htmlspecialchars($currentLabel, ENT_QUOTES, 'UTF-8') ?></span>
+                        </button>
+                        <ul class="dropdown-menu w-100">
+                            <li><h6 class="dropdown-header">Urutkan berdasarkan</h6></li>
+                            <?php foreach ($sortOptions as $value => $label): ?>
+                                <li>
+                                    <button type="button"
+                                            class="dropdown-item sort-item <?= $sort === $value ? 'is-selected' : '' ?>"
+                                            data-value="<?= htmlspecialchars($value, ENT_QUOTES, 'UTF-8') ?>">
+                                        <?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?>
+                                        <i class="bi bi-check-lg" aria-hidden="true"></i>
+                                    </button>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
                 </form>
 
                 <?php if (empty($rows)): ?>
@@ -171,11 +195,11 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                             <table class="table tbl-sidang table-hover align-middle mb-0">
                                 <thead>
                                     <tr>
-                                        <th style="width: 26%;">Nama Mahasiswa</th>
-                                        <th style="width: 24%;">Nama Pembimbing</th>
-                                        <th style="width: 20%;">Status</th>
-                                        <th style="width: 17%;">Total Bimbingan</th>
-                                        <th class="text-center" style="width: 13%;">Detail</th>
+                                        <th class="py-2 ps-3" style="width: 26%;">Nama Mahasiswa</th>
+                                        <th class="py-2" style="width: 24%;">Nama Pembimbing</th>
+                                        <th class="py-2" style="width: 20%;">Status</th>
+                                        <th class="py-2" style="width: 17%;">Total Bimbingan</th>
+                                        <th class="py-2 text-center" style="width: 13%;">Detail</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -195,24 +219,25 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                         $detailModalId = 'detailBimbingan-' . preg_replace('/[^A-Za-z0-9_-]/', '-', (string) $studentId);
                                         ?>
                                         <tr>
-                                            <td class="fw-semibold">
+                                            <td class="py-2 ps-3 fw-semibold">
                                                 <div class="cell-ellipsis" title="<?= htmlspecialchars((string) $studentName, ENT_QUOTES, 'UTF-8') ?>">
                                                     <?= htmlspecialchars((string) $studentName, ENT_QUOTES, 'UTF-8') ?>
                                                 </div>
                                             </td>
-                                            <td>
+                                            <td class="py-2">
                                                 <div class="cell-ellipsis" title="<?= htmlspecialchars((string) $advisorName, ENT_QUOTES, 'UTF-8') ?>">
                                                     <?= htmlspecialchars((string) $advisorName, ENT_QUOTES, 'UTF-8') ?>
                                                 </div>
                                             </td>
-                                            <td>
-                                                <span class="badge-<?= htmlspecialchars($statusClass, ENT_QUOTES, 'UTF-8') ?>">
+                                            <td class="py-2">
+                                                <span class="badge rounded-pill badge-<?= htmlspecialchars($statusClass, ENT_QUOTES, 'UTF-8') ?> fw-semibold">
+                                                    <i class="bi bi-circle-fill" style="font-size: .45rem;" aria-hidden="true"></i>
                                                     <?= htmlspecialchars($statusLabel, ENT_QUOTES, 'UTF-8') ?>
                                                 </span>
                                             </td>
-                                            <td class="fw-bold text-primary"><?= $sessionCount ?></td>
-                                            <td class="text-center">
-                                                <button type="button" class="btn btn-lihat btn-sm"
+                                            <td class="py-2 fw-bold text-primary"><?= $sessionCount ?></td>
+                                            <td class="py-2 text-center">
+                                                <button type="button" class="btn btn-lihat btn-sm px-3"
                                                         data-bs-toggle="modal" data-bs-target="#<?= htmlspecialchars($detailModalId, ENT_QUOTES, 'UTF-8') ?>">
                                                     <i class="bi bi-eye-fill"></i> Lihat
                                                 </button>
@@ -288,6 +313,19 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
 </div>
 
 <script>
+(function () {
+    document.querySelectorAll('.sort-dropdown').forEach(function (dropdown) {
+        var input = dropdown.querySelector('input[name="sort"]');
+
+        dropdown.querySelectorAll('.sort-item').forEach(function (item) {
+            item.addEventListener('click', function () {
+                input.value = item.dataset.value;
+                dropdown.closest('form').submit();
+            });
+        });
+    });
+})();
+
 document.addEventListener('click', function (event) {
     var trigger = event.target.closest('.js-logbook-modal');
     if (!trigger) {

@@ -52,42 +52,44 @@ require __DIR__ . '/form.php';
         </div>
     <?php endif; ?>
 
-    <!-- Stat Card Ringkasan -->
-    <?php if ($total > 0): ?>
-    <div class="row g-3">
-        <div class="col-sm-6 col-md-4 col-xl-3">
-            <div class="card stat-card border-0 shadow-sm h-100">
-                <div class="card-body d-flex align-items-center gap-3 py-3">
-                    <span class="stat-icon">
-                        <i class="bi bi-people-fill fs-5"></i>
-                    </span>
-                    <div>
-                        <div class="stat-label">Total Dosen Aktif</div>
-                        <div class="stat-value"><?= $total ?></div>
-                        <div class="stat-desc">dosen memiliki mahasiswa bimbingan</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-md-4 col-xl-3">
-            <div class="card stat-card border-0 shadow-sm h-100">
-                <div class="card-body d-flex align-items-center gap-3 py-3">
-                    <span class="stat-icon">
-                        <i class="bi bi-mortarboard-fill fs-5"></i>
-                    </span>
-                    <div>
-                        <div class="stat-label">Total Mahasiswa</div>
-                        <div class="stat-value"><?= array_sum(array_column($rows, 'total_mahasiswa')) ?></div>
-                        <div class="stat-desc">mahasiswa sudah terdaftar bimbingan</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <?php endif; ?>
+    <!-- Main Content -->
+    <div id="content" class="main-content">
 
-    <!-- Main Table Card -->
-    <div class="main-content">
+        <!-- ===================== KARTU STATISTIK ===================== -->
+        <?php if ($total > 0): ?>
+        <div class="row g-3 mb-1">
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm stat-card h-100">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Total Dosen Aktif</div>
+                                <div class="stat-value"><?= $total ?></div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+                        </div>
+                        <div class="stat-desc mt-2">Dosen memiliki mahasiswa bimbingan</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card border-0 shadow-sm stat-card h-100">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Total Mahasiswa</div>
+                                <div class="stat-value"><?= array_sum(array_column($rows, 'total_mahasiswa')) ?></div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-mortarboard-fill"></i></div>
+                        </div>
+                        <div class="stat-desc mt-2">Mahasiswa sudah terdaftar bimbingan</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- Main Table Card -->
         <div class="card border-0 shadow-sm">
             <div class="card-body p-3">
                 <!-- Search + Add -->
@@ -199,8 +201,7 @@ require __DIR__ . '/form.php';
                                             <td class="py-2 text-center">
                                                 <button type="button" class="btn btn-sidang btn-sm"
                                                         data-bs-toggle="modal"
-                                                        data-bs-target="#<?= $e($modalFormId . '-ubah-' . $row['dosen_id']) ?>">
-                                                    <i class="bi bi-pencil-fill me-1"></i>Edit
+                                                        data-bs-target="#<?= $e($modalFormId . '-ubah-' . $row['dosen_id']) ?>">Edit
                                                 </button>
                                             </td>
                                         </tr>

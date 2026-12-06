@@ -283,13 +283,10 @@ if (is_file($formFile)) {
                                                 </button>
                                             </td>
                                             <td class="py-2 text-center">
-                                                <button type="button" class="btn btn-outline-primary btn-sm px-2"
-                                                        title="Edit jadwal" aria-label="Edit jadwal"
-                                                        data-mode="edit"
-                                                        data-bs-toggle="modal"
-                                                        data-bs-target="#<?= htmlspecialchars($modalFormId) ?>">
-                                                    <i class="bi bi-pencil-square"></i>
-                                                </button>
+                                                <button type="button" class="btn btn-sidang btn-sm px-2"
+                                                    title="Edit jadwal" aria-label="Edit jadwal"
+                                                    data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= htmlspecialchars($modalFormId) ?>">Edit
+                                                </button>                                                
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

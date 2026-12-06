@@ -273,12 +273,11 @@ if (is_file($formFile)) {
                                         <td class="py-2 text-center">
                                             <?php if (!empty($row['waktu_finalisasi'])): ?>
                                                 <span class="badge rounded-pill bg-secondary">Difinalisasi</span>
-                                            <?php else: ?>
-                                                <button type="button" class="btn btn-outline-primary btn-sm px-2"
-                                                        title="Edit jadwal" aria-label="Edit jadwal"
-                                                        data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
-                                                    <i class="bi bi-pencil-square"></i>
-                                                </button>
+                                            <?php else: ?>                                               
+                                                <button type="button" class="btn btn-sidang btn-sm px-2"
+                                                    title="Edit jadwal" aria-label="Edit jadwal"
+                                                    data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">Edit
+                                                </button>                                               
                                             <?php endif; ?>
                                         </td>
                                     </tr>

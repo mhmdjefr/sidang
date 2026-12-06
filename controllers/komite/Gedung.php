@@ -6,4 +6,5 @@ class Gedung extends MasterAkademikController
 {
     protected $entity = 'gedung';
     protected $slug = 'komite/gedung';
+    protected $viewPath = 'views/komite/gedung/index.php';
 }

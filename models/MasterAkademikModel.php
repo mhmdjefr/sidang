@@ -61,7 +61,7 @@ class MasterAkademikModel
                 if (!array_key_exists($value, $options[$name] ?? [])) {
                     throw new InvalidArgumentException('Pilihan ' . strtolower($field['label']) . ' tidak valid.');
                 }
-                $values[$name] = (int) $value;
+                $values[$name] = ctype_digit($value) ? (int) $value : $value;
                 continue;
             }
 
