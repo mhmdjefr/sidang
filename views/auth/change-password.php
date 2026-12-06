@@ -27,9 +27,6 @@
           </div>
           <button type="submit" class="btn btn-primary w-100">Simpan password</button>
         </form>
-        <form action="<?= BASE_URL ?>/auth/logout" method="POST" class="mt-3 text-center">
-          <button type="submit" class="btn btn-link text-secondary text-decoration-none">Keluar</button>
-        </form>
       </div>
     </section>
   </main>

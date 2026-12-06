@@ -58,6 +58,7 @@ class Auth
             $_SESSION['user_tipe']  = $user['tipe_profil'];
             $_SESSION['user_nama']  = $user['nama'] ?? '';
             $_SESSION['password_must_change'] = (int) ($user['password_must_change'] ?? 0);
+            $_SESSION['password_change_state_checked'] = 1;
 
             if ($_SESSION['password_must_change'] === 1) {
                 header('Location: ' . BASE_URL . '/auth/change-password');
@@ -98,6 +99,7 @@ class Auth
             } else {
                 $this->model->changePassword($_SESSION['user_id'], $password);
                 $_SESSION['password_must_change'] = 0;
+                $_SESSION['password_change_state_checked'] = 1;
                 header('Location: ' . BASE_URL . '/' . $this->dashboardRoute($_SESSION['user_tipe']));
                 exit();
             }

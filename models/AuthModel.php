@@ -66,6 +66,16 @@ class AuthModel
         }
     }
 
+    public function requiresPasswordChange($accountId)
+    {
+        $stmt = $this->db->prepare(
+            'SELECT password_must_change FROM akun WHERE id = :id LIMIT 1'
+        );
+        $stmt->execute([':id' => (int) $accountId]);
+
+        return (bool) $stmt->fetchColumn();
+    }
+
     /**
      * Ambil nama dari tabel profil berdasar akun_id dan tipe_profil.
      */

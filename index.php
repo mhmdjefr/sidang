@@ -105,7 +105,7 @@ if (!isset($segments[1]) || $segments[1] === '') {
 $method = $_SERVER['REQUEST_METHOD'];
 
 // POST-only actions
-$postOnlyActions = ['store', 'update', 'delete', 'login', 'change-password', 'accept', 'reject', 'revision', 'import', 'generateAkun', 'generate-akun', 'finalize', 'status', 'preview', 'submit'];
+$postOnlyActions = ['store', 'update', 'delete', 'login', 'accept', 'reject', 'revision', 'import', 'generateAkun', 'generate-akun', 'finalize', 'status', 'preview', 'submit'];
 $expectsPost = in_array($action, $postOnlyActions, true);
 
 // Find controller
@@ -166,10 +166,12 @@ if (!class_exists($controllerName)) {
     exit;
 }
 
+$methodAllowed = $action === 'logout'
+    || ($action === 'change-password' && in_array($method, ['GET', 'POST'], true))
+    || ($expectsPost ? $method === 'POST' : $method === 'GET');
+
 // Validate HTTP method
-if ($action === 'logout') {
-    // logout accepts both GET and POST
-} elseif (($expectsPost && $method !== 'POST') || (!$expectsPost && $method !== 'GET')) {
+if (!$methodAllowed) {
     http_response_code(405);
     if ($method === 'GET') {
         $slug    = $path;
@@ -183,6 +185,12 @@ if ($action === 'logout') {
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
+}
+if (!empty($_SESSION['user_id']) && empty($_SESSION['password_change_state_checked'])) {
+    require_once __DIR__ . '/models/AuthModel.php';
+    $authModel = new AuthModel();
+    $_SESSION['password_must_change'] = $authModel->requiresPasswordChange($_SESSION['user_id']) ? 1 : 0;
+    $_SESSION['password_change_state_checked'] = 1;
 }
 $isPasswordChangePage = $page === 'auth' && $action === 'change-password';
 $isLogoutRequest = $page === 'auth' && $action === 'logout';
