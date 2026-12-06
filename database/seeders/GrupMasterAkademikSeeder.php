@@ -1,5 +1,6 @@
 <?php
 
+// DEPLOY TRACK: periode dimulai sebelum jadwal sidang demo Alya dan Hendra.
 class AturanTahapSeederComponent extends Seeder
 {
     public function run()
@@ -47,17 +48,17 @@ class PeriodeAkademikSeederComponent extends Seeder
         $this->insert('periode_akademik', [
             [
                 'tahun_ajaran'    => '2026/2027',//id=1
-                'semester'        => 'ganjil',
-                'tanggal_mulai'   => '2026-08-01',
-                'tanggal_selesai' => '2027-01-31',
+                'semester'        => 'genap',
+                'tanggal_mulai'   => '2026-12-05',
+                'tanggal_selesai' => '2027-08-13',
                 'status'          => 'aktif',
             ],
             [
-                'tahun_ajaran'    => '2027/2028',//id=1
-                'semester'        => 'genap',
-                'tanggal_mulai'   => '2027-08-01',
+                'tahun_ajaran'    => '2027/2028',
+                'semester'        => 'ganjil',
+                'tanggal_mulai'   => '2027-08-14',
                 'tanggal_selesai' => '2028-01-31',
-                'status'          => 'aktif',
+                'status'          => 'direncanakan',
             ],
         ], false);
     }
@@ -113,29 +114,28 @@ class KelasSeederComponent extends Seeder
 class JadwalKegiatanSeederComponent extends Seeder
 {
     public function run()
-    {        
+    {
         $this->truncate('jadwal_kegiatan');
-     
-        $this->insert('jadwal_kegiatan', [
+
+        $this->insert('jadwal_kegiatan', [            
             [
-                'periode_akademik_id' => '1', 
-                'nama' => 'Pengajuan Topik Skripsi dan Dosen Pembimbing',
-                'deskripsi' => 'Pengajuan topik skripsi dan dosen pembimbing untuk mahasiswa yang akan memulai penelitian skripsi.',
-                'jenis_kegiatan' => '-',
-                'tanggal_mulai'   => '2026-12-01',
-                'tanggal_selesai' => '2026-12-03',
-                'status'          => 'Berlangsung'
+                'periode_akademik_id' => 1,
+                'nama' => 'Pendaftaran',
+                'deskripsi' => 'Periode pendaftaran dan pengajuan pembahasan.',
+                'jenis_kegiatan' => 'pendaftaran',
+                'tanggal_mulai'   => '2026-12-12 00:00:00',
+                'tanggal_selesai' => '2026-12-31 23:59:59',
+                'status'          => 'aktif',
             ],
             [
-                'periode_akademik_id' => '1', 
-                'nama' => 'Pembagian Dosen Pembimbing',
-                'deskripsi' => 'Pembagian dosen pembimbing untuk mahasiswa yang telah mengajukan topik skripsi.',
-                'jenis_kegiatan' => '-',
-                'tanggal_mulai'   => '2026-12-06',
-                'tanggal_selesai' => '2026-12-06',
-                'status'          => 'Terjadwal'
-            ],
-            
+                'periode_akademik_id' => 1,
+                'nama' => 'Pendaftaran Pembahasan',
+                'deskripsi' => 'Periode pengajuan pembahasan untuk pendaftaran.',
+                'jenis_kegiatan' => 'pendaftaran_pembahasan',
+                'tanggal_mulai'   => '2026-12-12 00:00:00',
+                'tanggal_selesai' => '2026-12-31 23:59:59',
+                'status'          => 'aktif',
+            ],            
         ], false);
     }
 }

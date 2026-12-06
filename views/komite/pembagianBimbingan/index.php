@@ -1,4 +1,5 @@
 <?php
+// Deployment tracking: daftar calon dan penugasan pembimbing dikelola per mahasiswa.
 $slug      = 'komite/pembagian-bimbingan';
 $modalName = 'PembagianBimbingan';
 $up        = '../..';
@@ -17,7 +18,7 @@ $modalFormId       = 'modalForm' . $modalName;
 
 $rows           = $rows ?? [];
 $dosenList      = $dosenList ?? [];
-$pilihanKelompok = $pilihanKelompok ?? [];
+$pilihanMahasiswa = $pilihanMahasiswa ?? [];
 $search         = $search ?? '';
 $total          = (int) ($total ?? count($rows));
 $perPage        = (int) ($perPage ?? 10);

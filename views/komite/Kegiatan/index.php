@@ -259,11 +259,11 @@ if (is_file($formFile)) {
                                                     <?php if ($key === 'status'): ?>
                                                         <?php /* UBAH MANUAL: tampilan khusus kolom status (badge) */ ?>
                                                         <?php if ($cell === 'berlangsung'): ?>
-                                                            <span class="badge rounded-pill badge-keg badge-berlangsung fw-semibold"><i class="bi bi-circle-fill" style="font-size: .45rem;"></i> Berlangsung</span>
+                                                            <span class="badge rounded-pill badge-berlangsung fw-semibold"><i class="bi bi-circle-fill" style="font-size: .45rem;"></i> Berlangsung</span>
                                                         <?php elseif ($cell === 'selesai'): ?>
-                                                            <span class="badge rounded-pill badge-keg badge-selesai fw-semibold"><i class="bi bi-circle-fill" style="font-size: .45rem;"></i> Selesai</span>
+                                                            <span class="badge rounded-pill badge-aktif fw-semibold"><i class="bi bi-circle-fill" style="font-size: .45rem;"></i> Selesai</span>
                                                         <?php else: ?>
-                                                            <span class="badge rounded-pill badge-keg badge-terjadwal fw-semibold"><i class="bi bi-circle-fill" style="font-size: .45rem;"></i> Terjadwal</span>
+                                                            <span class="badge rounded-pill badge-draft fw-semibold"><i class="bi bi-circle-fill" style="font-size: .45rem;"></i> Terjadwal</span>
                                                         <?php endif; ?>
                                                     <?php elseif ($key === 'mulai' || $key === 'selesai'): ?>
                                                         <?= htmlspecialchars(tglIndo($cell)) ?>

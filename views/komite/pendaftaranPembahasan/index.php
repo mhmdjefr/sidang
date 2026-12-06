@@ -1,5 +1,6 @@
 <?php
 // views/komite/pendaftaranPembahasan/index.php
+// Deployment tracking: identitas kelompok dan jumlah anggota dibaca dari pendaftaran induk.
 // ====================================================================
 // PENGATURAN HALAMAN INI
 // ====================================================================

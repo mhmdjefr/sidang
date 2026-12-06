@@ -97,16 +97,16 @@ require __DIR__ . '/form.php';
                                             <td class="py-2"><?= $e($row['periode'] ?? '-') ?></td>
                                             <td class="py-2">
                                                 <?php if ((int) ($row['boleh_ubah'] ?? 0) !== 1): ?>
-                                                    <span class="badge rounded-pill badge-berlangsung fw-semibold"><i class="bi bi-circle-fill" aria-hidden="true"></i> Terkunci</span>
+                                                    <span class="badge rounded-pill badge-berlangsung fw-semibold"><i class="bi bi-circle-fill" aria-hidden="true" style="font-size: .45rem;"></i> Terkunci</span>
                                                 <?php else: ?>
-                                                    <span class="badge rounded-pill badge-draft fw-semibold"><i class="bi bi-circle-fill" aria-hidden="true"></i> Draft</span>
-                                                <?php endif; ?>
+                                                    <span class="badge rounded-pill badge-draft fw-semibold"><i class="bi bi-circle-fill" aria-hidden="true" style="font-size: .45rem;"></i> Draft</span>
+                                                <?php endif; ?>                                                
                                             </td>
                                             <td class="py-2"><?= $e($formatTanggal($row['dikunci_pada'] ?? null)) ?></td>
                                             <td class="py-2 text-center">
                                                 <a class="btn btn-lihat btn-sm"
                                                    href="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $row['id']) ?>">
-                                                    Rubrik
+                                                    Ubah Rubrik
                                                 </a>
                                             </td>
                                             <td class="py-2 text-center">

@@ -1,5 +1,6 @@
 <?php
 
+// Deployment tracking: assignment operations use individual mahasiswa IDs.
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/ManajemenBimbinganModel.php';
 
@@ -214,14 +215,14 @@ class ManajemenBimbinganSemproModel
         return $this->assignmentModel->getPilihanPembagianBimbingan();
     }
 
-    public function createPembagianBimbingan($dosenId, array $kelompokIds)
+    public function createPembagianBimbingan($dosenId, array $mahasiswaIds)
     {
-        return $this->assignmentModel->createPembagianBimbingan($dosenId, $kelompokIds);
+        return $this->assignmentModel->createPembagianBimbingan($dosenId, $mahasiswaIds);
     }
 
-    public function updatePembagianBimbingan($dosenId, array $kelompokIds)
+    public function updatePembagianBimbingan($dosenId, array $mahasiswaIds)
     {
-        return $this->assignmentModel->updatePembagianBimbingan($dosenId, $kelompokIds);
+        return $this->assignmentModel->updatePembagianBimbingan($dosenId, $mahasiswaIds);
     }
 
 }

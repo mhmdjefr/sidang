@@ -96,6 +96,7 @@ class MahasiswaSeederComponent extends Seeder
                 'program_studi_id' => $ti,
                 'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $ti, 'nama' => 'Reguler A']),
                 'angkatan'         => 2023,
+                'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
             [
@@ -106,6 +107,7 @@ class MahasiswaSeederComponent extends Seeder
                 'program_studi_id' => $ti,
                 'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $ti, 'nama' => 'Reguler B']),
                 'angkatan'         => 2023,
+                'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
             [
@@ -116,6 +118,7 @@ class MahasiswaSeederComponent extends Seeder
                 'program_studi_id' => $tmj,
                 'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $tmj, 'nama' => 'Reguler A']),
                 'angkatan'         => 2023,
+                'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
             [
@@ -126,6 +129,7 @@ class MahasiswaSeederComponent extends Seeder
                 'program_studi_id' => $tmd,
                 'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $tmd, 'nama' => 'Reguler B']),
                 'angkatan'         => 2023,
+                'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
             [
@@ -136,6 +140,7 @@ class MahasiswaSeederComponent extends Seeder
                 'program_studi_id' => $tmd,
                 'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $tmd, 'nama' => 'Reguler C']),
                 'angkatan'         => 2023,
+                'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
 
@@ -148,6 +153,7 @@ class MahasiswaSeederComponent extends Seeder
                 'program_studi_id' => $ti,
                 'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $ti, 'nama' => 'Reguler C']),
                 'angkatan'         => 2023,
+                'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
             [
@@ -158,6 +164,7 @@ class MahasiswaSeederComponent extends Seeder
                 'program_studi_id' => $tmj,
                 'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $tmj, 'nama' => 'Reguler B']),
                 'angkatan'         => 2023,
+                'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
             [
@@ -168,6 +175,7 @@ class MahasiswaSeederComponent extends Seeder
                 'program_studi_id' => $tmd,
                 'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $tmd, 'nama' => 'Reguler A']),
                 'angkatan'         => 2023,
+                'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
             [
@@ -178,6 +186,7 @@ class MahasiswaSeederComponent extends Seeder
                 'program_studi_id' => $ti,
                 'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $ti, 'nama' => 'Reguler A']),
                 'angkatan'         => 2023,
+                'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
             [
@@ -188,6 +197,7 @@ class MahasiswaSeederComponent extends Seeder
                 'program_studi_id' => $tmj,
                 'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $tmj, 'nama' => 'Reguler A']),
                 'angkatan'         => 2023,
+                'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
             [
@@ -198,6 +208,7 @@ class MahasiswaSeederComponent extends Seeder
                 'program_studi_id' => $tmd,
                 'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $tmd, 'nama' => 'Reguler B']),
                 'angkatan'         => 2023,
+                'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
             [
@@ -208,6 +219,7 @@ class MahasiswaSeederComponent extends Seeder
                 'program_studi_id' => $ti,
                 'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $ti, 'nama' => 'Reguler B']),
                 'angkatan'         => 2023,
+                'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
         ], false);

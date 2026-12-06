@@ -1,4 +1,5 @@
 <?php
+// Deployment tracking: kegagalan notifikasi tidak membatalkan penerimaan pendaftaran.
 // controllers/komite/PendaftaranPembahasan.php
 // Halaman pendaftaran pembahasan untuk komite.
 // Actions: index (GET), accept (POST), reject (POST)
@@ -76,19 +77,36 @@ class PendaftaranPembahasan
     {
         try {
             $result = $this->model->terima($id);
-            if ($result) {
+        } catch (\Throwable $e) {
+            $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Gagal menerima pendaftaran: ' . $e->getMessage()];
+            header('Location: ' . BASE_URL . '/' . $this->slug);
+            exit;
+        }
+
+        if (!$result) {
+            $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Pendaftaran tidak ditemukan atau sudah diproses.'];
+        } else {
+            $msg = 'Pendaftaran berhasil diterima.';
+            $type = 'success';
+
+            try {
                 require_once __DIR__ . '/../../core/NotificationMailer.php';
                 $mailRes = NotificationMailer::sendPendaftaranPembahasanResult((int) $id, true);
-                $msg = 'Pendaftaran berhasil diterima.';
                 if ($mailRes['sent'] > 0) {
                     $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} mahasiswa.";
                 }
-                $_SESSION['flash'] = ['type' => 'success', 'message' => $msg];
-            } else {
-                $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Pendaftaran tidak ditemukan atau sudah diproses.'];
+                if (!empty($mailRes['errors'])) {
+                    $errorCount = count($mailRes['errors']);
+                    $firstError = $mailRes['errors'][0];
+                    $msg .= " {$errorCount} notifikasi email gagal. Penyebab: {$firstError}";
+                    $type = 'warning';
+                }
+            } catch (\Throwable $e) {
+                $msg .= ' Namun notifikasi email gagal dikirim: ' . $e->getMessage();
+                $type = 'warning';
             }
-        } catch (\Throwable $e) {
-            $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Gagal menerima pendaftaran: ' . $e->getMessage()];
+
+            $_SESSION['flash'] = ['type' => $type, 'message' => $msg];
         }
 
         header('Location: ' . BASE_URL . '/' . $this->slug);
@@ -111,19 +129,36 @@ class PendaftaranPembahasan
 
         try {
             $result = $this->model->tolak($id, $alasan);
-            if ($result) {
+        } catch (\Throwable $e) {
+            $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Gagal menolak pendaftaran: ' . $e->getMessage()];
+            header('Location: ' . BASE_URL . '/' . $this->slug);
+            exit;
+        }
+
+        if ($result) {
+            $msg = 'Pendaftaran telah ditolak.';
+            $type = 'success';
+
+            try {
                 require_once __DIR__ . '/../../core/NotificationMailer.php';
                 $mailRes = NotificationMailer::sendPendaftaranPembahasanResult((int) $id, false, $alasan);
-                $msg = 'Pendaftaran telah ditolak.';
                 if ($mailRes['sent'] > 0) {
                     $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} mahasiswa.";
                 }
-                $_SESSION['flash'] = ['type' => 'success', 'message' => $msg];
-            } else {
-                $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Pendaftaran tidak ditemukan atau sudah diproses.'];
+                if (!empty($mailRes['errors'])) {
+                    $errorCount = count($mailRes['errors']);
+                    $firstError = $mailRes['errors'][0];
+                    $msg .= " {$errorCount} notifikasi email gagal. Penyebab: {$firstError}";
+                    $type = 'warning';
+                }
+            } catch (\Throwable $e) {
+                $msg .= ' Namun notifikasi email gagal dikirim: ' . $e->getMessage();
+                $type = 'warning';
             }
-        } catch (\Throwable $e) {
-            $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Gagal menolak pendaftaran: ' . $e->getMessage()];
+
+            $_SESSION['flash'] = ['type' => $type, 'message' => $msg];
+        } else {
+            $_SESSION['flash'] = ['type' => 'danger', 'message' => 'Pendaftaran tidak ditemukan atau sudah diproses.'];
         }
 
         header('Location: ' . BASE_URL . '/' . $this->slug);

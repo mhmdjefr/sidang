@@ -1,14 +1,183 @@
-DOKUMENTASI PENGELOMPOKAN TABEL - DATABASE pbl_sidang
+DOKUMENTASI DATABASE pbl_sidang
 ============================================================
-Sumber: pbl_sidang.dbml (TableGroup) dan dump SQL pbl_sidang.
-Total: 42 tabel, 9 grup, 56 foreign key.
-Bagian 4-8 mendokumentasikan 6 view, 5 function, 6 procedure, dan 35 trigger.
-Bagian 9 mendokumentasikan detail perubahan dari empat migrasi terbaru:
-PreparePenilaianSidang, UbahSidangPermahasiswa, CreateRevisiTable, dan
-SupportMultiPesertaSidang.
+Sumber skema: seluruh 30 file db/migrations, diurutkan menurut timestamp.
+Snapshot saat ini: 47 tabel, 9 grup, 62 foreign key, 5 view,
+5 function, 6 procedure, dan 29 trigger.
+Migration terakhir: 20261205115140_finalisasi_komite.php.
+
+PENTING: Snapshot saat ini di bagian 0 adalah acuan untuk skema terkini.
+Bagian 1-8 adalah peta historis dari rancangan dan definisi sebelumnya;
+beberapa nama tabel, relasi, view, function, dan aturan trigger di sana
+sudah berubah. Untuk skema yang berlaku, gunakan bagian 0 dan file migration
+berurutan. Bagian 9 mencatat riwayat perubahan tersebut.
 
 
-1. ISI DARI 9 GRUP
+0. SNAPSHOT SKEMA SAAT INI
+============================================================
+
+0a. Tabel per grup (47 tabel)
+------------------------------------------------------------
+GRUP 1 - AKUN & AKSES (6)
+  akun, akun_role, role, role_akses, akses, modul_akses.
+  role kini memiliki status dan authority_level. Level default role kustom
+  10; dosen/pembimbing/penguji/mahasiswa 40; komite 80; superadmin 100.
+
+GRUP 2 - PROFIL PENGGUNA (6)
+  mahasiswa, data_pribadi_mahasiswa, orang_tua, orang_tua_mahasiswa,
+  dosen, komite.
+  mahasiswa memiliki semester (default 1) dan tahun_akademik (nullable).
+  dosen memiliki kuota_bimbingan (default 10).
+
+GRUP 3 - MASTER AKADEMIK (10)
+  periode_akademik, jurusan, program_studi, kelas, aturan_tahap,
+  aturan_kompen, jadwal_kegiatan, ruang, gedung, ruangan.
+  ruang adalah master lokasi lama berisi teks gedung/nama/kode. gedung dan
+  ruangan adalah master terpisah; ruangan merujuk gedung.
+
+GRUP 4 - KELOMPOK (2)
+  kelompok, anggota_kelompok.
+  kelompok.jenis_penelitian tersedia kembali (VARCHAR(12), NOT NULL,
+  default 'kelompok'); anggota_kelompok tidak lagi memiliki peran
+  ketua/anggota. Generated column mahasiswa_aktif_key tetap membatasi
+  mahasiswa aktif hanya pada satu kelompok dalam satu periode.
+
+GRUP 5 - PEMBAHASAN & USULAN TOPIK (6)
+  topik, topik_dosen, pembahasan, referensi_pembahasan,
+  usulan_topik_dosen, usulan_judul_dosen.
+  pembahasan.topik_id kini nullable; usulan topik dapat merujuk topik yang
+  sudah ada atau mengusulkan nama topik baru.
+
+GRUP 6 - PENDAFTARAN (4)
+  pendaftaran, pilihan_dosen, pendaftaran_pembahasan, pendaftaran_sidang.
+  pendaftaran.kelompok_id nullable. pendaftaran_sidang menyimpan
+  mahasiswa_id langsung dan tidak lagi menyimpan kelompok_id.
+  pilihan_dosen memiliki mahasiswa_id nullable, sehingga pilihan dapat
+  dikaitkan dengan mahasiswa.
+
+GRUP 7 - BIMBINGAN (5)
+  jadwal_bimbingan, bimbingan, logbook_mahasiswa,
+  persetujuan_pembimbing, bimbingan_mahasiswa.
+  Penugasan dosen pembimbing kini per mahasiswa melalui bimbingan_mahasiswa;
+  satu pembimbing aktif per mahasiswa ditegakkan oleh generated column unik.
+  persetujuan_pembimbing juga per mahasiswa dan tahap, tanpa kelompok_id.
+
+GRUP 8 - RUBRIK (2)
+  versi_kriteria, kriteria_nilai. kriteria_nilai memiliki deskripsi dan
+  kolom peran nullable.
+
+GRUP 9 - SIDANG & PENILAIAN (6)
+  sidang, penguji_sidang, peserta_sidang, penilaian_sidang, revisi,
+  riwayat_penilaian. Satu sidang dapat memiliki banyak peserta.
+  sidang.mahasiswa_id dan kelompok_id nullable; peserta_sidang.kelompok_id
+  juga nullable. Nilai akhir dan hasil tersimpan per peserta.
+
+0b. Relasi penting dan perubahan bentuk data
+------------------------------------------------------------
+  - Pendaftaran dapat terkait ke kelompok (kelompok_id nullable), sedangkan
+    pendaftaran_sidang dan pilihan_dosen dapat ditautkan langsung ke mahasiswa.
+    pendaftaran_sidang tidak memiliki kolom kelompok_id. sidang.kelompok_id
+    dan peserta_sidang.kelompok_id kini nullable untuk sidang tanpa kelompok.
+    FK komposit kelompok/mahasiswa tidak memvalidasi keanggotaan saat
+    kelompok_id NULL; peserta_sidang.mahasiswa_id tetap memiliki FK tersendiri
+    ke mahasiswa.
+  - pendaftaran_pembahasan sekarang merujuk pendaftaran dan mahasiswa secara
+    terpisah; relasi pembahasan tetap menjaga mahasiswa sebagai pemilik.
+  - Pembimbing dan persetujuan pembimbing sudah berorientasi mahasiswa,
+    bukan kelompok. Tabel dosen_pembimbing_kelompok sudah dihapus.
+  - Kelompok tetap menjadi relasi anggota mahasiswa. Kolom jenis_penelitian
+    dikembalikan pada migration finalisasi komite; peran ketua dan view
+    v_ketua_kelompok tetap dihapus.
+  - sidang.kelompok_id dan mahasiswa_id dapat NULL. peserta_sidang.kelompok_id
+    juga dapat NULL dan tetap memiliki FK komposit ke
+    anggota_kelompok, tetapi tidak memiliki FK ke sidang.
+  - FK peserta_sidang.sidang_id -> sidang.id yang dilepas pada migration
+    multi-peserta belum diganti. Baris peserta dapat menunjuk sidang yang
+    tidak ada; ini celah integritas yang perlu dipertimbangkan.
+  - riwayat_penilaian sengaja tidak memiliki FK (log append-only).
+  - Tabel ruang serta pasangan gedung/ruangan hidup berdampingan. Kolom
+    sidang.lokasi tetap teks, tanpa FK ke salah satu master lokasi.
+
+0c. Objek database aktif
+------------------------------------------------------------
+VIEW (5)
+  v_fakta_penilaian, v_kesiapan_sidang, v_kompen_skripsi,
+  v_nilai_peserta, v_validasi_nilai_akhir.
+  v_ketua_kelompok telah dihapus pada migration peralihan pembimbing.
+  Rumus v_nilai_peserta: proposal = SUM(rata-rata nilai x bobot);
+  skripsi = rata-rata tertimbang SUM(nilai x bobot)/SUM(bobot).
+
+FUNCTION (5)
+  fn_bimbingan_selesai(mahasiswa_id, tahap)
+  fn_disetujui_pembimbing(mahasiswa_id, tahap)
+  fn_sidang_final(sidang_id)
+  fn_tanggal_layak_skripsi(mahasiswa_id)
+  fn_tanggal_syarat_terpenuhi(mahasiswa_id, tahap)
+  Fungsi persyaratan kini menggunakan mahasiswa sebagai parameter;
+  fn_sidang_final tetap memakai sidang_id. Signature lama yang menerima
+  kelompok_id sudah tidak berlaku.
+
+PROCEDURE (6)
+  sp_buka_pendaftaran_skripsi, sp_finalisasi_sidang,
+  sp_validasi_jadwal_bimbingan, sp_validasi_jadwal_sidang,
+  sp_validasi_penilaian, sp_validasi_periode_sidang.
+  sp_buka_pendaftaran_skripsi membuka baris per mahasiswa dari
+  pendaftaran_pembahasan pada pendaftaran yang diterima.
+
+TRIGGER (29)
+  Migrasi 20261203064654 mengganti aturan pembimbing, bimbingan,
+  persetujuan, pendaftaran, pendaftaran sidang, peserta, dan penguji agar
+  sesuai relasi per mahasiswa. Trigger kelompok/ketua lama dilepas; dua
+  trigger bimbingan_mahasiswa ditambahkan. Aturan penilaian dan finalisasi
+  dari migrasi sebelumnya tetap aktif, termasuk jumlah penilai yang
+  berbeda untuk proposal dan skripsi. trg_sidang_ai sudah dihapus; insert
+  sidang tidak lagi otomatis mengunci versi rubrik.
+
+0d. Migration lanjutan setelah perubahan multi-peserta
+------------------------------------------------------------
+  20261130110000_make_pembahasan_topik_id_nullable:
+    pembahasan.topik_id menjadi nullable.
+  20261201150814_change_trigger:
+    pembimbing dilarang menjadi penguji dan sebaliknya hanya untuk sidang
+    proposal; mengganti trigger sidang.
+  20261203064654_ubah_pembimbing_permahasiswa:
+    memindahkan penugasan pembimbing dari kelompok ke mahasiswa; menghapus
+    dosen_pembimbing_kelompok, kolom peran/jenis_penelitian, dan
+    v_ketua_kelompok; menambah bimbingan_mahasiswa, ruang,
+    dosen.kuota_bimbingan, mahasiswa.semester, kriteria_nilai.peran;
+    mengubah relasi pendaftaran menjadi mendukung mahasiswa/kelompok.
+  20261203140000_add_tahun_akademik_to_mahasiswa:
+    menambah mahasiswa.tahun_akademik nullable.
+  20261203140500_add_mahasiswa_id_to_pilihan_dosen:
+    menambah pilihan_dosen.mahasiswa_id nullable, FK ke mahasiswa,
+    index unik (pendaftaran_id, mahasiswa_id, dosen_id).
+  20261204110000_create_topik_dosen_usulan:
+    membuat usulan_topik_dosen dan usulan_judul_dosen.
+  20261204113500_create_gedung_ruangan:
+    membuat master gedung dan ruangan.
+  20261204115800_seed_role_access:
+    mengisi role dasar serta akses controller; bukan perubahan struktur.
+  20261204120800_extend_role_management:
+    menambah role.status.
+  20261204121800_create_module_catalog:
+    membuat modul_akses.
+  20261204123000_add_role_authority_levels:
+    menambah role.authority_level dan role superadmin.
+  20261205115140_finalisasi_komite:
+    membuat sidang.kelompok_id dan peserta_sidang.kelompok_id nullable;
+    menambah FK peserta_sidang.mahasiswa_id ke mahasiswa, mengubah
+    v_fakta_penilaian agar tetap menampilkan sidang tanpa kelompok, dan
+    mengembalikan kelompok.jenis_penelitian (VARCHAR(12) NOT NULL DEFAULT
+    'kelompok'), serta menghapus trg_sidang_ai agar insert sidang tidak
+    otomatis mengunci versi rubrik. Rollback mengembalikan kedua kolom
+    sidang ke NOT NULL, menghapus kelompok.jenis_penelitian, dan membuat
+    kembali trigger tersebut.
+
+Perhitungan jumlah objek di atas berdasarkan skema sesudah seluruh migration
+up berjalan berurutan. Migration data/seed dapat menghasilkan baris sesuai
+controller dan data yang tersedia saat migration dijalankan.
+
+
+1. ISI DARI 9 GRUP (PETA HISTORIS)
 ============================================================
 
 GRUP 1 - AKUN & AKSES  (6 tabel)
@@ -83,7 +252,7 @@ GRUP 9 - SIDANG & PENILAIAN  (6 tabel)
   - riwayat_penilaian           log perubahan nilai saja (append-only, tanpa FK)
 
 
-2. LETAK 9 GRUP DI DBDIAGRAM (SARAN)
+2. LETAK 9 GRUP DI DBDIAGRAM (SARAN; PETA HISTORIS)
 ============================================================
 Susun mengikuti alur proses (daftar -> bimbingan -> sidang).
 Grup 2 (Profil Pengguna) ditaruh di tengah karena tabel mahasiswa
@@ -111,7 +280,7 @@ Catatan penempatan:
   - Posisi tabel tidak bisa diatur lewat DBML; seret manual di dbdiagram.
 
 
-3. HUBUNGAN ANTAR GRUP
+3. HUBUNGAN ANTAR GRUP (PETA HISTORIS)
 ============================================================
 
 3a. Ringkasan: grup -> bergantung pada grup (arah panah FK)
@@ -257,7 +426,7 @@ Perubahan relasi terbaru (detail lengkap ada di bagian 9):
     berlaku lagi.
 
 
-4. VIEW (6)  - migrasi 20261114070013_create_views
+4. VIEW (6)  - definisi awal; bukan inventaris view terkini
 ============================================================
 Semua view hanya dibaca (SELECT). Urutan pembuatan: v_nilai_peserta
 harus ada sebelum v_validasi_nilai_akhir.
@@ -313,7 +482,7 @@ v_validasi_nilai_akhir
   View kosong = semua nilai tersimpan konsisten.
 
 
-5. FUNCTION (5)  - migrasi 20261114070011_create_functions
+5. FUNCTION (5)  - definisi awal; signature terkini di bagian 0
 ============================================================
 fn_bimbingan_selesai(mahasiswa_id, tahap) -> INT
   Jumlah bimbingan mahasiswa pada tahap itu yang berstatus 'selesai'.
@@ -338,7 +507,7 @@ fn_tanggal_syarat_terpenuhi(kelompok_id, mahasiswa_id, tahap) -> DATE
   persetujuan pembimbing. NULL bila salah satunya belum terpenuhi.
 
 
-6. PROCEDURE (6)  - migrasi 20261114070012_create_procedures
+6. PROCEDURE (6)  - definisi awal; implementasi terkini di bagian 0
 ============================================================
 sp_buka_pendaftaran_skripsi()
   Membuat pendaftaran_sidang jenis 'skripsi' (percobaan_ke 1, status
@@ -370,7 +539,7 @@ sp_validasi_periode_sidang(periode_id, tanggal)
   Error bila tanggal sidang di luar tanggal_mulai/tanggal_selesai periode.
 
 
-7. TRIGGER (35)  - migrasi 20261114070014_create_triggers
+7. TRIGGER (35)  - definisi awal; bukan inventaris trigger terkini
 ============================================================
 Kode nama: bi = BEFORE INSERT, bu = BEFORE UPDATE, bd = BEFORE DELETE,
 ai = AFTER INSERT, au = AFTER UPDATE, ad = AFTER DELETE.
@@ -476,7 +645,7 @@ versi_kriteria  (trg_versi_kriteria_bu)
     otomatis. (Diubah oleh SupportMultiPesertaSidang, lihat 9d.)
 
 
-8. PETA PEMANGGILAN (siapa memakai siapa)
+8. PETA PEMANGGILAN (definisi awal; lihat snapshot bagian 0 untuk kondisi kini)
 ============================================================
 Procedure -> function/view
   sp_buka_pendaftaran_skripsi   -> fn_tanggal_layak_skripsi
@@ -507,13 +676,10 @@ Urutan migrasi: 10 kolom generated, 11 function, 12 procedure, 13 view,
 14 trigger. Rollback berjalan terbalik (14 -> 10).
 
 
-9. RIWAYAT MIGRASI TERBARU (4 migrasi perubahan skema)
+9. RIWAYAT MIGRASI PERUBAHAN SKEMA
 ============================================================
-Keempat migrasi dijalankan SETELAH migrasi dasar (grup 1-9) dan migrasi 10-14
-(generated column, function, procedure, view, trigger). Urutan antar ketiganya
-tidak saling bergantung: sidang/pendaftaran_sidang hanya diubah
-UbahSidangPermahasiswa, pendaftaran/kriteria_nilai hanya PreparePenilaianSidang,
-dan penilaian_sidang/riwayat_penilaian/revisi hanya CreateRevisiTable.
+Migrasi 9a-9d di bawah adalah perubahan historis setelah migrasi dasar.
+Perubahan berikutnya dan ringkasan kondisi final ada di bagian 0 dan 9e.
 Catatan: DDL MySQL tidak atomik (implicit commit), jadi bila migrasi gagal di
 tengah jalan, kondisi skema bisa setengah berubah dan perlu diperiksa manual
 sebelum menjalankan ulang.
@@ -823,23 +989,271 @@ Rollback (down)
     sidang.mahasiswa_id NOT NULL, lalu unique uq_peserta_satu_per_sidang dan
     FK fk_peserta_sidang_mhs.
 
-MIGRASI 20261203064654 - Pembimbing per mahasiswa
+9e. 20261203064654 - Pembimbing per mahasiswa dan penyesuaian model
+------------------------------------------------------------
+Migration ini merupakan perubahan besar setelah 9d; rincian skema akhir
+dirangkum di bagian 0. Perubahan utama:
   UP
-  - dosen_pembimbing_kelompok dipindahkan ke bimbingan_mahasiswa berdasarkan
-    anggota kelompok yang disetujui. Jika seorang mahasiswa memiliki beberapa
-    pembimbing aktif, baris dengan id terbesar tetap aktif; sisanya menjadi
-    selesai.
-  - persetujuan_pembimbing.kelompok_id dihapus dan keunikannya menjadi
-    (mahasiswa_id, tahap).
-  - Seed kelompok dan persetujuan menggunakan skema baru.
-  - bimbingan_mahasiswa tidak menyimpan tanggal penugasan/selesai, sehingga
-    tanggal tersebut tidak ikut dipertahankan saat migrasi.
+  - Penugasan dosen pembimbing dimigrasikan ke bimbingan_mahasiswa per
+    mahasiswa. Jika mahasiswa memiliki beberapa pembimbing aktif, hanya
+    baris dengan id terbesar yang tetap aktif; lainnya menjadi selesai.
+    tanggal_penugasan dan tanggal_selesai dari dosen_pembimbing_kelompok
+    tidak memiliki kolom tujuan dan tidak ikut dipertahankan.
+  - persetujuan_pembimbing.kelompok_id dihapus; unik menjadi
+    (mahasiswa_id, tahap). Fungsi, view, trigger, dan procedure terkait
+    diubah agar memakai mahasiswa_id.
+  - kelompok.jenis_penelitian, anggota_kelompok.peran dan constraint ketua,
+    dosen_pembimbing_kelompok, serta view v_ketua_kelompok dihapus.
+  - pendaftaran.kelompok_id menjadi nullable; kelompok_id dihapus dari
+    pendaftaran_pembahasan dan pendaftaran_sidang. Tabel pendaftaran_sidang
+    tetap per mahasiswa.
+  - Ditambahkan bimbingan_mahasiswa, ruang, dosen.kuota_bimbingan,
+    mahasiswa.semester, dan kriteria_nilai.peran.
+  - Aturan mengajukan pendaftaran kini berbeda untuk pendaftaran dengan
+    kelompok dan tanpa kelompok; prosedur buka skripsi membaca
+    pendaftaran_pembahasan per mahasiswa.
 
   DOWN
-  - dosen_pembimbing_kelompok dipulihkan dengan struktur tanggal dan unique
-    pembimbing aktif yang sesuai skema lama. Karena tanggal tidak tersimpan
-    pada skema baru, tanggal_penugasan yang dipulihkan memakai tanggal hari
-    rollback; tanggal_selesai juga memakai tanggal tersebut untuk baris selesai.
-  - Rollback ditolak bila anggota satu kelompok memiliki pembimbing aktif
-    berbeda atau persetujuan tidak bisa dipasangkan kembali ke anggota yang
-    disetujui.
+  - Memulihkan tabel dan aturan berbasis kelompok; tanggal penugasan yang
+    tidak disimpan dalam bimbingan_mahasiswa tidak dapat dipulihkan persis.
+  - Rollback ditolak jika satu kelompok memiliki pembimbing aktif berbeda
+    atau persetujuan tidak dapat dipasangkan kembali ke anggota disetujui.
+
+
+9f. 20261203140000 - Tahun akademik mahasiswa
+------------------------------------------------------------
+Tujuan: menyimpan tahun akademik mahasiswa secara eksplisit.
+
+UP
+  - Jika belum ada, menambahkan mahasiswa.semester sebagai TINYINT UNSIGNED
+    NOT NULL DEFAULT 1 setelah angkatan. Pengecekan ini membuat migrasi dapat
+    berjalan pada skema yang belum memiliki kolom semester.
+  - Jika belum ada, menambahkan mahasiswa.tahun_akademik VARCHAR(9) NULL
+    setelah semester, dengan komentar contoh "2026/2027".
+
+DOWN
+  - Menghapus mahasiswa.tahun_akademik bila ada.
+  - mahasiswa.semester tidak dihapus oleh rollback ini.
+
+
+9g. 20261203140500 - Pilihan dosen per mahasiswa
+------------------------------------------------------------
+Tujuan: pilihan_dosen dapat ditautkan ke mahasiswa, bukan hanya ke
+pendaftaran.
+
+UP
+  1. Jika belum ada, menambahkan pilihan_dosen.mahasiswa_id BIGINT UNSIGNED
+     NULL setelah pendaftaran_id.
+  2. Mengisi mahasiswa_id yang masih NULL berdasarkan
+     pendaftaran_pembahasan: untuk tiap pendaftaran_id, menggunakan
+     mahasiswa_id terkecil. Baris pilihan tanpa pasangan pendaftaran_pembahasan
+     tetap NULL.
+  3. Menambahkan indeks unik
+     uq_pilihan_dosen_pendaftaran_mhs_dosen
+     (pendaftaran_id, mahasiswa_id, dosen_id), lalu menghapus indeks lama
+     (pendaftaran_id, dosen_id).
+  4. Menambahkan idx_pilihan_dosen_mahasiswa pada mahasiswa_id dan FK
+     fk_pilihan_dosen_mahasiswa ke mahasiswa.id ON DELETE CASCADE.
+
+DOWN
+  - Menghapus FK mahasiswa, mengembalikan indeks unik
+    uq_pilihan_dosen_pendaftaran_dosen (pendaftaran_id, dosen_id), lalu
+    menghapus indeks gabungan dan kolom mahasiswa_id.
+  - Nilai mahasiswa_id hasil backfill ikut hilang.
+  - Rollback dapat gagal jika data saat ini memiliki dosen duplikat dalam
+    satu pendaftaran tetapi pada mahasiswa yang berbeda, karena batas unik
+    lama tidak membedakan mahasiswa.
+
+
+9h. 20261204110000 - Usulan topik dan judul dosen
+------------------------------------------------------------
+Tujuan: menyediakan penyimpanan usulan topik dosen, termasuk usulan topik
+baru maupun judul yang terkait dengan usulan tersebut.
+
+UP
+  - Membuat usulan_topik_dosen:
+      id          BIGINT UNSIGNED, PK, auto increment
+      dosen_id    BIGINT UNSIGNED, NOT NULL
+      topik_id    BIGINT UNSIGNED, NULL
+      nama_topik  VARCHAR(120), NOT NULL
+      status      VARCHAR(20), NOT NULL, default 'diajukan'
+      created_at  DATETIME, NOT NULL, default CURRENT_TIMESTAMP
+      updated_at  DATETIME, NOT NULL, default CURRENT_TIMESTAMP,
+                  otomatis diperbarui saat baris berubah
+    Indeks: idx_usulan_topik_dosen_status (dosen_id, status) dan
+    idx_usulan_topik_dosen_topik (topik_id).
+    FK: dosen_id -> dosen.id ON DELETE RESTRICT; topik_id -> topik.id
+    ON DELETE SET NULL.
+  - Membuat usulan_judul_dosen:
+      id                    BIGINT UNSIGNED, PK, auto increment
+      usulan_topik_dosen_id BIGINT UNSIGNED, NOT NULL
+      judul                 VARCHAR(255), NOT NULL
+      status                VARCHAR(20), NOT NULL, default 'diajukan'
+      created_at            DATETIME, NOT NULL, default CURRENT_TIMESTAMP
+      updated_at            DATETIME, NOT NULL, default CURRENT_TIMESTAMP,
+                            otomatis diperbarui saat baris berubah
+    Indeks: idx_usulan_judul_dosen_status
+    (usulan_topik_dosen_id, status).
+    FK: usulan_topik_dosen_id -> usulan_topik_dosen.id ON DELETE CASCADE.
+
+DOWN
+  - Menghapus usulan_judul_dosen terlebih dahulu, lalu usulan_topik_dosen.
+    Seluruh data usulan di kedua tabel ikut terhapus.
+
+
+9i. 20261204113500 - Master gedung dan ruangan
+------------------------------------------------------------
+Tujuan: menambahkan master gedung dan daftar ruangan pada tiap gedung;
+berbeda dari tabel ruang lama.
+
+UP
+  - Membuat gedung:
+      id          BIGINT UNSIGNED, PK, auto increment
+      kode        VARCHAR(20), NOT NULL, unik
+      nama        VARCHAR(120), NOT NULL
+      status      VARCHAR(20), NOT NULL, default 'aktif'
+      created_at  DATETIME, NOT NULL, default CURRENT_TIMESTAMP
+      updated_at  DATETIME, NOT NULL, default CURRENT_TIMESTAMP,
+                  otomatis diperbarui saat baris berubah
+    Indeks unik: uq_gedung_kode (kode).
+  - Membuat ruangan:
+      id          BIGINT UNSIGNED, PK, auto increment
+      gedung_id   BIGINT UNSIGNED, NOT NULL
+      nama        VARCHAR(100), NOT NULL
+      kapasitas   SMALLINT UNSIGNED, NULL
+      status      VARCHAR(20), NOT NULL, default 'aktif'
+      created_at  DATETIME, NOT NULL, default CURRENT_TIMESTAMP
+      updated_at  DATETIME, NOT NULL, default CURRENT_TIMESTAMP,
+                  otomatis diperbarui saat baris berubah
+    Indeks unik: uq_ruangan_gedung_nama (gedung_id, nama).
+    FK: gedung_id -> gedung.id ON DELETE RESTRICT.
+
+DOWN
+  - Menghapus ruangan lalu gedung. Data master di kedua tabel ikut terhapus.
+  - Tabel ruang lama tidak diubah.
+
+
+9j. 20261204115800 - Seed role dan akses controller
+------------------------------------------------------------
+Tujuan: membuat role dasar dan memberi role akses ke modul controller yang
+ada saat migrasi dijalankan. Migrasi ini mengisi data, bukan mengubah struktur.
+
+UP
+  - Membuat role bila belum ada: komite, dosen, pembimbing, penguji, dan
+    mahasiswa, masing-masing dengan deskripsi akses dasar.
+  - Membaca file PHP controller yang tersedia di controllers/komite,
+    controllers/dosen, dan controllers/mahasiswa. Nama file diubah menjadi
+    slug modul lowercase (contoh pola: area/nama-controller-dengan-strip).
+  - Untuk tiap modul, membuat akses view, create, update, dan delete dengan
+    INSERT IGNORE, lalu mengaitkannya melalui role_akses ke role dengan nama
+    area tersebut bila grant belum ada.
+  - Role pembimbing dan penguji dibuat, tetapi migrasi hanya membuat grant
+    untuk area komite, dosen, dan mahasiswa.
+
+DOWN
+  - Untuk file controller yang tersedia saat rollback, menghapus grant
+    role_akses dan baris akses berdasarkan module terkait.
+  - Baris role yang dibuat pada UP tidak dihapus. Karena penghapusan akses
+    tidak mencatat apakah baris sudah ada sebelum migrasi, rollback dapat
+    menghapus akses/grant modul yang sebelumnya sudah tersedia.
+
+
+9k. 20261204120800 - Status role
+------------------------------------------------------------
+Tujuan: menambahkan status untuk mengaktifkan atau menonaktifkan role.
+
+UP
+  - Menambahkan role.status VARCHAR(20) NOT NULL DEFAULT 'aktif'.
+
+DOWN
+  - Menghapus kolom role.status; nilai status yang tersimpan ikut hilang.
+
+
+9l. 20261204121800 - Katalog modul akses
+------------------------------------------------------------
+Tujuan: menyimpan katalog modul yang tersedia untuk pengelolaan akses.
+
+UP
+  - Membuat modul_akses:
+      id          BIGINT UNSIGNED, PK, auto increment
+      module      VARCHAR(100), NOT NULL, unik
+      label       VARCHAR(120), NOT NULL
+      section     VARCHAR(100), NOT NULL
+      source      VARCHAR(20), NOT NULL, default 'route'
+      created_at  DATETIME, NOT NULL, default CURRENT_TIMESTAMP
+      updated_at  DATETIME, NOT NULL, default CURRENT_TIMESTAMP,
+                  otomatis diperbarui saat baris berubah
+    Indeks unik: uq_modul_akses_module (module).
+  - Migrasi membuat tabel kosong; tidak mengisi katalog modul.
+
+DOWN
+  - Menghapus tabel modul_akses beserta seluruh datanya.
+
+
+9m. 20261204123000 - Tingkat otoritas role
+------------------------------------------------------------
+Tujuan: menambahkan tingkat otoritas numerik dan role superadmin.
+
+UP
+  1. Berhenti dengan RuntimeException bila nama role 'superadmin' sudah
+     dipakai; role tersebut harus diganti namanya sebelum migrasi.
+  2. Menambahkan role.authority_level INT UNSIGNED NOT NULL DEFAULT 10.
+  3. Mengisi tingkat awal: komite = 80; dosen, pembimbing, penguji, dan
+     mahasiswa = 40; role lainnya = 10.
+  4. Membuat role superadmin dengan deskripsi "Otoritas tertinggi untuk
+     pengelolaan sistem", status aktif, dan authority_level 100.
+
+DOWN
+  - Menghapus relasi akun_role dan role_akses milik superadmin, lalu
+    menghapus baris role superadmin bila ada.
+  - Menghapus role.authority_level. Nilai otoritas khusus seluruh role lain
+    tidak dipulihkan; setelah kolom dihapus nilai tersebut hilang.
+
+
+9n. 20261205115140 - Finalisasi komite (kelompok opsional & hapus kunci rubrik otomatis)
+------------------------------------------------------------
+Tujuan: mengizinkan sidang dan peserta sidang tidak terkait ke kelompok, serta
+memastikan sidang baru tidak otomatis mengunci versi rubrik yang digunakan.
+Pada skema final sebelumnya, pendaftaran_sidang.kelompok_id sudah dihapus;
+migrasi ini tidak menambahkannya kembali.
+
+UP
+  - Mengubah sidang.kelompok_id menjadi BIGINT UNSIGNED NULL.
+  - Mengubah peserta_sidang.kelompok_id menjadi BIGINT UNSIGNED NULL.
+  - FK komposit kelompok/mahasiswa tetap ada. Jika kelompok_id NULL, MySQL
+    tidak memeriksa FK komposit tersebut; sidang/peserta tanpa kelompok tidak
+    perlu memiliki pasangan anggota_kelompok. peserta_sidang.mahasiswa_id
+    mendapat FK tersendiri ke mahasiswa agar peserta tetap harus merujuk
+    mahasiswa yang valid.
+  - Mengubah v_fakta_penilaian agar memakai LEFT JOIN ke kelompok. Data sidang
+    tanpa kelompok tetap muncul, dengan kelompok_id, nama_kelompok, dan
+    periode_kelompok_id bernilai NULL.
+  - Menghapus trigger trg_sidang_ai.
+  - Tidak mengubah data yang sudah ada maupun kolom versi_kriteria. Versi
+    rubrik yang belum terkunci tetap dapat diedit sesuai tenggat perubahan dan
+    aturan lain.
+
+Dampak
+  - Baris sidang/peserta tidak dihapus dan nilai, penguji, revisi, serta
+    relasi penilaian tetap terhubung melalui id sidang/peserta.
+  - Validasi keanggotaan kelompok dari FK komposit tidak berlaku untuk baris
+    dengan kelompok_id NULL. FK peserta_sidang.mahasiswa_id tetap memastikan
+    mahasiswa ada; sidang juga tetap terkait ke pendaftaran_sidang dan
+    mahasiswa melalui FK yang sudah ada.
+  - Pendaftaran sidang tetap memakai mahasiswa_id dan pendaftaran_id;
+    pendaftaran_sidang tidak memiliki kelompok_id.
+  - Rubrik tidak lagi otomatis terkunci ketika dipakai sidang. Perubahan
+    kriteria setelah sidang dibuat dapat memengaruhi penilaian sidang
+    tersebut. Kunci manual atau mekanisme lain masih dapat mengubah
+    versi_kriteria.dikunci.
+  - Trigger trg_versi_kriteria_bu tetap mengisi dikunci_pada = NOW() jika
+    kolom dikunci diubah dari 0 menjadi 1; trigger tersebut tidak dihapus.
+
+DOWN
+  - Ditolak sebelum perubahan jika masih ada kelompok_id NULL pada sidang
+    atau peserta_sidang.
+  - Setelah semua nilai NULL diisi dengan kelompok yang valid, rollback
+    mengembalikan kedua kolom menjadi NOT NULL dan v_fakta_penilaian kembali
+    memakai JOIN biasa ke kelompok.
+  - Membuat kembali trg_sidang_ai dengan perilaku sebelumnya: setelah INSERT
+    sidang, mengubah versi_kriteria.dikunci dari 0 menjadi 1.

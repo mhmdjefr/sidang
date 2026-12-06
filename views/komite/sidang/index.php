@@ -12,8 +12,7 @@ $rows = $rows ?? [];
 // ====================================================================
 // KONFIGURASI TABEL
 // ====================================================================
-$columns = [
-    'jenis_sidang' => 'Jenis',
+$columns = [    
     'tempat'    => 'Tempat',
     'tanggal'   => 'Tanggal',
     'penguji1'  => 'Penguji 1',
@@ -21,8 +20,7 @@ $columns = [
     'penguji3'  => 'Penguji 3',
 ];
 
-$widths = [
-    'jenis_sidang' => 8,
+$widths = [    
     'tempat'    => 14,
     'tanggal'   => 13,
     'penguji1'  => 14,

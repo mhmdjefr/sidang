@@ -1,5 +1,6 @@
 <?php
 
+// Deployment tracking: notifikasi pembahasan dan bimbingan mengikuti data per mahasiswa.
 require_once __DIR__ . '/MailHelper.php';
 require_once __DIR__ . '/../config/database.php';
 
@@ -80,10 +81,9 @@ class NotificationMailer
 
         $stmt = $db->prepare(
             "SELECT p.kelompok_id,
-                    k.nama_kelompok,
-                    k.jenis_penelitian
+                    k.nama_kelompok
                FROM pendaftaran p
-               JOIN kelompok k ON k.id = p.kelompok_id
+               LEFT JOIN kelompok k ON k.id = p.kelompok_id
               WHERE p.id = ?
               LIMIT 1"
         );
@@ -93,39 +93,25 @@ class NotificationMailer
             return ['sent' => 0, 'errors' => ['Data pendaftaran tidak ditemukan']];
         }
 
-        $kelompokId = (int) $info['kelompok_id'];
-
         $stmtMhs = $db->prepare(
             "SELECT m.id,
                     m.nim,
                     m.nama,
                     a.email,
-                    COALESCE(NULLIF(pb.judul, ''), NULLIF(pb.sub_judul, ''), '-') AS judul
-               FROM anggota_kelompok ak
-               JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+                    COALESCE(NULLIF(pb.judul, ''), NULLIF(pb.sub_judul, ''), '-') AS judul,
+                    d.nama AS pembimbing_nama
+               FROM pendaftaran_pembahasan pp
+               JOIN mahasiswa m ON m.id = pp.mahasiswa_id
                JOIN akun a ON a.id = m.akun_id
-               LEFT JOIN pendaftaran_pembahasan pp
-                 ON pp.pendaftaran_id = ? AND pp.mahasiswa_id = m.id
                LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
-              WHERE ak.kelompok_id = ?
-                AND ak.status_konfirmasi IN ('disetujui', 'menunggu')"
+               LEFT JOIN bimbingan_mahasiswa bm
+                 ON bm.mahasiswa_id = m.id AND bm.status = 'aktif'
+               LEFT JOIN dosen d ON d.id = bm.dosen_id
+              WHERE pp.pendaftaran_id = ?
+              ORDER BY m.nama ASC, m.id ASC"
         );
-        $stmtMhs->execute([(int) $pendaftaranId, $kelompokId]);
+        $stmtMhs->execute([(int) $pendaftaranId]);
         $students = $stmtMhs->fetchAll(PDO::FETCH_ASSOC);
-
-        $pembimbingNama = '-';
-        if ($accepted) {
-            $stmtDsn = $db->prepare(
-                "SELECT d.nama
-                   FROM dosen_pembimbing_kelompok dpk
-                   JOIN dosen d ON d.id = dpk.dosen_id
-                  WHERE dpk.kelompok_id = ? AND dpk.status = 'aktif'
-                  ORDER BY dpk.id ASC
-                  LIMIT 1"
-            );
-            $stmtDsn->execute([$kelompokId]);
-            $pembimbingNama = $stmtDsn->fetchColumn() ?: 'Belum ditetapkan';
-        }
 
         $sent   = 0;
         $errors = [];
@@ -145,9 +131,9 @@ class NotificationMailer
                     'Pengajuan materi/pembahasan skripsi Anda telah diverifikasi dan DITERIMA oleh Komite.',
                     [
                         'NIM'              => $mhs['nim'],
-                        'Kelompok'         => $info['nama_kelompok'],
+                        'Kelompok'         => $info['nama_kelompok'] ?: 'Individu',
                         'Judul'            => $mhs['judul'],
-                        'Dosen Pembimbing' => $pembimbingNama,
+                        'Dosen Pembimbing' => $mhs['pembimbing_nama'] ?: 'Belum ditetapkan',
                     ],
                     'Silakan melanjutkan proses bimbingan sesuai jadwal yang telah ditentukan.',
                     'Buka Portal Mahasiswa',
@@ -162,7 +148,7 @@ class NotificationMailer
                     'Mohon maaf, pengajuan materi/pembahasan skripsi Anda DITOLAK oleh Komite.',
                     [
                         'NIM'              => $mhs['nim'],
-                        'Kelompok'         => $info['nama_kelompok'],
+                        'Kelompok'         => $info['nama_kelompok'] ?: 'Individu',
                         'Judul'            => $mhs['judul'],
                         'Alasan Penolakan' => $alasan !== '' ? $alasan : '-',
                     ],
@@ -175,7 +161,7 @@ class NotificationMailer
             if ($res['ok']) {
                 $sent++;
             } else {
-                $errors[] = $email . ': ' . ($res['error'] ?? 'Gagal kirim');
+                $errors[] = $res['error'] ?? 'Gagal kirim';
             }
         }
 
@@ -185,13 +171,13 @@ class NotificationMailer
     /**
      * Kirim notifikasi pembagian bimbingan ke dosen pembimbing dan mahasiswa terkait.
      */
-    public static function sendPembagianBimbingan($dosenId, array $kelompokIds, $isUpdate = false)
+    public static function sendPembagianBimbingan($dosenId, array $mahasiswaIds, $isUpdate = false)
     {
         global $conn;
         $db = $conn;
 
-        $kelompokIds = array_values(array_unique(array_filter(array_map('intval', $kelompokIds), fn($id) => $id > 0)));
-        if (empty($kelompokIds)) {
+        $mahasiswaIds = array_values(array_unique(array_filter(array_map('intval', $mahasiswaIds), fn($id) => $id > 0)));
+        if (empty($mahasiswaIds)) {
             return ['sent' => 0, 'errors' => []];
         }
 
@@ -208,22 +194,17 @@ class NotificationMailer
             return ['sent' => 0, 'errors' => ['Data dosen tidak ditemukan']];
         }
 
-        $placeholders = implode(',', array_fill(0, count($kelompokIds), '?'));
+        $placeholders = implode(',', array_fill(0, count($mahasiswaIds), '?'));
         $stmtMhs = $db->prepare(
-            "SELECT k.id AS kelompok_id,
-                    k.nama_kelompok,
-                    m.nama,
+            "SELECT m.nama,
                     m.nim,
                     a.email
-               FROM kelompok k
-               JOIN anggota_kelompok ak
-                 ON ak.kelompok_id = k.id AND ak.status_konfirmasi = 'disetujui'
-               JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+               FROM mahasiswa m
                JOIN akun a ON a.id = m.akun_id
-              WHERE k.id IN ({$placeholders})
-              ORDER BY k.nama_kelompok ASC, m.nama ASC"
+              WHERE m.id IN ({$placeholders})
+              ORDER BY m.nama ASC, m.id ASC"
         );
-        $stmtMhs->execute($kelompokIds);
+        $stmtMhs->execute($mahasiswaIds);
         $rows = $stmtMhs->fetchAll(PDO::FETCH_ASSOC);
 
         $sent   = 0;
@@ -232,7 +213,7 @@ class NotificationMailer
         // 1. Email ke Dosen Pembimbing
         $daftarMahasiswa = [];
         foreach ($rows as $r) {
-            $daftarMahasiswa[] = "{$r['nama']} ({$r['nim']}) - {$r['nama_kelompok']}";
+            $daftarMahasiswa[] = "{$r['nama']} ({$r['nim']})";
         }
         $dosenEmail = trim((string) ($dosen['email'] ?? ''));
         if ($dosenEmail !== '' && !empty($daftarMahasiswa)) {
@@ -240,8 +221,8 @@ class NotificationMailer
                 ? 'Pembaruan Daftar Mahasiswa Bimbingan'
                 : 'Penugasan Dosen Pembimbing Skripsi';
             $introDosen = $isUpdate
-                ? 'Komite telah memperbarui daftar mahasiswa/kelompok bimbingan Anda.'
-                : 'Komite telah menetapkan Anda sebagai Dosen Pembimbing untuk mahasiswa/kelompok berikut.';
+                ? 'Komite telah memperbarui daftar mahasiswa bimbingan Anda.'
+                : 'Komite telah menetapkan Anda sebagai Dosen Pembimbing untuk mahasiswa berikut.';
 
             $res = MailHelper::sendTemplate(
                 $dosenEmail,
@@ -278,7 +259,6 @@ class NotificationMailer
                 'Komite telah menetapkan dosen pembimbing untuk proses bimbingan skripsi Anda.',
                 [
                     'NIM'              => $r['nim'],
-                    'Kelompok'         => $r['nama_kelompok'],
                     'Dosen Pembimbing' => $dosen['nama'],
                     'NIP'              => $dosen['nip'],
                 ],

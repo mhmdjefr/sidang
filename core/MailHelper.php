@@ -1,5 +1,6 @@
 <?php
 
+// Deployment tracking: SMTP settings can come from .env or process environment variables.
 class MailHelper
 {
     /**
@@ -261,6 +262,16 @@ class MailHelper
         return $res;
     }
 
+    private static function envValue(array $env, $key, $default = '')
+    {
+        $value = getenv($key);
+        if ($value !== false && $value !== '') {
+            return $value;
+        }
+
+        return array_key_exists($key, $env) ? $env[$key] : $default;
+    }
+
     /**
      * Kirim email HTML + plain-text via SMTP STARTTLS (default: Gmail smtp.gmail.com:587).
      * Mendukung inline CID images lewat $inlineImages = ['cid' => ['path' => ..., 'mime' => ..., 'name' => ...]].
@@ -269,14 +280,14 @@ class MailHelper
     public static function sendHtml($to, $subject, $htmlBody, $textBody = '', array $inlineImages = [])
     {
         $env         = self::loadEnv();
-        $mailer      = strtolower(trim((string) ($env['MAIL_MAILER'] ?? 'smtp')));
-        $username    = trim((string) ($env['MAIL_USERNAME'] ?? $env['MAIL_ACCOUNT'] ?? ''));
-        $password    = str_replace(' ', '', trim((string) ($env['MAIL_PASSWORD'] ?? '')));
-        $host        = trim((string) ($env['MAIL_HOST'] ?? 'smtp.gmail.com'));
-        $port        = (int) ($env['MAIL_PORT'] ?? 587);
-        $encryption  = strtolower(trim((string) ($env['MAIL_ENCRYPTION'] ?? 'tls')));
-        $fromAddress = trim((string) ($env['MAIL_FROM_ADDRESS'] ?? $username));
-        $fromName    = trim((string) ($env['MAIL_FROM_NAME'] ?? 'Portal Sidang Akademik'));
+        $mailer      = strtolower(trim((string) self::envValue($env, 'MAIL_MAILER', 'smtp')));
+        $username    = trim((string) self::envValue($env, 'MAIL_USERNAME', self::envValue($env, 'MAIL_ACCOUNT')));
+        $password    = str_replace(' ', '', trim((string) self::envValue($env, 'MAIL_PASSWORD')));
+        $host        = trim((string) self::envValue($env, 'MAIL_HOST', 'smtp.gmail.com'));
+        $port        = (int) self::envValue($env, 'MAIL_PORT', 587);
+        $encryption  = strtolower(trim((string) self::envValue($env, 'MAIL_ENCRYPTION', 'tls')));
+        $fromAddress = trim((string) self::envValue($env, 'MAIL_FROM_ADDRESS', $username));
+        $fromName    = trim((string) self::envValue($env, 'MAIL_FROM_NAME', 'Portal Sidang Akademik'));
 
         if ($mailer !== 'smtp') {
             return ['ok' => false, 'error' => 'MAIL_MAILER tidak didukung: ' . $mailer];

@@ -1,26 +1,89 @@
 <?php
-$slug = $slug ?? 'komite/role';
-$matrix = $matrix ?? ['roles' => [], 'modules' => [], 'permission_labels' => []];
-$selectedRole = $selectedRole ?? null;
-$roleMode = $roleMode ?? 'list';
-$accounts = $accounts ?? [];
-$selectedModule = $selectedModule ?? null;
-$currentAccountId = (int) ($currentAccountId ?? 0);
-$currentAccountRoleIds = array_map('intval', $currentAccountRoleIds ?? []);
+// ====================================================================
+// PENGATURAN HALAMAN INI
+// ====================================================================
+$slug      = $slug ?? 'komite/role';
+$modalName = 'Role';
+$up        = '../..';              // views/komite/role/ -> views/
+
+$matrix                       = $matrix ?? ['roles' => [], 'modules' => [], 'permission_labels' => []];
+$selectedRole                 = $selectedRole ?? null;
+$roleMode                     = $roleMode ?? 'list';
+$accounts                     = $accounts ?? [];
+$selectedModule               = $selectedModule ?? null;
+$currentAccountId             = (int) ($currentAccountId ?? 0);
+$currentAccountRoleIds        = array_map('intval', $currentAccountRoleIds ?? []);
 $currentAccountAuthorityLevel = (int) ($currentAccountAuthorityLevel ?? 0);
-$manageableRoleIds = array_map('intval', $manageableRoleIds ?? []);
-$visibleRoles = array_values(array_filter(
-    $matrix['roles'],
-    static function ($role) use ($currentAccountRoleIds) {
-        return !in_array((int) $role['id'], $currentAccountRoleIds, true);
-    }
-));
-$isSelfAssignedRole = !empty($isSelfAssignedRole);
-$permissions = $permissions ?? ['create' => false, 'update' => false, 'delete' => false];
-$flash = $flash ?? null;
+$manageableRoleIds            = array_map('intval', $manageableRoleIds ?? []);
+$isSelfAssignedRole           = !empty($isSelfAssignedRole);
+$permissions                  = $permissions ?? ['create' => false, 'update' => false, 'delete' => false];
+
 $e = static function ($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
+
+// ====================================================================
+// KONFIGURASI HALAMAN
+// ====================================================================
+$columns = [
+    'nama_tampilan'   => 'Role',
+    'authority_level' => 'Otoritas',
+    'deskripsi'       => 'Deskripsi',
+    'user_count'      => 'Pengguna',
+    'access_count'    => 'Izin',
+    'status'          => 'Status',
+];
+
+$columnWidths = [
+    'authority_level' => '100px',
+    'user_count'      => '105px',
+    'access_count'    => '80px',
+    'status'          => '170px',
+];
+
+$filterGroups = [
+    'Jenis Role' => [
+        'bawaan' => 'Role Bawaan',
+        'kustom' => 'Role Kustom',
+    ],
+    'Status' => [
+        'aktif'    => 'Status Aktif',
+        'nonaktif' => 'Status Nonaktif',
+    ],
+];
+
+$filterOptions = ['' => 'Semua'];
+foreach ($filterGroups as $groupItems) {
+    foreach ($groupItems as $value => $label) {
+        $filterOptions[$value] = $label;
+    }
+}
+
+$searchPlaceholder = 'Cari nama atau deskripsi role...';
+$itemLabel         = 'role';
+
+// ====================================================================
+// DATA DARI CONTROLLER
+// ====================================================================
+$rows        = $rows ?? [];
+$search      = $search ?? '';
+$filter      = $filter ?? '';
+$total       = (int) ($total ?? count($rows));
+$perPage     = (int) ($perPage ?? 10);
+$currentPage = (int) ($currentPage ?? 1);
+$totalPages  = (int) ($totalPages ?? 1);
+$totalAktif  = (int) ($totalAktif ?? 0);
+$flash       = $flash ?? null;
+
+$from = $total > 0 ? (($currentPage - 1) * $perPage) + 1 : 0;
+$to   = $total > 0 ? $from + count($rows) - 1 : 0;
+
+$pageUrl = fn($p) => htmlspecialchars(
+    BASE_URL . '/' . $slug . '?' . http_build_query(['page' => $p, 'q' => $search, 'filter' => $filter])
+);
+
+$firstKey           = array_key_first($columns);
+$currentFilterLabel = $filterOptions[$filter] ?? 'Filter';
 
 $isCreating = $roleMode === 'create';
 $isEditing = $roleMode === 'edit' || $isCreating;
@@ -73,48 +136,36 @@ foreach ($modulesBySection as $section => $sectionModules) {
 $activePermissionCount = count($roleAccessIds);
 $isModuleMode = in_array($roleMode, ['modules', 'module-create', 'module-edit'], true);
 
-require_once __DIR__ . '/../../layout/header.php';
+require_once __DIR__ . '/' . $up . '/layout/header.php';
 ?>
 
 <div class="d-flex flex-column gap-4">
-    <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-        <div class="d-flex align-items-start gap-3">
-            <div class="d-inline-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
-                 style="width: 46px; height: 46px; background: var(--color-secondary); color: var(--primary);">
-                <i class="bi bi-shield-lock fs-5" aria-hidden="true"></i>
-            </div>
-            <div>
-                <h3 class="mb-1 fw-bold">Manajemen Role dan Akses</h3>
-                <p class="small mb-0" style="color: var(--color-text-desc);">
-                    Kelola role, hak akses, pengguna, dan status role.
-                </p>
-            </div>
+    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+        <div class="d-flex flex-column gap-1">
+            <h3 class="mb-0 fw-bold">Manajemen Role dan Akses</h3>
+            <p class="small m-0" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
         </div>
-        <?php if ($roleMode === 'list' && (!empty($permissions['create']) || !empty($permissions['update']))): ?>
-            <div class="d-flex gap-2">
-                <a class="btn btn-sidang-outline d-inline-flex align-items-center gap-2"
-                   href="<?= $e(BASE_URL . '/komite/role?mode=modules') ?>">
-                    <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> Kelola Modul
-                </a>
-                <?php if (!empty($permissions['create']) && $currentAccountAuthorityLevel > 1): ?>
-                    <a class="btn btn-sidang d-inline-flex align-items-center gap-2"
-                       href="<?= $e(BASE_URL . '/komite/role?mode=create') ?>">
-                        <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Role
-                    </a>
-                <?php endif; ?>
-            </div>
-        <?php elseif ($isRolePage): ?>
+
+        <?php if ($isRolePage): ?>
             <a class="btn btn-sidang-outline d-inline-flex align-items-center gap-2"
                href="<?= $e(BASE_URL . '/komite/role') ?>">
                 <i class="bi bi-arrow-left" aria-hidden="true"></i> Kembali ke Daftar Role
             </a>
+        <?php else: ?>
+            <div class="card border-0 shadow-sm">
+                <div class="card-body py-2 px-3">
+                    <span class="fw-bold text-uppercase small" style="color: var(--primary); letter-spacing: .03em;">
+                        Jumlah Role Aktif : <?= (int) $totalAktif ?> Role
+                    </span>
+                </div>
+            </div>
         <?php endif; ?>
     </div>
 
     <?php if (!empty($flash['message'])): ?>
-        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show mb-0" role="alert">
+        <div class="alert alert-<?= $e($flash['type'] ?? 'success') ?> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
             <?= $e($flash['message']) ?>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     <?php endif; ?>
 
@@ -337,9 +388,11 @@ require_once __DIR__ . '/../../layout/header.php';
                                                     <td><?= $e($account['email']) ?></td>
                                                     <td><?= $e(ucfirst($account['tipe_profil'])) ?></td>
                                                     <td>
-                                                        <span class="badge text-bg-<?= $account['status'] === 'aktif' ? 'success' : 'secondary' ?>">
-                                                            <?= $e(ucfirst($account['status'])) ?>
-                                                        </span>
+                                                        <?php if ($account['status'] === 'aktif'): ?>
+                                                            <span class="badge rounded-pill badge-aktif fw-semibold"><i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Aktif</span>
+                                                        <?php else: ?>
+                                                            <span class="badge rounded-pill badge-nonaktif fw-semibold"><i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Nonaktif</span>
+                                                        <?php endif; ?>
                                                     </td>
                                                 </tr>
                                             <?php endforeach; ?>
@@ -379,9 +432,11 @@ require_once __DIR__ . '/../../layout/header.php';
                                 <div class="col-md-3">
                                     <div class="small text-secondary mb-1">Status</div>
                                     <div class="rounded-2 border bg-white px-3 py-2">
-                                        <span class="badge text-bg-<?= $roleStatus === 'aktif' ? 'success' : 'secondary' ?>">
-                                            <?= $roleStatus === 'aktif' ? 'Aktif' : 'Nonaktif' ?>
-                                        </span>
+                                        <?php if ($roleStatus === 'aktif'): ?>
+                                            <span class="badge rounded-pill badge-aktif fw-semibold"><i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Aktif</span>
+                                        <?php else: ?>
+                                            <span class="badge rounded-pill badge-nonaktif fw-semibold"><i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Nonaktif</span>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                                 <div class="col-md-9">
@@ -673,117 +728,298 @@ require_once __DIR__ . '/../../layout/header.php';
     <?php endif; ?>
 
     <?php if ($roleMode === 'list' && !$isRolePage && !$isModuleMode): ?>
-    <section class="card border-0 shadow-sm overflow-hidden">
-        <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center gap-3 flex-wrap py-3">
-            <div>
-                <h5 class="fw-bold text-primary mb-1">Daftar Role</h5>
-                <p class="small text-secondary mb-0">Role yang sedang digunakan akun Anda tidak ditampilkan. Akun hanya dapat mengelola role dan pengguna dengan otoritas lebih rendah.</p>
-            </div>
-            <span class="badge rounded-pill fw-semibold px-3 py-2"
-                  style="background: var(--color-secondary); color: var(--primary);">
-                <?= count($visibleRoles) ?> role
-            </span>
-        </div>
-        <?php if (empty($visibleRoles)): ?>
-            <div class="card-body text-center py-5">
-                <i class="bi bi-shield-exclamation fs-1 text-secondary" aria-hidden="true"></i>
-                <p class="text-secondary mt-2 mb-0">
-                    <?= empty($matrix['roles'])
-                        ? 'Belum ada role. Tambahkan role baru untuk memulai.'
-                        : 'Tidak ada role lain yang dapat ditampilkan dari akun ini.' ?>
-                </p>
-            </div>
-        <?php else: ?>
-            <div class="table-responsive">
-                <table class="table tbl-sidang table-hover align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th>Role</th>
-                            <th class="text-center">Otoritas</th>
-                            <th>Deskripsi</th>
-                            <th class="text-center">Pengguna</th>
-                            <th class="text-center">Izin</th>
-                            <th class="text-center">Status</th>
-                            <th class="text-center" style="width: 190px;">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                    <?php foreach ($visibleRoles as $role): ?>
-                        <?php
-                        $roleId = (int) $role['id'];
-                        $isCurrentAccountRole = in_array($roleId, $currentAccountRoleIds, true);
-                        $canManageRole = in_array($roleId, $manageableRoleIds, true) && !$isCurrentAccountRole;
-                        ?>
-                        <tr>
-                            <td>
-                                <div class="fw-semibold text-dark"><?= $e($role['nama_tampilan']) ?></div>
-                                <div class="small text-secondary"><?= $role['is_builtin'] ? 'Role bawaan' : 'Role kustom' ?></div>
-                                <?php if ($isCurrentAccountRole): ?>
-                                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis mt-1">Role akun Anda</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-center"><?= (int) $role['authority_level'] ?></td>
-                            <td><?= $e($role['deskripsi'] !== '' ? $role['deskripsi'] : '-') ?></td>
-                            <td class="text-center"><?= (int) $role['user_count'] ?></td>
-                            <td class="text-center"><?= (int) $role['access_count'] ?></td>
-                            <td class="text-center">
-                                <span class="badge text-bg-<?= $role['status'] === 'aktif' ? 'success' : 'secondary' ?>">
-                                    <?= $role['status'] === 'aktif' ? 'Aktif' : 'Nonaktif' ?>
-                                </span>
-                            </td>
-                            <td class="text-center text-nowrap">
-                                <a class="btn btn-lihat btn-sm px-2"
-                                   href="<?= $e(BASE_URL . '/komite/role/' . $roleId . '/detail') ?>"
-                                   title="Detail" aria-label="Detail <?= $e($role['nama_tampilan']) ?>">
-                                    <i class="bi bi-eye-fill" aria-hidden="true"></i>
+    <div id="content" class="main-content">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-3">
+
+                <!-- ===================== SEARCH & FILTER ===================== -->
+                <form action="<?= BASE_URL ?>/<?= $slug ?>" method="GET"
+                      class="d-flex flex-wrap align-items-stretch gap-3 gap-lg-5 pb-3 border-bottom" role="search">
+
+                    <div class="flex-grow-1" style="min-width: 240px;">
+                        <div class="d-flex gap-2">
+                            <input type="text" name="q" class="form-control px-2 py-2 input-sidang ps-3"
+                                   style="border-radius: 8px; font-size: 14px;"
+                                   placeholder="<?= htmlspecialchars($searchPlaceholder) ?>"
+                                   value="<?= htmlspecialchars($search) ?>">
+
+                            <button type="submit"
+                                    class="btn btn-primary px-3 d-flex align-items-center gap-2 text-nowrap"
+                                    style="background-color: #0b4f8a; border-color: #0b4f8a; border-radius: 8px; font-size: 14px;">
+                                <i class="bi bi-search"></i> Cari
+                            </button>
+                        </div>
+                    </div>
+
+                    <?php if (!empty($filterOptions)): ?>
+                        <div class="dropdown sort-dropdown filter-dropdown d-flex" style="width: 240px; max-width: 100%;">
+                            <input type="hidden" name="filter" value="<?= htmlspecialchars($filter) ?>">
+
+                            <button type="button" class="form-select w-100 text-start d-flex align-items-center gap-2"
+                                    style="border-color: var(--primary); border-radius: 8px; font-size: 14px;"
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-funnel text-muted"></i>
+                                <span class="text-truncate"><?= htmlspecialchars($currentFilterLabel) ?></span>
+                            </button>
+
+                            <ul class="dropdown-menu w-100" style="max-height: 320px; overflow-y: auto;">
+                                <li>
+                                    <button type="button"
+                                            class="dropdown-item filter-item <?= $filter === '' ? 'is-selected' : '' ?>"
+                                            data-value="">
+                                        <span class="text-truncate">Semua</span>
+                                        <i class="bi bi-check-lg flex-shrink-0 ms-2"></i>
+                                    </button>
+                                </li>
+                                <?php foreach ($filterGroups as $groupLabel => $groupItems): ?>
+                                    <?php if (empty($groupItems)) continue; ?>
+                                    <li><hr class="dropdown-divider my-1"></li>
+                                    <li><h6 class="dropdown-header"><?= htmlspecialchars($groupLabel) ?></h6></li>
+                                    <?php foreach ($groupItems as $value => $label): ?>
+                                        <li>
+                                            <button type="button"
+                                                    class="dropdown-item filter-item <?= $filter === $value ? 'is-selected' : '' ?>"
+                                                    data-value="<?= htmlspecialchars($value) ?>">
+                                                <span class="text-truncate"><?= htmlspecialchars($label) ?></span>
+                                                <i class="bi bi-check-lg flex-shrink-0 ms-2"></i>
+                                            </button>
+                                        </li>
+                                    <?php endforeach; ?>
+                                <?php endforeach; ?>
+                            </ul>
+                        </div>
+                    <?php endif; ?>
+                </form>
+
+                <!-- ===================== TOMBOL AKSI HALAMAN ===================== -->
+                <?php if (!empty($permissions['create']) || !empty($permissions['update'])): ?>
+                    <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap pt-4 pb-3">
+                        <a class="btn btn-sidang-outline d-inline-flex align-items-center gap-2" style="font-size: 14px;"
+                           href="<?= $e(BASE_URL . '/komite/role?mode=modules') ?>">
+                            <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> Kelola Modul
+                        </a>
+                        <?php if (!empty($permissions['create']) && $currentAccountAuthorityLevel > 1): ?>
+                            <a class="btn btn-sidang d-inline-flex align-items-center gap-2" style="font-size: 14px;"
+                               href="<?= $e(BASE_URL . '/komite/role?mode=create') ?>">
+                                <i class="bi bi-plus" aria-hidden="true"></i> Tambah Role
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (empty($rows)): ?>
+
+                    <!-- ===================== DATA KOSONG ===================== -->
+                    <div class="text-center p-5 border rounded">
+                        <i class="bi bi-shield-exclamation text-muted" style="font-size: 2.5rem;"></i>
+                        <?php if ($search !== '' || $filter !== ''): ?>
+                            <p class="mt-3 mb-3 text-muted">Tidak ada <?= htmlspecialchars($itemLabel) ?> yang cocok dengan kriteria pencarian/filter.</p>
+                            <a href="<?= BASE_URL ?>/<?= $slug ?>" class="btn btn-outline-secondary btn-sm">Reset filter</a>
+                        <?php else: ?>
+                            <p class="mt-3 mb-3 text-muted">
+                                <?= empty($matrix['roles'])
+                                    ? 'Belum ada data role.'
+                                    : 'Tidak ada role lain yang dapat ditampilkan dari akun ini.' ?>
+                            </p>
+                            <?php if (!empty($permissions['create']) && $currentAccountAuthorityLevel > 1): ?>
+                                <a href="<?= $e(BASE_URL . '/komite/role?mode=create') ?>" class="btn btn-sidang btn-sm">
+                                    <i class="bi bi-plus"></i> Tambah Role
                                 </a>
-                                <?php if (!empty($permissions['update']) && $canManageRole): ?>
-                                    <a class="btn btn-sidang-outline btn-sm px-2"
-                                       href="<?= $e(BASE_URL . '/komite/role/' . $roleId . '/edit') ?>"
-                                       title="Edit" aria-label="Edit <?= $e($role['nama_tampilan']) ?>">
-                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
-                                    </a>
-                                    <form class="d-inline" method="POST"
-                                      action="<?= $e(BASE_URL . '/komite/role/' . $roleId . '/status') ?>"
-                                      onsubmit="return confirm('<?= $role['status'] === 'aktif'
-                                          ? 'Nonaktifkan role ini? Akun yang memakainya akan kehilangan izin role tersebut.'
-                                          : 'Aktifkan role ini kembali?' ?>');">
-                                        <input type="hidden" name="status" value="<?= $role['status'] === 'aktif' ? 'nonaktif' : 'aktif' ?>">
-                                        <button class="btn btn-sidang-outline btn-sm px-2" type="submit"
-                                                title="<?= $role['status'] === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' ?>"
-                                                aria-label="<?= $role['status'] === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' ?> <?= $e($role['nama_tampilan']) ?>">
-                                            <i class="bi <?= $role['status'] === 'aktif' ? 'bi-toggle-on text-success' : 'bi-toggle-off text-secondary' ?>"
-                                               aria-hidden="true"></i>
-                                        </button>
-                                    </form>
-                                <?php elseif (!empty($permissions['update'])): ?>
-                                    <span class="badge rounded-pill bg-light text-secondary border"
-                                          title="Otoritas role ini setara/lebih tinggi, role digunakan akun berotoritas tinggi, atau role akun Anda sendiri.">
-                                        <i class="bi bi-lock-fill me-1" aria-hidden="true"></i> Dilindungi
-                                    </span>
-                                <?php endif; ?>
-                                <?php if (!empty($permissions['delete']) && $canManageRole): ?>
-                                    <form class="d-inline" method="POST"
-                                      action="<?= $e(BASE_URL . '/komite/role/' . $roleId . '/delete') ?>"
-                                      onsubmit="return confirm('Hapus role <?= $e($role['nama_tampilan']) ?>? Tindakan ini tidak dapat dibatalkan.');">
-                                        <button class="btn btn-hapus btn-sm px-2" type="submit"
-                                                title="<?= $role['user_count'] > 0 ? 'Role masih dipakai akun' : 'Hapus' ?>"
-                                                aria-label="Hapus <?= $e($role['nama_tampilan']) ?>"
-                                                <?= $role['user_count'] > 0 ? 'disabled' : '' ?>>
-                                            <i class="bi bi-trash" aria-hidden="true"></i>
-                                        </button>
-                                    </form>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+
+                <?php else: ?>
+
+                    <!-- ===================== TABEL ===================== -->
+                    <div class="account-table-frame border rounded-3 shadow-sm overflow-hidden">
+                        <div class="table-responsive">
+                            <table class="table tbl-sidang account-management-table table-hover align-middle mb-0" style="min-width: 1080px;">
+                                <thead>
+                                <tr>
+                                    <?php foreach ($columns as $key => $label): ?>
+                                        <?php
+                                        $isCentered = in_array($key, ['authority_level', 'user_count', 'access_count', 'status'], true);
+                                        ?>
+                                        <th class="py-2<?= $isCentered ? ' text-center' : '' ?>" scope="col"<?= isset($columnWidths[$key]) ? ' style="width: ' . $columnWidths[$key] . ';"' : '' ?>>
+                                            <?= htmlspecialchars($label) ?>
+                                        </th>
+                                    <?php endforeach; ?>
+                                    <th class="py-2 text-center" scope="col" style="width: 110px;">Detail</th>
+                                    <th class="py-2 text-center" scope="col" style="width: 150px;">Aksi</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <?php foreach ($rows as $role): ?>
+                                    <?php
+                                    $roleId = (int) $role['id'];
+                                    $isCurrentAccountRole = in_array($roleId, $currentAccountRoleIds, true);
+                                    $canManageRole = in_array($roleId, $manageableRoleIds, true) && !$isCurrentAccountRole;
+                                    ?>
+                                    <tr>
+                                        <td class="py-2 fw-semibold">
+                                            <div class="cell-ellipsis" title="<?= $e($role['nama_tampilan']) ?>"><?= $e($role['nama_tampilan']) ?></div>
+                                            <div class="cell-sub cell-ellipsis"><?= $role['is_builtin'] ? 'Role bawaan' : 'Role kustom' ?></div>
+                                            <?php if ($isCurrentAccountRole): ?>
+                                                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis mt-1">Role akun Anda</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="py-2 text-center"><?= (int) $role['authority_level'] ?></td>
+                                        <td class="py-2">
+                                            <?php $desc = $role['deskripsi'] !== '' ? $role['deskripsi'] : '-'; ?>
+                                            <div class="cell-ellipsis" title="<?= $e($desc) ?>"><?= $e($desc) ?></div>
+                                        </td>
+                                        <td class="py-2 text-center"><?= (int) $role['user_count'] ?></td>
+                                        <td class="py-2 text-center"><?= (int) $role['access_count'] ?></td>
+                                        <td class="py-2 text-center">
+                                            <div class="d-inline-flex align-items-center justify-content-center gap-2 text-nowrap">
+                                                <?php if ($role['status'] === 'aktif'): ?>
+                                                    <span class="badge rounded-pill badge-aktif fw-semibold"><i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Aktif</span>
+                                                <?php else: ?>
+                                                    <span class="badge rounded-pill badge-nonaktif fw-semibold"><i class="bi bi-circle-fill" style="font-size: .5rem;"></i> Nonaktif</span>
+                                                <?php endif; ?>
+                                                <?php if (!empty($permissions['update']) && $canManageRole): ?>
+                                                    <form class="d-inline" method="POST"
+                                                          action="<?= $e(BASE_URL . '/komite/role/' . $roleId . '/status') ?>"
+                                                          onsubmit="return confirm('<?= $role['status'] === 'aktif'
+                                                              ? 'Nonaktifkan role ini? Akun yang memakainya akan kehilangan izin role tersebut.'
+                                                              : 'Aktifkan role ini kembali?' ?>');">
+                                                        <input type="hidden" name="status" value="<?= $role['status'] === 'aktif' ? 'nonaktif' : 'aktif' ?>">
+                                                        <button class="btn btn-sidang-outline btn-sm px-2 py-1" type="submit"
+                                                                title="<?= $role['status'] === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' ?>"
+                                                                aria-label="<?= $role['status'] === 'aktif' ? 'Nonaktifkan' : 'Aktifkan' ?> <?= $e($role['nama_tampilan']) ?>">
+                                                            <i class="bi <?= $role['status'] === 'aktif' ? 'bi-toggle-on text-success' : 'bi-toggle-off text-secondary' ?>"
+                                                               aria-hidden="true"></i>
+                                                        </button>
+                                                    </form>
+                                                <?php endif; ?>
+                                            </div>
+                                        </td>
+                                        <td class="py-2 text-center">
+                                            <a class="btn btn-lihat btn-sm px-3"
+                                               href="<?= $e(BASE_URL . '/komite/role/' . $roleId . '/detail') ?>"
+                                               title="Lihat detail role" aria-label="Lihat detail <?= $e($role['nama_tampilan']) ?>">
+                                                <i class="bi bi-eye-fill" aria-hidden="true"></i>Lihat
+                                            </a>
+                                        </td>
+                                        <td class="py-2 text-center">
+                                            <div class="d-inline-flex justify-content-center gap-1 text-nowrap">
+                                                <?php if (!empty($permissions['update']) && $canManageRole): ?>
+                                                    <a class="btn btn-sidang btn-sm px-2"
+                                                       href="<?= $e(BASE_URL . '/komite/role/' . $roleId . '/edit') ?>"
+                                                       title="Edit role" aria-label="Edit <?= $e($role['nama_tampilan']) ?>">
+                                                        Edit
+                                                    </a>
+                                                <?php elseif (!empty($permissions['update'])): ?>
+                                                    <span class="badge rounded-pill bg-light text-secondary border"
+                                                          title="Otoritas role ini setara/lebih tinggi, role digunakan akun berotoritas tinggi, atau role akun Anda sendiri.">
+                                                        <i class="bi bi-lock-fill me-1" aria-hidden="true"></i> Dilindungi
+                                                    </span>
+                                                <?php endif; ?>
+                                                <?php if (!empty($permissions['delete']) && $canManageRole): ?>
+                                                    <form class="d-inline" method="POST"
+                                                          action="<?= $e(BASE_URL . '/komite/role/' . $roleId . '/delete') ?>"
+                                                          onsubmit="return confirm('Hapus role <?= $e($role['nama_tampilan']) ?>? Tindakan ini tidak dapat dibatalkan.');">
+                                                        <button class="btn btn-hapus btn-sm px-2" type="submit"
+                                                                title="<?= $role['user_count'] > 0 ? 'Role masih dipakai akun' : 'Hapus role' ?>"
+                                                                aria-label="Hapus <?= $e($role['nama_tampilan']) ?>"
+                                                                <?= $role['user_count'] > 0 ? 'disabled' : '' ?>>
+                                                            Hapus
+                                                        </button>
+                                                    </form>
+                                                <?php endif; ?>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- ===================== PAGINATION ===================== -->
+                        <?php
+                        $window = 2;
+                        $start  = max(1, $currentPage - $window);
+                        $end    = min($totalPages, $currentPage + $window);
+                        ?>
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-top" style="background: var(--bg-input);">
+                            <small style="color: var(--color-text-desc);">
+                                Menampilkan <strong class="text-dark"><?= $from ?> - <?= $to ?></strong>
+                                dari <strong class="text-dark"><?= $total ?></strong> <?= htmlspecialchars($itemLabel) ?>
+                            </small>
+
+                            <nav aria-label="Pagination">
+                                <ul class="pagination pagination-sm mb-0 gap-1">
+                                    <li class="page-item <?= $currentPage <= 1 ? 'disabled' : '' ?>">
+                                        <a class="page-link rounded" style="color: var(--color-text);"
+                                           href="<?= $pageUrl(max(1, $currentPage - 1)) ?>">Sebelumnya</a>
+                                    </li>
+
+                                    <?php if ($start > 1): ?>
+                                        <li class="page-item">
+                                            <a class="page-link rounded" style="color: var(--color-text);" href="<?= $pageUrl(1) ?>">1</a>
+                                        </li>
+                                        <?php if ($start > 2): ?>
+                                            <li class="page-item disabled"><span class="page-link rounded">&hellip;</span></li>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+
+                                    <?php for ($i = $start; $i <= $end; $i++): ?>
+                                        <li class="page-item">
+                                            <a class="page-link rounded <?= $i === $currentPage ? 'text-white' : '' ?>"
+                                               style="<?= $i === $currentPage ? 'background: var(--primary); border-color: var(--primary);' : 'color: var(--color-text);' ?>"
+                                               href="<?= $pageUrl($i) ?>"><?= $i ?></a>
+                                        </li>
+                                    <?php endfor; ?>
+
+                                    <?php if ($end < $totalPages): ?>
+                                        <?php if ($end < $totalPages - 1): ?>
+                                            <li class="page-item disabled"><span class="page-link rounded">&hellip;</span></li>
+                                        <?php endif; ?>
+                                        <li class="page-item">
+                                            <a class="page-link rounded" style="color: var(--color-text);" href="<?= $pageUrl($totalPages) ?>"><?= $totalPages ?></a>
+                                        </li>
+                                    <?php endif; ?>
+
+                                    <li class="page-item <?= $currentPage >= $totalPages ? 'disabled' : '' ?>">
+                                        <a class="page-link rounded" style="color: var(--color-text);"
+                                           href="<?= $pageUrl(min($totalPages, $currentPage + 1)) ?>">Selanjutnya</a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+
+                <?php endif; ?>
+
             </div>
-        <?php endif; ?>
-    </section>
+        </div>
+    </div>
     <?php endif; ?>
 </div>
+
+<script>
+    (function () {
+        document.querySelectorAll('.filter-dropdown').forEach(function (dropdown) {
+            var input = dropdown.querySelector('input[name="filter"]');
+            var label = dropdown.querySelector('button.form-select span');
+
+            dropdown.querySelectorAll('.filter-item').forEach(function (item) {
+                item.addEventListener('click', function () {
+                    input.value = item.dataset.value;
+                    label.textContent = item.textContent.trim();
+
+                    dropdown.querySelectorAll('.filter-item').forEach(function (i) {
+                        i.classList.remove('is-selected');
+                    });
+                    item.classList.add('is-selected');
+
+                    dropdown.closest('form').submit();
+                });
+            });
+        });
+    })();
+</script>
 
 <?php if ($isEditing && !$isBuiltin && $accounts !== []): ?>
 <script>
@@ -797,4 +1033,4 @@ require_once __DIR__ . '/../../layout/header.php';
 </script>
 <?php endif; ?>
 
-<?php require_once __DIR__ . '/../../layout/footer.php'; ?>
+<?php require_once __DIR__ . '/' . $up . '/layout/footer.php'; ?>

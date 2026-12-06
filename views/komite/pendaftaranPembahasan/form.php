@@ -1,5 +1,6 @@
 <?php
 // views/komite/pendaftaranPembahasan/form.php
+// Deployment tracking: detail pendaftaran menampilkan kelompok opsional dari pendaftaran induk.
 // Modal Detail (hanya baca), TANPA JavaScript: PHP membuat satu modal untuk setiap baris data.
 // Tombol "Lihat" di index.php membuka modal baris itu lewat data-bs-target="#<awalan>-<id>".
 // Style memakai class Bootstrap; warna tema lewat variabel CSS (--primary, --color-secondary).

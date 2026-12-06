@@ -1,5 +1,6 @@
 <?php
 
+// DEPLOY TRACK: validasi tanggal periode sidang dinonaktifkan sementara.
 require_once __DIR__ . '/../config/database.php';
 
 class SidangModel
@@ -147,7 +148,7 @@ class SidangModel
     {
         $pendaftaranSidangId = (int) ($data['pendaftaran_sidang_id'] ?? 0);
         $stmt = $this->db->prepare(
-            "SELECT ps.id, p.kelompok_id, ps.mahasiswa_id, ps.jenis_sidang, kel.periode_akademik_id,
+            "SELECT ps.id, p.kelompok_id, ps.mahasiswa_id, ps.jenis_sidang,
                     (SELECT bm.dosen_id
                        FROM bimbingan_mahasiswa bm
                       WHERE bm.mahasiswa_id = ps.mahasiswa_id
@@ -156,11 +157,6 @@ class SidangModel
                       LIMIT 1) AS pembimbing_id
                FROM pendaftaran_sidang ps
                JOIN pendaftaran p ON p.id = ps.pendaftaran_id
-               JOIN anggota_kelompok ak
-                 ON ak.kelompok_id = p.kelompok_id
-                AND ak.mahasiswa_id = ps.mahasiswa_id
-                AND ak.status_konfirmasi = 'disetujui'
-               JOIN kelompok kel ON kel.id = p.kelompok_id
               WHERE ps.id = ? AND ps.jenis_sidang = 'skripsi'
                 AND ps.status = 'diajukan' AND p.status = 'diterima'
                 AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = ps.id)
@@ -188,11 +184,24 @@ class SidangModel
         }
 
         $stmt = $this->db->prepare(
+            "SELECT id
+               FROM periode_akademik
+              WHERE tanggal_mulai <= ? AND tanggal_selesai >= ?
+           ORDER BY (status = 'aktif') DESC, tanggal_mulai DESC, id DESC
+              LIMIT 1"
+        );
+        $stmt->execute([$data['tanggal'], $data['tanggal']]);
+        $periodeId = $stmt->fetchColumn();
+        if ($periodeId === false) {
+            throw new RuntimeException('Tidak ada periode akademik yang mencakup tanggal sidang.');
+        }
+
+        $stmt = $this->db->prepare(
             "SELECT id FROM versi_kriteria
               WHERE periode_akademik_id = ? AND jenis_sidang = ? AND status = 'aktif'
               LIMIT 1"
         );
-        $stmt->execute([$application['periode_akademik_id'], $application['jenis_sidang']]);
+        $stmt->execute([$periodeId, $application['jenis_sidang']]);
         $versiId = $stmt->fetchColumn();
         if ($versiId === false) {
             throw new RuntimeException('Rubrik aktif untuk jenis sidang dan periode ini belum tersedia.');
@@ -207,11 +216,11 @@ class SidangModel
             );
             $stmt->execute([
                 $application['id'],
-                $application['kelompok_id'],
+                $application['kelompok_id'] !== null ? (int) $application['kelompok_id'] : null,
                 $application['mahasiswa_id'],
                 $application['jenis_sidang'],
                 $versiId,
-                $application['periode_akademik_id'],
+                $periodeId,
                 $data['tanggal'],
                 $data['jam_mulai'],
                 $data['jam_selesai'],
@@ -259,10 +268,6 @@ class SidangModel
                       ORDER BY bm.id DESC LIMIT 1) AS pembimbing_id
                FROM pendaftaran_sidang pds
                JOIN pendaftaran p ON p.id = pds.pendaftaran_id
-               JOIN anggota_kelompok ak
-                 ON ak.kelompok_id = p.kelompok_id
-                AND ak.mahasiswa_id = pds.mahasiswa_id
-                AND ak.status_konfirmasi = 'disetujui'
                JOIN mahasiswa m ON m.id = pds.mahasiswa_id
                LEFT JOIN program_studi pr ON pr.id = m.program_studi_id
                LEFT JOIN kelas kls ON kls.id = m.kelas_id
@@ -516,7 +521,6 @@ class SidangModel
                     SELECT MIN(tanggal)
                       FROM {$this->table}
                      WHERE jenis_sidang = 'skripsi'
-                       AND tanggal >= CURDATE()
                 )
            ORDER BY s.jam_mulai"
         );
@@ -559,16 +563,18 @@ class SidangModel
     private function scheduleFrom()
     {
         return " FROM {$this->table} s
+                 JOIN pendaftaran_sidang pds
+                   ON pds.id = s.pendaftaran_sidang_id
+                  AND pds.jenis_sidang = s.jenis_sidang
+                 JOIN pendaftaran p
+                   ON p.id = pds.pendaftaran_id
+                  AND p.status = 'diterima'
                  JOIN peserta_sidang ps ON ps.id = (
                         SELECT ps2.id FROM peserta_sidang ps2
-                        JOIN anggota_kelompok ak
-                          ON ak.kelompok_id = ps2.kelompok_id
-                         AND ak.mahasiswa_id = ps2.mahasiswa_id
                          WHERE ps2.sidang_id = s.id
-                         ORDER BY ak.id ASC
+                         ORDER BY ps2.id ASC
                          LIMIT 1)
                  JOIN mahasiswa m ON m.id = ps.mahasiswa_id
-                 LEFT JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
                  LEFT JOIN pendaftaran_pembahasan pp
                    ON pp.pendaftaran_id = pds.pendaftaran_id AND pp.mahasiswa_id = m.id
                  LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id

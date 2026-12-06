@@ -1,6 +1,7 @@
 <?php
 /**
  * views/komite/pembagianBimbingan/form.php
+ * Deployment tracking: pemilihan dan pelepasan bimbingan dilakukan per mahasiswa.
  *
  * Modal-modal untuk halaman Pembagian Bimbingan:
  *   1. Modal Tambah   (#modalFormPembagianBimbingan-tambah)
@@ -8,14 +9,14 @@
  *   3. Modal Edit     (#modalFormPembagianBimbingan-ubah-{dosenId})    — per dosen
  *
  * Variabel yang diharapkan dari index.php (sudah bernilai default):
- *   $modalFormId, $slug, $rows, $dosenList, $pilihanKelompok, $e
+ *   $modalFormId, $slug, $rows, $dosenList, $pilihanMahasiswa, $e
  */
 
 $modalId        = $modalFormId ?? 'modalFormPembagianBimbingan';
 $slug           = $slug ?? 'komite/pembagian-bimbingan';
 $rows           = $rows ?? [];
 $dosenList      = $dosenList ?? [];
-$pilihanKelompok = $pilihanKelompok ?? [];
+$pilihanMahasiswa = $pilihanMahasiswa ?? [];
 $e = $e ?? static function ($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
@@ -29,56 +30,36 @@ $inisialDosen = function ($nama) {
     return $inisial !== '' ? $inisial : 'D';
 };
 
-/* ── helper: label dropdown pilihan kelompok/individu ── */
+/* ── helper: label dropdown pilihan mahasiswa ── */
 $labelPilihan = function ($pilihan) {
-    if (($pilihan['tipe'] ?? 'individu') === 'kelompok') {
-        $namaKelompok = trim((string) ($pilihan['nama_kelompok'] ?? ''));
-        $namaKelompok = $namaKelompok !== '' ? $namaKelompok : 'Kelompok ' . (int) ($pilihan['kelompok_id'] ?? 0);
-        $jumlahAnggota = count($pilihan['anggota'] ?? []);
-
-        return $namaKelompok . ' (' . $jumlahAnggota . ' mahasiswa)';
-    }
-    $anggota = $pilihan['anggota'][0] ?? [];
-    return ($anggota['nama'] ?? '') . ' (NIM: ' . ($anggota['nim'] ?? '') . ')';
+    return ($pilihan['mahasiswa'] ?? '') . ' (NIM: ' . ($pilihan['nim'] ?? '') . ')';
 };
 
-/* ── helper: deskripsi singkat semua anggota ── */
-$deskripsiAnggota = function ($pilihan) {
-    $anggota = [];
-    foreach ($pilihan['anggota'] ?? [] as $mahasiswa) {
-        $anggota[] = $mahasiswa['nama'] . ' (' . $mahasiswa['nim'] . ')';
-    }
-    return implode(', ', $anggota);
-};
-
-/* ── render: satu tombol pilihan di dropdown mahasiswa ── */
-$renderPilihan = function ($pilihan) use ($e, $labelPilihan, $deskripsiAnggota) {
+/* ── render: satu tombol pilihan per mahasiswa ── */
+$renderPilihan = function ($pilihan) use ($e, $labelPilihan) {
     $label      = $labelPilihan($pilihan);
-    $anggota    = $deskripsiAnggota($pilihan);
-    $pencarian  = $label . ' ' . $anggota;
-    $anggotaJson = json_encode(
-        $pilihan['anggota'],
+    $pencarian  = $label . ' ' . ($pilihan['program_studi'] ?? '') . ' ' . ($pilihan['kelas'] ?? '') . ' ' . ($pilihan['nama_kelompok'] ?? '');
+    $mahasiswaJson = json_encode(
+        [
+            'nama' => $pilihan['mahasiswa'] ?? '',
+            'nim' => $pilihan['nim'] ?? '',
+            'program_studi' => $pilihan['program_studi'] ?? '',
+            'kelas' => $pilihan['kelas'] ?? '',
+        ],
         JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
     );
     ?>
     <button type="button"
-            class="list-group-item list-group-item-action text-start js-group-choice"
+            class="list-group-item list-group-item-action text-start js-student-choice"
             role="option" aria-selected="false"
-            data-group-id="<?= (int) $pilihan['kelompok_id'] ?>"
+            data-student-id="<?= (int) $pilihan['mahasiswa_id'] ?>"
             data-label="<?= $e($label) ?>"
             data-search="<?= $e($pencarian) ?>"
-            data-roster="<?= $e($anggotaJson) ?>">
+            data-student="<?= $e($mahasiswaJson) ?>">
         <span class="d-block fw-medium"><?= $e($label) ?></span>
-        <?php if (($pilihan['tipe'] ?? 'individu') === 'kelompok'): ?>
-            <small class="d-block text-secondary">
-                <i class="bi bi-people-fill me-1"></i>Anggota: <?= $e($anggota) ?>
-            </small>
-        <?php else: ?>
-            <?php $mhs = $pilihan['anggota'][0] ?? []; ?>
-            <small class="d-block text-secondary">
-                <?= $e(trim(($mhs['program_studi'] ?? '') . ' • ' . ($mhs['kelas'] ?? ''), ' •')) ?>
-            </small>
-        <?php endif; ?>
+        <small class="d-block text-secondary">
+            <?= $e(trim(($pilihan['program_studi'] ?? '') . ' • ' . ($pilihan['kelas'] ?? ''), ' •')) ?>
+        </small>
     </button>
     <?php
 };
@@ -103,12 +84,17 @@ $renderPilihanDosen = function ($dosen) use ($e) {
 };
 
 /* ── render: satu baris mahasiswa di panel "Mahasiswa Terdaftar" ── */
-$renderMahasiswa = function ($mahasiswa, $kelompokId, $bolehHapus = false) use ($e) {
+$renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
+    $mahasiswaId = (int) ($mahasiswa['mahasiswa_id'] ?? 0);
     ?>
     <div class="d-flex align-items-center gap-3 border-bottom py-2 js-selected-student"
-         data-selected-group="<?= (int) $kelompokId ?>">
+         data-selected-student-id="<?= $mahasiswaId ?>">
+        <input type="hidden"
+               name="mahasiswa_ids[]"
+               value="<?= $mahasiswaId ?>"
+               data-selected-student-id="<?= $mahasiswaId ?>">
         <div class="flex-grow-1 min-w-0">
-            <div class="fw-semibold"><?= $e($mahasiswa['nama'] ?? '') ?></div>
+            <div class="fw-semibold"><?= $e($mahasiswa['nama'] ?? $mahasiswa['mahasiswa'] ?? '') ?></div>
             <div class="small text-secondary">
                 NIM <?= $e($mahasiswa['nim'] ?? '') ?>
                 <?php if (!empty($mahasiswa['program_studi'])): ?>
@@ -121,8 +107,8 @@ $renderMahasiswa = function ($mahasiswa, $kelompokId, $bolehHapus = false) use (
         </div>
         <?php if ($bolehHapus): ?>
             <button type="button"
-                    class="btn btn-link text-danger p-1 js-remove-group flex-shrink-0"
-                    data-group-id="<?= (int) $kelompokId ?>"
+                    class="btn btn-link text-danger p-1 js-remove-student flex-shrink-0"
+                    data-student-id="<?= $mahasiswaId ?>"
                     title="Hapus mahasiswa ini"
                     aria-label="Hapus mahasiswa ini">
                 <i class="bi bi-x-lg"></i>
@@ -210,31 +196,31 @@ $renderMahasiswa = function ($mahasiswa, $kelompokId, $bolehHapus = false) use (
                                style="color:var(--primary);">
                             Mahasiswa <span class="text-danger">*</span>
                         </label>
-                        <div class="position-relative js-group-wrapper">
+                        <div class="position-relative js-student-wrapper">
                             <input type="text"
-                                   class="form-control js-group-search pe-5"
+                                   class="form-control js-student-search pe-5"
                                    id="<?= $e($modalId . '-cari-tambah') ?>"
-                                   placeholder="Cari nama mahasiswa, NIM, atau nama kelompok..."
+                                   placeholder="Cari nama mahasiswa atau NIM..."
                                    autocomplete="off" role="combobox" aria-expanded="false">
                             <span class="position-absolute end-0 top-50 translate-middle-y me-3 pe-none text-secondary">
                                 <i class="bi bi-chevron-down js-combobox-arrow"></i>
                             </span>
-                            <div class="list-group position-absolute top-100 start-0 w-100 shadow-sm d-none js-group-options"
+                            <div class="list-group position-absolute top-100 start-0 w-100 shadow-sm d-none js-student-options"
                                  role="listbox"
                                  style="z-index:1060;max-height:16rem;overflow-y:auto;">
-                                <?php foreach ($pilihanKelompok as $pilihan): ?>
+                                <?php foreach ($pilihanMahasiswa as $pilihan): ?>
                                     <?php if ($pilihan['dosen_id'] === null): ?>
                                         <?php $renderPilihan($pilihan); ?>
                                     <?php endif; ?>
                                 <?php endforeach; ?>
-                                <div class="list-group-item small text-secondary d-none js-group-empty">
+                                <div class="list-group-item small text-secondary d-none js-student-empty">
                                     Tidak ada pilihan yang cocok.
                                 </div>
                             </div>
                         </div>
                         <small class="form-text text-secondary mt-1">
                             <i class="bi bi-info-circle me-1"></i>
-                            Hanya pendaftaran yang telah diterima dan anggota yang disetujui yang tersedia.
+                            Hanya mahasiswa dari pendaftaran yang telah diterima dan belum memiliki pembimbing yang tersedia.
                         </small>
                     </section>
 
@@ -243,10 +229,7 @@ $renderMahasiswa = function ($mahasiswa, $kelompokId, $bolehHapus = false) use (
                         <h6 class="form-label fw-bold small text-uppercase" style="color:var(--primary);">
                             Mahasiswa Terdaftar
                         </h6>
-                        <p class="small text-secondary mb-2">
-                            Untuk kelompok, menghapus satu mahasiswa akan melepas seluruh kelompok dari dosen ini.
-                        </p>
-                        <div class="js-selected-groups">
+                        <div class="js-selected-students">
                             <div class="small text-secondary py-2 js-no-students">
                                 Belum ada mahasiswa dipilih.
                             </div>
@@ -354,12 +337,6 @@ $renderMahasiswa = function ($mahasiswa, $kelompokId, $bolehHapus = false) use (
                                         <div class="fw-semibold"><?= $e($mahasiswa['nama']) ?></div>
                                         <small class="text-secondary">NIM: <?= $e($mahasiswa['nim']) ?></small>
                                     </div>
-                                    <?php if (($mahasiswa['tipe'] ?? '') === 'kelompok'): ?>
-                                        <span class="ms-auto badge rounded-pill small px-2"
-                                              style="background:#E8F4FD;color:#0369A1;font-size:.7rem;">
-                                            Kelompok
-                                        </span>
-                                    <?php endif; ?>
                                 </div>
                                 <div class="row g-2">
                                     <div class="col-md-6">
@@ -375,7 +352,7 @@ $renderMahasiswa = function ($mahasiswa, $kelompokId, $bolehHapus = false) use (
                                         </div>
                                     </div>
                                 </div>
-                                <?php if (($mahasiswa['tipe'] ?? '') === 'kelompok'): ?>
+                                <?php if (!empty($mahasiswa['nama_kelompok'])): ?>
                                     <small class="d-block mt-2 text-secondary">
                                         <i class="bi bi-people me-1"></i>Kelompok: <?= $e($mahasiswa['nama_kelompok']) ?>
                                     </small>
@@ -472,31 +449,31 @@ $renderMahasiswa = function ($mahasiswa, $kelompokId, $bolehHapus = false) use (
                                    style="color:var(--primary);">
                                 Mahasiswa
                             </label>
-                            <div class="position-relative js-group-wrapper">
+                            <div class="position-relative js-student-wrapper">
                                 <input type="text"
-                                       class="form-control js-group-search pe-5"
+                                       class="form-control js-student-search pe-5"
                                        id="<?= $e($editId . '-cari') ?>"
-                                       placeholder="Cari nama mahasiswa, NIM, atau nama kelompok..."
+                                       placeholder="Cari nama mahasiswa atau NIM..."
                                        autocomplete="off" role="combobox" aria-expanded="false">
                                 <span class="position-absolute end-0 top-50 translate-middle-y me-3 pe-none text-secondary">
                                     <i class="bi bi-chevron-down js-combobox-arrow"></i>
                                 </span>
-                                <div class="list-group position-absolute top-100 start-0 w-100 shadow-sm d-none js-group-options"
+                                <div class="list-group position-absolute top-100 start-0 w-100 shadow-sm d-none js-student-options"
                                      role="listbox"
                                      style="z-index:1060;max-height:16rem;overflow-y:auto;">
-                                    <?php foreach ($pilihanKelompok as $pilihan): ?>
+                                    <?php foreach ($pilihanMahasiswa as $pilihan): ?>
                                         <?php if ($pilihan['dosen_id'] === null || $pilihan['dosen_id'] === $dosenId): ?>
                                             <?php $renderPilihan($pilihan); ?>
                                         <?php endif; ?>
                                     <?php endforeach; ?>
-                                    <div class="list-group-item small text-secondary d-none js-group-empty">
+                                    <div class="list-group-item small text-secondary d-none js-student-empty">
                                         Tidak ada pilihan yang cocok.
                                     </div>
                                 </div>
                             </div>
                             <small class="form-text text-secondary mt-1">
                                 <i class="bi bi-info-circle me-1"></i>
-                                Kelompok yang sudah terdaftar pada dosen lain tidak dapat dipilih.
+                                Mahasiswa yang sudah memiliki pembimbing lain tidak dapat dipilih.
                             </small>
                         </section>
 
@@ -505,18 +482,9 @@ $renderMahasiswa = function ($mahasiswa, $kelompokId, $bolehHapus = false) use (
                             <h6 class="form-label fw-bold small text-uppercase" style="color:var(--primary);">
                                 Mahasiswa Terdaftar
                             </h6>
-                            <p class="small text-secondary mb-2">
-                                Untuk kelompok, menghapus satu mahasiswa akan melepas seluruh kelompok dari dosen ini.
-                            </p>
-                            <div class="js-selected-groups">
-                                <?php foreach ($row['kelompok'] as $kelompok): ?>
-                                    <input type="hidden"
-                                           name="kelompok_ids[]"
-                                           value="<?= (int) $kelompok['kelompok_id'] ?>"
-                                           data-selected-group-id="<?= (int) $kelompok['kelompok_id'] ?>">
-                                <?php endforeach; ?>
+                            <div class="js-selected-students">
                                 <?php foreach ($row['mahasiswa'] as $mahasiswa): ?>
-                                    <?php $renderMahasiswa($mahasiswa, $mahasiswa['kelompok_id'], true); ?>
+                                    <?php $renderMahasiswa($mahasiswa, true); ?>
                                 <?php endforeach; ?>
                                 <div class="small text-secondary py-2 js-no-students <?= $row['mahasiswa'] ? 'd-none' : '' ?>">
                                     Belum ada mahasiswa terdaftar.

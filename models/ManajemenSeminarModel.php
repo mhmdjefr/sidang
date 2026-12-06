@@ -1,5 +1,6 @@
 <?php
 
+// DEPLOY TRACK: validasi tanggal periode seminar dinonaktifkan sementara.
 require_once __DIR__ . '/../config/database.php';
 
 class ManajemenSeminarModel
@@ -146,14 +147,9 @@ class ManajemenSeminarModel
         try {
             $stmtApp = $this->db->prepare(
                 "SELECT pds.id, p.kelompok_id, pds.mahasiswa_id, pds.jenis_sidang, pds.status,
-                        p.status AS pendaftaran_status, kel.periode_akademik_id
+                        p.status AS pendaftaran_status
                    FROM pendaftaran_sidang pds
                    JOIN pendaftaran p ON p.id = pds.pendaftaran_id
-                   JOIN kelompok kel ON kel.id = p.kelompok_id
-                   JOIN anggota_kelompok ak
-                     ON ak.kelompok_id = p.kelompok_id
-                    AND ak.mahasiswa_id = pds.mahasiswa_id
-                    AND ak.status_konfirmasi = 'disetujui'
                   WHERE pds.id = :id
                     AND pds.jenis_sidang = 'proposal'
                   LIMIT 1"
@@ -165,17 +161,30 @@ class ManajemenSeminarModel
                 throw new RuntimeException('Pengajuan seminar tidak valid atau sudah dijadwalkan.');
             }
 
-            $stmtVersi = $this->db->prepare(
-                "SELECT id FROM versi_kriteria
-                  WHERE periode_akademik_id = ? AND jenis_sidang = 'proposal' AND status = 'aktif'
+            $kelompokId = $app['kelompok_id'] !== null ? (int) $app['kelompok_id'] : null;
+
+            $stmtPeriode = $this->db->prepare(
+                "SELECT id FROM periode_akademik
+                  WHERE tanggal_mulai <= ? AND tanggal_selesai >= ?
+               ORDER BY (status = 'aktif') DESC, tanggal_mulai DESC, id DESC
                   LIMIT 1"
             );
-            $stmtVersi->execute([$app['periode_akademik_id']]);
+            $stmtPeriode->execute([$data['tanggal'], $data['tanggal']]);
+            $periodeId = $stmtPeriode->fetchColumn();
+            if (!$periodeId) {
+                throw new RuntimeException('Tidak ada periode akademik yang mencakup tanggal seminar.');
+            }
+
+            $stmtVersi = $this->db->prepare(
+                "SELECT id FROM versi_kriteria
+                  WHERE periode_akademik_id = ? AND jenis_sidang = 'proposal'
+                    AND status = 'aktif'
+                  LIMIT 1"
+            );
+            $stmtVersi->execute([$periodeId]);
             $versiId = $stmtVersi->fetchColumn();
             if (!$versiId) {
-                $versiId = $this->db->query(
-                    "SELECT id FROM versi_kriteria WHERE jenis_sidang = 'proposal' ORDER BY id DESC LIMIT 1"
-                )->fetchColumn();
+                throw new RuntimeException('Rubrik proposal aktif tidak ditemukan untuk periode tanggal seminar.');
             }
 
             $stmtSidang = $this->db->prepare(
@@ -191,10 +200,10 @@ class ManajemenSeminarModel
             );
             $stmtSidang->execute([
                 ':pendaftaran_sidang_id' => $pendaftaranSidangId,
-                ':kelompok_id'           => (int) $app['kelompok_id'],
+                ':kelompok_id'           => $kelompokId,
                 ':mahasiswa_id'          => (int) $app['mahasiswa_id'],
                 ':versi_kriteria_id'     => (int) $versiId,
-                ':periode_akademik_id'   => (int) $app['periode_akademik_id'],
+                ':periode_akademik_id'   => (int) $periodeId,
                 ':tanggal'               => $data['tanggal'],
                 ':jam_mulai'             => $data['jam_mulai'] . ':00',
                 ':jam_selesai'           => $data['jam_selesai'] . ':00',
@@ -220,7 +229,7 @@ class ManajemenSeminarModel
             );
             $stmtPeserta->execute([
                 ':sidang_id'   => $sidangId,
-                ':kelompok_id' => (int) $app['kelompok_id'],
+                ':kelompok_id' => $kelompokId,
                 ':mahasiswa_id' => (int) $app['mahasiswa_id'],
             ]);
 
@@ -496,10 +505,6 @@ class ManajemenSeminarModel
     {
         return " JOIN pendaftaran p
                     ON p.id = $applicationAlias.pendaftaran_id
-                 JOIN anggota_kelompok ak
-           ON ak.kelompok_id = p.kelompok_id
-          AND ak.mahasiswa_id = $applicationAlias.mahasiswa_id
-          AND ak.status_konfirmasi = 'disetujui'
         JOIN mahasiswa m ON m.id = $applicationAlias.mahasiswa_id
                  LEFT JOIN program_studi prodi ON prodi.id = m.program_studi_id
                  LEFT JOIN kelas kls ON kls.id = m.kelas_id
@@ -603,7 +608,9 @@ class ManajemenSeminarModel
             return [];
         }
 
-        $groupIds = array_column($rows, 'kelompok_id');
+        $groupIds = array_values(array_filter(array_column($rows, 'kelompok_id'), function ($id) {
+            return $id !== null && $id !== '';
+        }));
         $pembahasanIds = array_filter(array_column($rows, 'pembahasan_id'));
         $anggotaByGroup = $this->getAnggotaByGroups($groupIds);
         $referensiByPembahasan = $this->getReferensiByPembahasan($pembahasanIds);

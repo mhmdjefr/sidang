@@ -1,5 +1,6 @@
 <?php
 
+// DEPLOY TRACK: pengajuan sidang tidak mensyaratkan relasi kelompok.
 require_once __DIR__ . '/../config/database.php';
 
 class PengajuanSidangModel
@@ -30,10 +31,6 @@ class PengajuanSidangModel
                  JOIN pendaftaran p
                    ON p.id = ps.pendaftaran_id
                   AND p.status = 'diterima'
-                 JOIN anggota_kelompok ak
-                   ON ak.kelompok_id = p.kelompok_id
-                  AND ak.mahasiswa_id = ps.mahasiswa_id
-                  AND ak.status_konfirmasi = 'disetujui'
                  JOIN mahasiswa m ON m.id = ps.mahasiswa_id
                  JOIN program_studi prodi ON prodi.id = m.program_studi_id
                  LEFT JOIN kelas kls ON kls.id = m.kelas_id
@@ -159,7 +156,12 @@ class PengajuanSidangModel
     /** @return array kelompok_id => approved student details (ketua lebih dulu) */
     private function getAnggota(array $kelompokIds)
     {
-        $kelompokIds = array_values(array_unique(array_map('intval', $kelompokIds)));
+        $kelompokIds = array_values(array_unique(array_map(
+            'intval',
+            array_filter($kelompokIds, function ($id) {
+                return $id !== null && $id !== '';
+            })
+        )));
         if (!$kelompokIds) {
             return [];
         }

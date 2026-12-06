@@ -1,5 +1,6 @@
 <?php
 // views/komite/pembahasanSkripsi/index.php
+// Deployment tracking: daftar pembahasan dan rekap ditampilkan per mahasiswa.
 // ====================================================================
 // PENGATURAN HALAMAN INI
 // ====================================================================
@@ -29,10 +30,6 @@ $widths = [
 
 // Isi sel Mahasiswa: [teks utama, teks kecil di bawahnya]
 $mahasiswaCell = function ($row) {
-    if (($row['tipe'] ?? 'individu') === 'kelompok') {
-        $jumlahAnggota = count($row['anggota'] ?? []);
-        return [$row['nama_kelompok'] ?? '', $jumlahAnggota . ' mahasiswa'];
-    }
     return [$row['mahasiswa'] ?? '', 'NIM: ' . ($row['nim'] ?? '')];
 };
 
@@ -187,7 +184,7 @@ if (is_file($formFile)) {
 
                                     <tbody>
                                     <?php foreach ($rows as $row): ?>
-                                        <?php $rowId = htmlspecialchars($row['id']); ?>
+                                        <?php $rowId = htmlspecialchars((string) $row['mahasiswa_id']); ?>
                                         <tr>
                                             <?php foreach ($columns as $key => $label): ?>
                                                 <td class="py-2 <?= $key === $firstKey ? 'fw-semibold' : '' ?>">
@@ -216,15 +213,23 @@ if (is_file($formFile)) {
                                             <?php endforeach; ?>
 
                                             <td class="py-2 text-center">
-                                                <button type="button" class="btn btn-sidang btn-sm px-2">
-                                                    <i class="bi bi-file-earmark-text"></i> Rekap
-                                                </button>
+                                                <?php if (!empty($row['has_rekap_proposal'])): ?>
+                                                    <button type="button" class="btn btn-sidang btn-sm px-2">
+                                                        <i class="bi bi-file-earmark-text"></i> Rekap
+                                                    </button>
+                                                <?php else: ?>
+                                                    <span class="text-muted">-</span>
+                                                <?php endif; ?>
                                             </td>
 
                                             <td class="py-2 text-center">
-                                                <button type="button" class="btn btn-sidang btn-sm px-2">
-                                                    <i class="bi bi-file-earmark-text"></i> Rekap
-                                                </button>
+                                                <?php if (!empty($row['has_rekap_skripsi'])): ?>
+                                                    <button type="button" class="btn btn-sidang btn-sm px-2">
+                                                        <i class="bi bi-file-earmark-text"></i> Rekap
+                                                    </button>
+                                                <?php else: ?>
+                                                    <span class="text-muted">-</span>
+                                                <?php endif; ?>
                                             </td>
 
                                             <td class="py-2 text-center">

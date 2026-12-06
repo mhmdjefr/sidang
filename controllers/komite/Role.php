@@ -7,12 +7,12 @@ class Role
 
     public function __construct()
     {
+        $this->load  = new Loader();
+        $this->model = $this->load->model('Role');
+
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
-
-        $this->load = new Loader();
-        $this->model = $this->load->model('Role');
     }
 
     public function index()
@@ -248,8 +248,8 @@ class Role
             $accounts = $this->model->getAccountsForRole();
         }
 
-        $flash = $_SESSION['role_access_flash'] ?? null;
-        unset($_SESSION['role_access_flash']);
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
         $currentAccountId = (int) ($_SESSION['user_id'] ?? 0);
         $currentAccountRoleIds = $this->model->getAssignedRoleIds($currentAccountId);
         $currentAccountAuthorityLevel = $this->model->getAccountAuthorityLevel($currentAccountId);
@@ -265,11 +265,63 @@ class Role
             }
         }
 
+        $search  = trim($_GET['q'] ?? '');
+        $filter  = trim($_GET['filter'] ?? '');
+        $perPage = 10;
+
+        $visibleRoles = array_values(array_filter(
+            $matrix['roles'],
+            static function ($role) use ($currentAccountRoleIds) {
+                return !in_array((int) $role['id'], $currentAccountRoleIds, true);
+            }
+        ));
+
+        $totalAktif = count(array_filter($visibleRoles, static function ($role) {
+            return ($role['status'] ?? '') === 'aktif';
+        }));
+
+        $filteredRoles = array_values(array_filter($visibleRoles, static function ($role) use ($search, $filter) {
+            if ($search !== '') {
+                $needle = mb_strtolower($search);
+                $haystack = mb_strtolower(
+                    ($role['nama'] ?? '') . ' ' . ($role['nama_tampilan'] ?? '') . ' ' . ($role['deskripsi'] ?? '')
+                );
+                if (mb_strpos($haystack, $needle) === false) {
+                    return false;
+                }
+            }
+
+            if ($filter === 'aktif' || $filter === 'nonaktif') {
+                return ($role['status'] ?? '') === $filter;
+            }
+            if ($filter === 'bawaan') {
+                return !empty($role['is_builtin']);
+            }
+            if ($filter === 'kustom') {
+                return empty($role['is_builtin']);
+            }
+
+            return true;
+        }));
+
+        $total       = count($filteredRoles);
+        $totalPages  = max(1, (int) ceil($total / $perPage));
+        $currentPage = min(max(1, (int) ($_GET['page'] ?? 1)), $totalPages);
+        $rows        = array_slice($filteredRoles, ($currentPage - 1) * $perPage, $perPage);
+
         $this->load->view('views/komite/role/index.php', [
             'slug' => 'komite/role',
             'menuKey' => 'komite',
             'breadcrumb' => 'Manajemen Role',
             'matrix' => $matrix,
+            'rows' => $rows,
+            'search' => $search,
+            'filter' => $filter,
+            'total' => $total,
+            'currentPage' => $currentPage,
+            'totalPages' => $totalPages,
+            'perPage' => $perPage,
+            'totalAktif' => $totalAktif,
             'selectedRole' => $selectedRole,
             'roleMode' => $mode,
             'accounts' => $accounts,
@@ -414,7 +466,7 @@ class Role
 
     private function redirect($type, $message, $mode = null, $roleId = null)
     {
-        $_SESSION['role_access_flash'] = [
+        $_SESSION['flash'] = [
             'type' => $type,
             'message' => $message,
         ];

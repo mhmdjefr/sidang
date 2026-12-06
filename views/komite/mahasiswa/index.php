@@ -21,14 +21,17 @@ $totalAktif        = $totalAktif        ?? 0;
 
 // Kolom tabel:  'kunci_kolom_db' => 'Judul Kolom'
 $columns = [
-        'nama'           => 'Nama',
-        'email'          => 'Email',
-        'no_hp'          => 'No HP',
-        'prodi'          => 'Prodi',
-        'kelas'          => 'Kelas',
-        'semester'       => 'Semester',
-        'tahun_akademik' => 'Tahun Akademik',
-        'status'         => 'Status',
+        'nama'        => 'Nama',
+        'email'       => 'Email',
+        'prodi_kelas' => 'Prodi & Kelas',
+        'semester'    => 'Semester',
+        'status'      => 'Status',
+];
+
+$columnWidths = [
+    'prodi_kelas' => '175px',
+    'semester'    => '105px',
+    'status'      => '120px',
 ];
 
 $subText = [
@@ -282,11 +285,11 @@ if (is_file($formFile)) {
                                     <thead>
                                     <tr>
                                         <th class="py-2 text-center" scope="col" style="width: 44px;"></th>
-                                        <?php foreach ($columns as $label): ?>
-                                            <th class="py-2" scope="col"><?= htmlspecialchars($label) ?></th>
+                                        <?php foreach ($columns as $key => $label): ?>
+                                            <th class="py-2" scope="col"<?= isset($columnWidths[$key]) ? ' style="width: ' . $columnWidths[$key] . ';"' : '' ?>><?= htmlspecialchars($label) ?></th>
                                         <?php endforeach; ?>
-                                        <th class="py-2 text-center" scope="col" style="width: 76px;">Detail</th>
-                                        <th class="py-2 text-center" scope="col" style="width: 88px;">Aksi</th>
+                                        <th class="py-2 text-center" scope="col" style="width: 110px;">Detail</th>
+                                        <th class="py-2 text-center" scope="col" style="width: 150px;">Aksi</th>
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -303,7 +306,17 @@ if (is_file($formFile)) {
                                             </td>
 
                                            <?php foreach ($columns as $key => $label): ?>
-                                                <?php $cell = (string) ($row[$key] ?? ''); ?>
+                                                <?php
+                                                if ($key === 'prodi_kelas') {
+                                                    $prodiVal = trim((string) ($row['prodi'] ?? ''));
+                                                    $kelasVal = trim((string) ($row['kelas'] ?? ''));
+                                                    $cell = ($prodiVal !== '' && $kelasVal !== '')
+                                                        ? $prodiVal . ' - ' . $kelasVal
+                                                        : ($prodiVal !== '' ? $prodiVal : ($kelasVal !== '' ? $kelasVal : '-'));
+                                                } else {
+                                                    $cell = (string) ($row[$key] ?? '');
+                                                }
+                                                ?>
                                                 <td class="py-2 <?= $key === $firstKey ? 'fw-semibold' : '' ?>">
                                                     <?php if ($key === 'status'): ?>
                                                         <?php /* UBAH MANUAL: tampilan khusus kolom status (badge) */ ?>
@@ -322,23 +335,23 @@ if (is_file($formFile)) {
                                             <?php endforeach; ?>
 
                                             <td class="py-2 text-center">
-                                                <button type="button" class="btn btn-lihat btn-sm account-table-action"
+                                                <button type="button" class="btn btn-lihat btn-sm px-3"
                                                         title="Lihat detail mahasiswa" aria-label="Lihat detail mahasiswa"
                                                         data-mode="detail" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
-                                                    <i class="bi bi-eye-fill" aria-hidden="true"></i>
+                                                    <i class="bi bi-eye-fill" aria-hidden="true"></i>Lihat
                                                 </button>
                                             </td>
                                             <td class="py-2 text-center">
-                                                <div class="d-inline-flex justify-content-center gap-1">
-                                                    <button type="button" class="btn btn-sidang-outline btn-sm account-table-action"
+                                                <div class="d-inline-flex justify-content-center gap-1 text-nowrap">
+                                                    <button type="button" class="btn btn-sidang btn-sm px-2"
                                                             title="Edit mahasiswa" aria-label="Edit mahasiswa"
                                                             data-mode="edit" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
-                                                        <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                                                        Edit
                                                     </button>
-                                                    <button type="button" class="btn btn-hapus btn-sm account-table-action js-delete-btn"
+                                                    <button type="button" class="btn btn-hapus btn-sm px-2 js-delete-btn"
                                                             title="Hapus mahasiswa" aria-label="Hapus mahasiswa"
                                                             data-bs-toggle="modal" data-bs-target="#modalHapusMahasiswa">
-                                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                                        Hapus
                                                     </button>
                                                 </div>
                                             </td>

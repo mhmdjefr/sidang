@@ -11,7 +11,7 @@ class VersiKriteriaSeederComponent extends Seeder
 
         $periodeId = $this->idWhere('periode_akademik', [
             'tahun_ajaran' => '2026/2027',
-            'semester' => 'ganjil',
+            'semester' => 'genap',
         ]);
 
         foreach (['proposal' => 'Proposal Demo 2026/2027', 'skripsi' => 'Skripsi Demo 2026/2027'] as $jenis => $nama) {
@@ -21,7 +21,7 @@ class VersiKriteriaSeederComponent extends Seeder
                 'nama' => $nama,
                 'status' => 'aktif',
                 'dikunci' => 0,
-                'dikunci_pada' => '2027-01-29 23:59:59',
+                'dikunci_pada' => '2026-12-31 23:59:59',
             ]], false);
         }
     }
@@ -35,7 +35,7 @@ class KriteriaNilaiSeederComponent extends Seeder
 
         $periodeId = $this->idWhere('periode_akademik', [
             'tahun_ajaran' => '2026/2027',
-            'semester' => 'ganjil',
+            'semester' => 'genap',
         ]);
 
         foreach (['proposal' => 'Proposal Demo 2026/2027', 'skripsi' => 'Skripsi Demo 2026/2027'] as $jenis => $nama) {

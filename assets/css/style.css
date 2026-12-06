@@ -215,46 +215,44 @@ body {
 /* =====================================================================
    4. SCROLLBAR TIPIS
    ===================================================================== */
-.scroll-thin {
+/* Default global untuk semua elemen: thumb gelap transparan, track transparan */
+*,
+*::before,
+*::after {
     --scroll-thumb: rgba(0, 0, 0, .25);
     --scroll-thumb-hover: rgba(0, 0, 0, .45);
 }
+
+/* Override untuk area gelap seperti sidebar agar thumb terang transparan */
 .scroll-thin-light,
 #sidebar nav {
     --scroll-thumb: rgba(255, 255, 255, .15);
     --scroll-thumb-hover: rgba(255, 255, 255, .3);
 }
 
-.scroll-thin::-webkit-scrollbar,
-.scroll-thin-light::-webkit-scrollbar,
-#sidebar nav::-webkit-scrollbar {
+/* WebKit (Chrome, Edge, Safari, Opera) */
+::-webkit-scrollbar {
     width: 6px;
     height: 6px;
 }
-.scroll-thin::-webkit-scrollbar-track,
-.scroll-thin-light::-webkit-scrollbar-track,
-#sidebar nav::-webkit-scrollbar-track {
+
+::-webkit-scrollbar-track {
     background: transparent;
 }
-.scroll-thin::-webkit-scrollbar-thumb,
-.scroll-thin-light::-webkit-scrollbar-thumb,
-#sidebar nav::-webkit-scrollbar-thumb {
+
+::-webkit-scrollbar-thumb {
     background: var(--scroll-thumb);
     border-radius: 10px;
 }
-.scroll-thin::-webkit-scrollbar-thumb:hover,
-.scroll-thin-light::-webkit-scrollbar-thumb:hover,
-#sidebar nav::-webkit-scrollbar-thumb:hover {
+
+::-webkit-scrollbar-thumb:hover {
     background: var(--scroll-thumb-hover);
 }
 
-@supports (-moz-appearance: none) {
-    .scroll-thin,
-    .scroll-thin-light,
-    #sidebar nav {
-        scrollbar-width: thin;
-        scrollbar-color: var(--scroll-thumb) transparent;
-    }
+/* Standar / Firefox */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
 }
 
 /* =====================================================================
@@ -441,18 +439,23 @@ body {
     border-radius: 20px;
 }
 
-.badge-keg { 
-    font-size: .7rem; 
-    padding: .35em .75em; 
+.badge-keg {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    
+    padding: .5em .75em;
+    line-height: 1;
 }
+
 .badge-terjadwal   { 
     background: #FEF3C7; 
-    color: #B45309;     
+    color: #B45309;         
 }
 .badge-draft   { 
     background: #FEF3C7; 
     color: #B45309; 
-    border: 1px solid #B9D5F2;
+    border: 1px solid #b45105;
     font-size: 0.75rem !important;
     font-weight: 600;
     display: inline-flex;

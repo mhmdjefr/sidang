@@ -8,45 +8,35 @@ class KelompokSeederComponent extends Seeder
 
         $periodeId = $this->idWhere('periode_akademik', [
             'tahun_ajaran' => '2026/2027',
-            'semester'     => 'ganjil',
+            'semester'     => 'genap',
         ]);
 
         $kelompok = [
             [
                 'periode_akademik_id' => $periodeId,
                 'nama_kelompok'       => 'Kelompok Demo Pendaftaran 2026',
-                'tanggal_pembentukan' => '2026-11-14',
+                'tanggal_pembentukan' => '2026-12-12',
                 'status'              => 'menunggu_anggota',
             ],
             [
                 'periode_akademik_id' => $periodeId,
                 'nama_kelompok'       => 'Kelompok Demo Pendaftaran 2026 B',
-                'tanggal_pembentukan' => '2026-11-14',
+                'tanggal_pembentukan' => '2026-12-15',
                 'status'              => 'menunggu_anggota',
             ],
             [
                 'periode_akademik_id' => $periodeId,
                 'nama_kelompok'       => 'Kelompok Demo Pendaftaran 2026 C',
-                'tanggal_pembentukan' => '2026-11-14',
+                'tanggal_pembentukan' => '2026-12-18',
                 'status'              => 'menunggu_anggota',
             ],
             [
                 'periode_akademik_id' => $periodeId,
                 'nama_kelompok'       => 'Kelompok Demo Pendaftaran 2026 D',
-                'tanggal_pembentukan' => '2026-11-14',
+                'tanggal_pembentukan' => '2026-12-31',
                 'status'              => 'menunggu_anggota',
             ],
         ];
-
-        foreach (['Alya', 'Fajar', 'Gita', 'Hendra'] as $nama) {
-            $kelompok[] = [
-                'periode_akademik_id' => $periodeId,
-                'nama_kelompok'       => 'Pendaftaran Individu ' . $nama,
-                'tanggal_pembentukan' => '2026-11-14',
-                'status'              => 'menunggu_anggota',
-            ];
-        }
-
         $this->insert('kelompok', $kelompok, false);
     }
 }
@@ -57,11 +47,9 @@ class AnggotaKelompokSeederComponent extends Seeder
     {
         $this->truncate('anggota_kelompok');
 
-        $now = '2026-11-14 09:00:00';
-
         $periodeId = $this->idWhere('periode_akademik', [
             'tahun_ajaran' => '2026/2027',
-            'semester'     => 'ganjil',
+            'semester'     => 'genap',
         ]);
         $kelompokId = $this->idWhere('kelompok', [
             'periode_akademik_id' => $periodeId,
@@ -79,6 +67,12 @@ class AnggotaKelompokSeederComponent extends Seeder
             'periode_akademik_id' => $periodeId,
             'nama_kelompok'       => 'Kelompok Demo Pendaftaran 2026 D',
         ]);
+        $waktuKonfirmasi = [
+            $kelompokId  => '2026-12-12 09:00:00',
+            $kelompokIdB => '2026-12-15 09:00:00',
+            $kelompokIdC => '2026-12-18 09:00:00',
+            $kelompokIdD => '2026-12-31 09:00:00',
+        ];
         $rows = [];
         foreach ([
             ['nim' => '2507411002', 'kelompok_id' => $kelompokId],
@@ -95,25 +89,7 @@ class AnggotaKelompokSeederComponent extends Seeder
                 'periode_akademik_id' => $periodeId,
                 'mahasiswa_id'       => $this->idOf('mahasiswa', 'nim', $member['nim']),
                 'status_konfirmasi'   => 'disetujui',
-                'waktu_konfirmasi'    => $now,
-            ];
-        }
-
-        foreach ([
-            '2507411001' => 'Alya',
-            '2507411006' => 'Fajar',
-            '2507411007' => 'Gita',
-            '2507411008' => 'Hendra',
-        ] as $nim => $nama) {
-            $rows[] = [
-                'kelompok_id' => $this->idWhere('kelompok', [
-                    'periode_akademik_id' => $periodeId,
-                    'nama_kelompok'       => 'Pendaftaran Individu ' . $nama,
-                ]),
-                'periode_akademik_id' => $periodeId,
-                'mahasiswa_id'        => $this->idOf('mahasiswa', 'nim', $nim),
-                'status_konfirmasi'   => 'disetujui',
-                'waktu_konfirmasi'    => $now,
+                'waktu_konfirmasi'    => $waktuKonfirmasi[$member['kelompok_id']],
             ];
         }
 

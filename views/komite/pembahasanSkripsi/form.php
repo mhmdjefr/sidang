@@ -1,4 +1,5 @@
 <?php
+// Deployment tracking: detail pembahasan berisi satu mahasiswa; informasi kelompok hanya pelengkap.
 $modalId = $modalFormId ?? 'modalFormPembahasanSkripsi';
 $rows = $rows ?? [];
 $formatTanggal = $formatTanggal ?? static fn($date) => $date ?: '-';
@@ -15,31 +16,30 @@ $renderInfo = static function ($item) use ($show, $formatTanggal) {
     ?>
     <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
         <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">
-            <?= $isKelompok ? 'Informasi Kelompok' : 'Informasi Mahasiswa' ?>
+            Informasi Mahasiswa
         </h6>
         <div class="d-flex flex-column gap-3">
+            <div>
+                <div class="form-label fw-semibold small">Nama Mahasiswa &amp; NIM</div>
+                <div class="rounded-2 border bg-light px-3 py-2 d-flex justify-content-between align-items-center">
+                    <span><?= $show($item['mahasiswa'] ?? '') ?></span>
+                    <span>NIM: <?= $show($item['nim'] ?? '') ?></span>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-6">
+                    <div class="form-label fw-semibold small">Program Studi</div>
+                    <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['program_studi'] ?? '') ?></div>
+                </div>
+                <div class="col-6">
+                    <div class="form-label fw-semibold small">Kelas</div>
+                    <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['kelas'] ?? '') ?></div>
+                </div>
+            </div>
             <?php if ($isKelompok): ?>
                 <div>
-                    <div class="form-label fw-semibold small">Nama Kelompok</div>
+                    <div class="form-label fw-semibold small">Kelompok (informasi)</div>
                     <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['nama_kelompok'] ?? '') ?></div>
-                </div>
-            <?php else: ?>
-                <div>
-                    <div class="form-label fw-semibold small">Nama Mahasiswa &amp; NIM</div>
-                    <div class="rounded-2 border bg-light px-3 py-2 d-flex justify-content-between align-items-center">
-                        <span><?= $show($item['mahasiswa'] ?? '') ?></span>
-                        <span>NIM: <?= $show($item['nim'] ?? '') ?></span>
-                    </div>
-                </div>
-                <div class="row g-3">
-                    <div class="col-6">
-                        <div class="form-label fw-semibold small">Program Studi</div>
-                        <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['program_studi'] ?? '') ?></div>
-                    </div>
-                    <div class="col-6">
-                        <div class="form-label fw-semibold small">Kelas</div>
-                        <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['kelas'] ?? '') ?></div>
-                    </div>
                 </div>
             <?php endif; ?>
             <div>
@@ -53,7 +53,7 @@ $renderInfo = static function ($item) use ($show, $formatTanggal) {
 
     <?php if ($isKelompok): ?>
         <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
-            <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Anggota Kelompok</h6>
+            <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Anggota Kelompok Lain</h6>
             <div class="d-flex flex-column gap-2">
                 <?php foreach (($item['anggota'] ?? []) as $index => $member): ?>
                     <div class="d-flex align-items-center gap-3 rounded-2 border bg-light px-3 py-2">
@@ -155,7 +155,7 @@ $renderReferensi = static function ($refs) use ($jenisReferensi) {
 
 <?php foreach ($rows as $item): ?>
     <?php
-    $id = htmlspecialchars((string) $item['id'], ENT_QUOTES, 'UTF-8');
+    $id = htmlspecialchars((string) $item['mahasiswa_id'], ENT_QUOTES, 'UTF-8');
     $detailId = $modalId . '-Detail-' . $id;
     $refs = $item['referensi'] ?? [];
     $judul = $item['topik_usulan'] ?? $item['judul'] ?? '';

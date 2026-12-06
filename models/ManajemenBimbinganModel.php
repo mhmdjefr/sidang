@@ -1,5 +1,6 @@
 <?php
 
+// Deployment tracking: pembagian bimbingan dikelola per mahasiswa, bukan per kelompok.
 require_once __DIR__ . '/../config/database.php';
 
 class ManajemenBimbinganModel
@@ -57,16 +58,7 @@ class ManajemenBimbinganModel
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($rows as &$row) {
-            $row['kelompok'] = $this->getKelompokBimbingan($row['dosen_id']);
-            $row['mahasiswa'] = [];
-            foreach ($row['kelompok'] as $kelompok) {
-                foreach ($kelompok['anggota'] as $mahasiswa) {
-                    $mahasiswa['kelompok_id'] = $kelompok['kelompok_id'];
-                    $mahasiswa['nama_kelompok'] = $kelompok['nama_kelompok'];
-                    $mahasiswa['tipe'] = $kelompok['tipe'];
-                    $row['mahasiswa'][] = $mahasiswa;
-                }
-            }
+            $row['mahasiswa'] = $this->getMahasiswaBimbingan($row['dosen_id']);
         }
         unset($row);
 
@@ -89,63 +81,46 @@ class ManajemenBimbinganModel
     {
         $sql = "
             SELECT
-                kel.id AS kelompok_id,
-                kel.nama_kelompok,
+                eligible.mahasiswa_id,
                 bm.dosen_id,
-                m.id AS mahasiswa_id,
                 m.nama AS mahasiswa,
                 m.nim,
                 ps.nama AS program_studi,
-                kls.nama AS kelas
-            FROM pendaftaran p
-            JOIN kelompok kel ON kel.id = p.kelompok_id
-            JOIN anggota_kelompok ak
-              ON ak.kelompok_id = kel.id AND ak.status_konfirmasi = 'disetujui'
-            JOIN mahasiswa m ON m.id = ak.mahasiswa_id
+                kls.nama AS kelas,
+                kel.id AS kelompok_id,
+                kel.nama_kelompok
+            FROM (
+                SELECT pp.mahasiswa_id, MAX(p.kelompok_id) AS kelompok_id
+                FROM pendaftaran_pembahasan pp
+                JOIN pendaftaran p ON p.id = pp.pendaftaran_id
+                WHERE p.status = 'diterima'
+                GROUP BY pp.mahasiswa_id
+            ) eligible
+            JOIN mahasiswa m ON m.id = eligible.mahasiswa_id
             LEFT JOIN program_studi ps ON ps.id = m.program_studi_id
             LEFT JOIN kelas kls ON kls.id = m.kelas_id
+            LEFT JOIN kelompok kel ON kel.id = eligible.kelompok_id
             LEFT JOIN bimbingan_mahasiswa bm
               ON bm.mahasiswa_id = m.id AND bm.status = 'aktif'
-            WHERE p.status = 'diterima'
-            ORDER BY kel.nama_kelompok ASC, m.nama ASC, m.id ASC
+            ORDER BY m.nama ASC, m.id ASC
         ";
         $stmt = $this->conn->prepare($sql);
         $stmt->execute();
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $pilihan = [];
-
-        foreach ($rows as $row) {
-            $kelompokId = (int) $row['kelompok_id'];
-            if (!isset($pilihan[$kelompokId])) {
-                $pilihan[$kelompokId] = [
-                    'kelompok_id' => $kelompokId,
-                    'nama_kelompok' => $row['nama_kelompok'],
-                    'dosen_id' => $row['dosen_id'] === null ? null : (int) $row['dosen_id'],
-                    'jenis_penelitian' => 'kelompok',
-                    'ketua' => '',
-                    'ketua_nim' => '',
-                    'tipe' => 'kelompok',
-                    'anggota' => [],
-                ];
-            }
-
-            $pilihan[$kelompokId]['anggota'][] = [
-                'mahasiswa_id' => (int) $row['mahasiswa_id'],
-                'nama' => $row['mahasiswa'],
-                'nim' => $row['nim'],
-                'program_studi' => $row['program_studi'] ?? '',
-                'kelas' => $row['kelas'] ?? '',
-                'peran' => 'anggota',
-            ];
+        foreach ($rows as &$row) {
+            $row['mahasiswa_id'] = (int) $row['mahasiswa_id'];
+            $row['kelompok_id'] = $row['kelompok_id'] === null ? null : (int) $row['kelompok_id'];
+            $row['dosen_id'] = $row['dosen_id'] === null ? null : (int) $row['dosen_id'];
         }
+        unset($row);
 
-        return array_values($pilihan);
+        return $rows;
     }
 
-    public function createPembagianBimbingan($dosenId, array $kelompokIds)
+    public function createPembagianBimbingan($dosenId, array $mahasiswaIds)
     {
-        $kelompokIds = $this->normalizeIds($kelompokIds);
-        if ((int) $dosenId < 1 || !$kelompokIds) {
+        $mahasiswaIds = $this->normalizeIds($mahasiswaIds);
+        if ((int) $dosenId < 1 || !$mahasiswaIds) {
             return false;
         }
 
@@ -156,13 +131,7 @@ class ManajemenBimbinganModel
                 return false;
             }
 
-            if (count($this->getKelompokTersedia($kelompokIds)) !== count($kelompokIds)) {
-                $this->conn->rollBack();
-                return false;
-            }
-
-            $mahasiswaIds = $this->getMahasiswaIdsForKelompok($kelompokIds);
-            if (!$mahasiswaIds) {
+            if (count($this->getMahasiswaTersedia($mahasiswaIds)) !== count($mahasiswaIds)) {
                 $this->conn->rollBack();
                 return false;
             }
@@ -185,9 +154,9 @@ class ManajemenBimbinganModel
         }
     }
 
-    public function updatePembagianBimbingan($dosenId, array $kelompokIds)
+    public function updatePembagianBimbingan($dosenId, array $mahasiswaIds)
     {
-        $kelompokIds = $this->normalizeIds($kelompokIds);
+        $mahasiswaIds = $this->normalizeIds($mahasiswaIds);
         if ((int) $dosenId < 1) {
             return false;
         }
@@ -200,48 +169,42 @@ class ManajemenBimbinganModel
             }
 
             $stmt = $this->conn->prepare("
-                SELECT DISTINCT ak.kelompok_id
-                  FROM bimbingan_mahasiswa bm
-                  JOIN anggota_kelompok ak
-                    ON ak.mahasiswa_id = bm.mahasiswa_id
-                   AND ak.status_konfirmasi = 'disetujui'
-                 WHERE bm.dosen_id = ? AND bm.status = 'aktif'
+                SELECT mahasiswa_id
+                FROM bimbingan_mahasiswa
+                WHERE dosen_id = ? AND status = 'aktif'
+                ORDER BY mahasiswa_id
             ");
             $stmt->execute([(int) $dosenId]);
-            $kelompokSaatIni = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-            if (!$kelompokSaatIni) {
+            $mahasiswaSaatIni = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+            if (!$mahasiswaSaatIni) {
                 $this->conn->rollBack();
                 return false;
             }
 
-            $kelompokBaru = array_values(array_diff($kelompokIds, $kelompokSaatIni));
-            if ($kelompokBaru && count($this->getKelompokTersedia($kelompokBaru)) !== count($kelompokBaru)) {
+            $mahasiswaBaru = array_values(array_diff($mahasiswaIds, $mahasiswaSaatIni));
+            if ($mahasiswaBaru && count($this->getMahasiswaTersedia($mahasiswaBaru)) !== count($mahasiswaBaru)) {
                 $this->conn->rollBack();
                 return false;
             }
 
-            $kelompokDilepas = array_values(array_diff($kelompokSaatIni, $kelompokIds));
-            if ($kelompokDilepas) {
-                $placeholders = implode(',', array_fill(0, count($kelompokDilepas), '?'));
+            $mahasiswaDilepas = array_values(array_diff($mahasiswaSaatIni, $mahasiswaIds));
+            if ($mahasiswaDilepas) {
+                $placeholders = implode(',', array_fill(0, count($mahasiswaDilepas), '?'));
                 $stmt = $this->conn->prepare("
-                    UPDATE bimbingan_mahasiswa bm
-                    JOIN anggota_kelompok ak
-                      ON ak.mahasiswa_id = bm.mahasiswa_id
-                     AND ak.status_konfirmasi = 'disetujui'
-                       SET bm.status = 'selesai'
-                     WHERE bm.dosen_id = ? AND bm.status = 'aktif'
-                       AND ak.kelompok_id IN ({$placeholders})
+                    UPDATE bimbingan_mahasiswa
+                       SET status = 'selesai'
+                     WHERE dosen_id = ? AND status = 'aktif'
+                       AND mahasiswa_id IN ({$placeholders})
                 ");
-                $stmt->execute(array_merge([(int) $dosenId], $kelompokDilepas));
+                $stmt->execute(array_merge([(int) $dosenId], $mahasiswaDilepas));
             }
 
-            if ($kelompokBaru) {
-                $mahasiswaIds = $this->getMahasiswaIdsForKelompok($kelompokBaru);
+            if ($mahasiswaBaru) {
                 $stmt = $this->conn->prepare(
                     "INSERT INTO bimbingan_mahasiswa (mahasiswa_id, dosen_id, status)
                      VALUES (?, ?, 'aktif')"
                 );
-                foreach ($mahasiswaIds as $mahasiswaId) {
+                foreach ($mahasiswaBaru as $mahasiswaId) {
                     $stmt->execute([$mahasiswaId, (int) $dosenId]);
                 }
             }
@@ -256,54 +219,34 @@ class ManajemenBimbinganModel
         }
     }
 
-    private function getKelompokBimbingan($dosenId)
+    private function getMahasiswaBimbingan($dosenId)
     {
         $sql = "
             SELECT
-                kel.id AS kelompok_id,
-                kel.nama_kelompok,
                 m.id AS mahasiswa_id,
-                m.nama AS mahasiswa,
+                m.nama,
                 m.nim,
                 ps.nama AS program_studi,
-                kls.nama AS kelas
+                kls.nama AS kelas,
+                kel.nama_kelompok
             FROM bimbingan_mahasiswa bm
             JOIN mahasiswa m ON m.id = bm.mahasiswa_id
-            JOIN anggota_kelompok ak
-              ON ak.mahasiswa_id = m.id AND ak.status_konfirmasi = 'disetujui'
-            JOIN kelompok kel ON kel.id = ak.kelompok_id
             LEFT JOIN program_studi ps ON ps.id = m.program_studi_id
             LEFT JOIN kelas kls ON kls.id = m.kelas_id
+            LEFT JOIN (
+                SELECT pp.mahasiswa_id, MAX(p.kelompok_id) AS kelompok_id
+                FROM pendaftaran_pembahasan pp
+                JOIN pendaftaran p ON p.id = pp.pendaftaran_id
+                WHERE p.status = 'diterima'
+                GROUP BY pp.mahasiswa_id
+            ) accepted ON accepted.mahasiswa_id = m.id
+            LEFT JOIN kelompok kel ON kel.id = accepted.kelompok_id
             WHERE bm.dosen_id = ? AND bm.status = 'aktif'
-            ORDER BY kel.nama_kelompok ASC, m.nama ASC, m.id ASC
+            ORDER BY m.nama ASC, m.id ASC
         ";
         $stmt = $this->conn->prepare($sql);
         $stmt->execute([(int) $dosenId]);
-        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $kelompok = [];
-
-        foreach ($rows as $row) {
-            $kelompokId = (int) $row['kelompok_id'];
-            if (!isset($kelompok[$kelompokId])) {
-                $kelompok[$kelompokId] = [
-                    'kelompok_id' => $kelompokId,
-                    'nama_kelompok' => $row['nama_kelompok'],
-                    'jenis_penelitian' => 'kelompok',
-                    'tipe' => 'kelompok',
-                    'anggota' => [],
-                ];
-            }
-            $kelompok[$kelompokId]['anggota'][] = [
-                'mahasiswa_id' => (int) $row['mahasiswa_id'],
-                'nama' => $row['mahasiswa'],
-                'nim' => $row['nim'],
-                'program_studi' => $row['program_studi'] ?? '',
-                'kelas' => $row['kelas'] ?? '',
-                'peran' => 'anggota',
-            ];
-        }
-
-        return array_values($kelompok);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     private function dosenAda($dosenId)
@@ -314,55 +257,28 @@ class ManajemenBimbinganModel
         return (bool) $stmt->fetchColumn();
     }
 
-    private function getKelompokTersedia(array $kelompokIds)
+    private function getMahasiswaTersedia(array $mahasiswaIds)
     {
-        if (!$kelompokIds) {
+        if (!$mahasiswaIds) {
             return [];
         }
 
-        $placeholders = implode(',', array_fill(0, count($kelompokIds), '?'));
+        $placeholders = implode(',', array_fill(0, count($mahasiswaIds), '?'));
         $sql = "
-            SELECT DISTINCT kel.id
-            FROM kelompok kel
-            JOIN pendaftaran p
-              ON p.kelompok_id = kel.id AND p.status = 'diterima'
-            JOIN anggota_kelompok ak
-              ON ak.kelompok_id = kel.id AND ak.status_konfirmasi = 'disetujui'
-            WHERE kel.id IN ({$placeholders})
+            SELECT DISTINCT pp.mahasiswa_id
+            FROM pendaftaran_pembahasan pp
+            JOIN pendaftaran p ON p.id = pp.pendaftaran_id
+            WHERE p.status = 'diterima'
+              AND pp.mahasiswa_id IN ({$placeholders})
               AND NOT EXISTS (
                   SELECT 1
-                    FROM anggota_kelompok assigned_member
-                    JOIN bimbingan_mahasiswa bm
-                      ON bm.mahasiswa_id = assigned_member.mahasiswa_id
-                     AND bm.status = 'aktif'
-                   WHERE assigned_member.kelompok_id = kel.id
-                     AND assigned_member.status_konfirmasi = 'disetujui'
+                  FROM bimbingan_mahasiswa bm
+                  WHERE bm.mahasiswa_id = pp.mahasiswa_id
+                    AND bm.status = 'aktif'
               )
         ";
         $stmt = $this->conn->prepare($sql);
-        $stmt->execute($kelompokIds);
-
-        return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
-    }
-
-    private function getMahasiswaIdsForKelompok(array $kelompokIds)
-    {
-        if (!$kelompokIds) {
-            return [];
-        }
-
-        $placeholders = implode(',', array_fill(0, count($kelompokIds), '?'));
-        $stmt = $this->conn->prepare("
-            SELECT DISTINCT ak.mahasiswa_id
-              FROM anggota_kelompok ak
-              JOIN pendaftaran p
-                ON p.kelompok_id = ak.kelompok_id
-               AND p.status = 'diterima'
-             WHERE ak.kelompok_id IN ({$placeholders})
-               AND ak.status_konfirmasi = 'disetujui'
-             ORDER BY ak.mahasiswa_id
-        ");
-        $stmt->execute($kelompokIds);
+        $stmt->execute($mahasiswaIds);
 
         return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
     }
