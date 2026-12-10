@@ -421,7 +421,8 @@ class JadwalPengujiModel
             if ($row['nama_panel'] !== null && $row['peran_panel'] !== null) {
                 $events[$sidangId]['dewan_penguji']['panel:' . $row['peran_panel']] = [
                     'nama' => $row['nama_panel'],
-                    'peran' => $this->roleLabel($row['peran_panel']),
+                    'peran' => $this->panelRoleLabel($row['peran_panel']),
+                    'urutan' => $this->panelRoleOrder($row['peran_panel']),
                     'is_self' => $advisorDosenId === null
                         ? (int) $row['panel_akun_id'] === (int) $akunId
                         : (int) $row['panel_dosen_id'] === $advisorDosenId,
@@ -432,6 +433,7 @@ class JadwalPengujiModel
                 $events[$sidangId]['dewan_penguji']['pembimbing:' . $row['pembimbing_dosen_id']] = [
                     'nama' => $row['nama_pembimbing'],
                     'peran' => 'Pembimbing',
+                    'urutan' => 4,
                     'is_self' => $advisorDosenId === null
                         ? (int) $row['pembimbing_akun_id'] === (int) $akunId
                         : (int) $row['pembimbing_dosen_id'] === $advisorDosenId,
@@ -441,6 +443,14 @@ class JadwalPengujiModel
 
         foreach ($events as &$event) {
             $event['peserta'] = array_values($event['peserta']);
+            usort($event['dewan_penguji'], static function ($left, $right) {
+                $order = $left['urutan'] <=> $right['urutan'];
+                return $order !== 0 ? $order : strcmp($left['nama'], $right['nama']);
+            });
+            foreach ($event['dewan_penguji'] as &$examiner) {
+                unset($examiner['urutan']);
+            }
+            unset($examiner);
             $event['dewan_penguji'] = array_values($event['dewan_penguji']);
         }
         unset($event);
@@ -461,6 +471,40 @@ class JadwalPengujiModel
         }
 
         return [ucwords(str_replace('_', ' ', $jenis)), 'lainnya'];
+    }
+
+    private function panelRoleLabel($role)
+    {
+        switch (strtolower((string) $role)) {
+            case 'ketua_penguji':
+            case 'penguji_1':
+                return 'Penguji 1 (Ketua Penguji)';
+            case 'anggota_1':
+            case 'penguji_2':
+                return 'Penguji 2';
+            case 'anggota_2':
+            case 'penguji_3':
+                return 'Penguji 3';
+            default:
+                return $this->roleLabel($role);
+        }
+    }
+
+    private function panelRoleOrder($role)
+    {
+        switch (strtolower((string) $role)) {
+            case 'ketua_penguji':
+            case 'penguji_1':
+                return 1;
+            case 'anggota_1':
+            case 'penguji_2':
+                return 2;
+            case 'anggota_2':
+            case 'penguji_3':
+                return 3;
+            default:
+                return 99;
+        }
     }
 
     private function roleLabel($role)

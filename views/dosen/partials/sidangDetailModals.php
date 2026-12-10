@@ -58,6 +58,7 @@ $sidangStatusBadgeClass = static function ($status) {
     .jp-detail-grid { display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr)); }
     .jp-detail-field label { color:var(--color-text-desc,#64748B);display:block;font-size:12px;margin-bottom:4px; }
     .jp-detail-field div { background:var(--bg-input,#F8FAFC);border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--color-text,#1E293B);font-size:14px;line-height:1.45;min-height:36px;overflow-wrap:anywhere;padding:8px 12px; }
+    .jp-person-group-title { color:var(--color-text-desc,#64748B);font-size:10px;font-weight:700;letter-spacing:.04em;margin:12px 0 8px; }
     .jp-person { align-items:center;background:var(--bg-input,#F8FAFC);border:1px solid var(--color-border,#E2E8F0);border-radius:8px;display:flex;gap:10px;margin-bottom:8px;padding:10px 14px; }
     .jp-person-self { background:#EAF3FD;border-color:#D7E8F8; }
     .jp-person:last-child { margin-bottom:0; }
@@ -126,14 +127,43 @@ $sidangStatusBadgeClass = static function ($status) {
                         <?php if (!$event['dewan_penguji']): ?>
                             <div class="text-muted small">Data dewan penguji belum tersedia.</div>
                         <?php else: ?>
-                            <?php foreach ($event['dewan_penguji'] as $examiner): ?>
-                                <div class="jp-person <?= !empty($examiner['is_self']) ? 'jp-person-self' : '' ?>">
-                                    <span class="jp-person-initial"><?= $escapeSidang(mb_strtoupper(mb_substr($examiner['nama'], 0, 1))) ?></span>
+                            <?php
+                            $panel = array_values(array_filter(
+                                $event['dewan_penguji'],
+                                static fn($person) => $person['peran'] !== 'Pembimbing'
+                            ));
+                            $advisors = array_values(array_filter(
+                                $event['dewan_penguji'],
+                                static fn($person) => $person['peran'] === 'Pembimbing'
+                            ));
+                            ?>
+                            <h4 class="jp-person-group-title">DEWAN PENGUJI</h4>
+                            <?php if (!$panel): ?>
+                                <div class="text-muted small">Data dewan penguji belum tersedia.</div>
+                            <?php endif; ?>
+                            <?php foreach ($panel as $person): ?>
+                                <div class="jp-person <?= !empty($person['is_self']) ? 'jp-person-self' : '' ?>">
+                                    <span class="jp-person-initial"><?= $escapeSidang(mb_strtoupper(mb_substr($person['nama'], 0, 1))) ?></span>
                                     <div>
-                                        <div class="jp-person-name"><?= $escapeSidang($examiner['nama']) ?></div>
-                                        <div class="jp-person-meta"><?= $escapeSidang($examiner['peran']) ?></div>
+                                        <div class="jp-person-name"><?= $escapeSidang($person['nama']) ?></div>
+                                        <div class="jp-person-meta"><?= $escapeSidang($person['peran']) ?></div>
                                     </div>
-                                    <?php if (!empty($examiner['is_self'])): ?><span class="jp-you-badge">Anda</span><?php endif; ?>
+                                    <?php if (!empty($person['is_self'])): ?><span class="jp-you-badge">Anda</span><?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+
+                            <h4 class="jp-person-group-title">PEMBIMBING</h4>
+                            <?php if (!$advisors): ?>
+                                <div class="text-muted small">Data pembimbing belum tersedia.</div>
+                            <?php endif; ?>
+                            <?php foreach ($advisors as $person): ?>
+                                <div class="jp-person <?= !empty($person['is_self']) ? 'jp-person-self' : '' ?>">
+                                    <span class="jp-person-initial"><?= $escapeSidang(mb_strtoupper(mb_substr($person['nama'], 0, 1))) ?></span>
+                                    <div>
+                                        <div class="jp-person-name"><?= $escapeSidang($person['nama']) ?></div>
+                                        <div class="jp-person-meta"><?= $escapeSidang($person['peran']) ?></div>
+                                    </div>
+                                    <?php if (!empty($person['is_self'])): ?><span class="jp-you-badge">Anda</span><?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
                         <?php endif; ?>
