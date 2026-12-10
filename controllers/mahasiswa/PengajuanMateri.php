@@ -515,9 +515,9 @@ class PengajuanMateri
             $s1 = ['state' => 'active', 'badge' => 'MENUNGGU'];
         }
 
-        // Step 2: Verifikasi Dosen Pembimbing
+        // Step 2: Penetapan Dosen Pembimbing oleh Komite
         if ($statusPend === 'diterima' && $hasPembimbing) {
-            $s2 = ['state' => 'done', 'badge' => 'DISETUJUI'];
+            $s2 = ['state' => 'done', 'badge' => 'DITETAPKAN'];
         } elseif ($statusPend === 'diterima') {
             $s2 = ['state' => 'active', 'badge' => 'MENUNGGU'];
         } else {
@@ -541,8 +541,8 @@ class PengajuanMateri
             ],
             [
                 'num'      => 2,
-                'title'    => 'Verifikasi Dosen Pembimbing',
-                'subtitle' => 'Dosen Pembimbing',
+                'title'    => 'Penetapan Dosen Pembimbing',
+                'subtitle' => 'Komite',
                 'state'    => $s2['state'],
                 'badge'    => $s2['badge'],
             ],

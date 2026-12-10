@@ -98,7 +98,6 @@ return [
         ['label' => 'Topik Dosen',       'icon' => 'bi-lightbulb', 'url' => 'dosen/topik-dosen'],
 
         ['label' => 'Bimbingan', 'icon' => 'bi-book', 'children' => [
-            ['label' => 'Pengajuan Materi', 'url' => 'dosen/pengajuan-materi'],
             ['label' => 'Mahasiswa Bimbingan', 'url' => 'dosen/mahasiswa-bimbingan'],
             ['label' => 'Bimbingan Proposal',  'url' => 'dosen/bimbingan-proposal'],
             ['label' => 'Bimbingan Skripsi',   'url' => 'dosen/bimbingan-skripsi'],
