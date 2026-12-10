@@ -1126,7 +1126,7 @@ body {
 /* Kalender Akademik */
 .cal-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     border: 1px solid #dee2e6;
     border-radius: 8px;
     overflow: hidden;
@@ -1143,6 +1143,7 @@ body {
 
 .cal-cell {
     min-height: 78px;
+    min-width: 0;
     padding: 4px;
     font-size: 11px;
     border-right: 1px solid #eef0f3;
@@ -1156,6 +1157,7 @@ body {
     outline: 2px solid var(--primary);
     outline-offset: -2px;
 }
+.cal-cell.in-range:not(.is-today) { background: #f7fbff; }
 
 .cal-num {
     font-weight: 500;
