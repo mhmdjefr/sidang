@@ -5,7 +5,7 @@ class MahasiswaBimbingan
     private $load;
     private $model;
 
-    private const PER_PAGE = 10;
+    private const PER_PAGE = 3;
 
     public function __construct()
     {
@@ -75,7 +75,8 @@ class MahasiswaBimbingan
             $search,
             $sort,
             self::PER_PAGE,
-            $offset
+            $offset,
+            true
         );
 
         $groupIds = array_column($mahasiswaList, 'kelompok_id');
@@ -85,29 +86,9 @@ class MahasiswaBimbingan
         }
 
         foreach ($mahasiswaList as &$mahasiswa) {
-            $isSkripsi = (int) $mahasiswa['has_skripsi'] === 1;
-            $stage = $isSkripsi ? 'skripsi' : 'proposal';
-            $completedMeetings = (int) $mahasiswa[$stage . '_selesai'];
-            $minimumMeetings = $mahasiswa['minimal_bimbingan'];
-
             $mahasiswa['prodi'] = $mahasiswa['nama_prodi'] . ' (' . $mahasiswa['kode_prodi'] . ')';
             $mahasiswa['prodi_kelas'] = $mahasiswa['kode_prodi'] . ' - '
                 . ($mahasiswa['kelas'] !== '' ? $mahasiswa['kelas'] : 'Kelas belum tersedia');
-            $mahasiswa['tahap'] = $isSkripsi ? 'Bimbingan Skripsi' : 'Bimbingan Proposal';
-            $mahasiswa['status_type'] = $isSkripsi ? 'primary' : 'warning';
-            $mahasiswa['status_label'] = ucfirst($stage) . ' - ' . $completedMeetings . ' Pertemuan';
-            $mahasiswa['pertemuan'] = $completedMeetings . ' Pertemuan Terlaksana';
-
-            if ($minimumMeetings === null) {
-                $mahasiswa['syarat_status'] = 'Aturan minimal bimbingan tahap ini belum diatur.';
-                $mahasiswa['syarat_state'] = 'unknown';
-            } else {
-                $isEligible = $completedMeetings >= (int) $minimumMeetings;
-                $mahasiswa['syarat_status'] = ($isEligible ? 'Memenuhi' : 'Belum memenuhi')
-                    . ' syarat minimal bimbingan (' . $completedMeetings . '/'
-                    . (int) $minimumMeetings . ' pertemuan).';
-                $mahasiswa['syarat_state'] = $isEligible ? 'valid' : 'invalid';
-            }
 
             $mahasiswa['anggota'] = [];
             foreach ($membersByGroup[$mahasiswa['kelompok_id']] ?? [] as $index => $member) {

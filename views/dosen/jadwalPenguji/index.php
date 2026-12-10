@@ -71,21 +71,37 @@ require_once __DIR__ . '/../../layout/header.php';
 .jp-day:nth-child(7n):not(.outside):not(.today) .jp-day-number { color:var(--danger,#DC3545); }
 .jp-day.today .jp-day-number { background:var(--primary,#004684);border-radius:8px;color:#fff;font-weight:700; }
 .jp-event { background:var(--color-secondary,#E8F1FA);border:1px solid var(--color-secondary,#E8F1FA);border-left:3px solid var(--primary,#004684);border-radius:8px;color:var(--primary,#004684);cursor:pointer;display:block;font-size:12px;line-height:1.25;margin:.22rem 0;max-width:100%;overflow:hidden;padding:.32rem .4rem;text-align:left;text-overflow:ellipsis;white-space:nowrap;width:100%; }
-.jp-event.proposal { background:var(--color-secondary,#E8F1FA);border-left-color:var(--primary,#004684);color:var(--primary,#004684); }
-.jp-event.skripsi { background:var(--bg-input,#F8FAFC);border-left-color:var(--danger,#DC3545);border-color:var(--danger,#DC3545);color:var(--danger,#DC3545); }
+.jp-event.proposal { background:#E8F8F7;border-left-color:var(--color-tertiary,#00A6A6);color:#087F8C; }
+.jp-event.skripsi { background:#FFF7E8;border-left-color:#F59E0B;border-color:#F59E0B;color:#B45309; }
 .jp-event.lainnya { background:var(--color-secondary,#E8F1FA);color:var(--primary,#004684); }
+.jp-category-dropdown { max-width:100%;position:relative;width:165px; }
+.jp-category-toggle { align-items:center;background-color:#fff;background-image:none;border-color:var(--primary,#004684);border-radius:8px;color:var(--color-text,#1E293B);display:flex;font-size:12px;gap:.4rem;height:34px;min-height:34px;padding:.25rem .5rem;text-align:left;width:100%; }
+.jp-category-toggle:focus { border-color:var(--primary,#004684);box-shadow:0 0 0 .2rem rgba(0,70,132,.18); }
+.jp-category-toggle > i:first-child { color:var(--primary,#004684);font-size:14px; }
+.jp-category-toggle > i:last-child { color:var(--color-text,#1E293B);font-size:10px; }
+.jp-category-label { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.jp-category-menu { border:1px solid var(--color-border,#E2E8F0);border-radius:10px;box-shadow:0 12px 30px rgba(15,23,42,.16);margin-top:.35rem!important;max-width:calc(100vw - 24px);min-width:220px;overflow:hidden;padding:.4rem 0;width:100%; }
+.jp-category-menu .dropdown-header { color:var(--color-text-desc,#64748B);font-size:11px;font-weight:700;letter-spacing:.04em;padding:.5rem .75rem .6rem; }
+.jp-category-option { align-items:center;color:#334155;display:flex;font-size:12px;justify-content:space-between;padding:.6rem .75rem;white-space:normal; }
+.jp-category-option .bi-check-lg { color:var(--primary,#004684);font-size:15px;visibility:hidden; }
+.jp-category-option.is-selected { background:var(--color-secondary,#E8F1FA);color:var(--primary,#004684);font-weight:600; }
+.jp-category-option.is-selected .bi-check-lg { visibility:visible; }
 .jp-legend { color:var(--color-text-desc,#64748B);display:flex;flex-wrap:wrap;font-size:12px;gap:14px;margin-top:12px; }
 .jp-legend span { align-items:center;display:inline-flex;gap:6px; }
 .jp-legend i { border-radius:8px;display:inline-block;height:9px;width:9px; }
 .jp-upcoming { padding:1rem; }
-.jp-overline { color:var(--color-text-desc,#64748B);font-size:12px;font-weight:700;margin-bottom:.25rem; }
 .jp-upcoming h2 { margin:0 0 .75rem; }
-.jp-upcoming-item { background:#fff;border:1px solid var(--color-border,#E2E8F0);border-radius:8px;margin:.65rem 0;padding:.75rem; }
+.jp-upcoming-item { background:transparent;border:0;border-bottom:1px solid var(--color-border,#E2E8F0);border-radius:0;margin:0;padding:.85rem 0; }
+.jp-upcoming-item:last-child { border-bottom:0; }
 .jp-upcoming-date { color:var(--color-text,#1E293B);font-size:14px;font-weight:700;margin-bottom:.45rem; }
+.jp-upcoming-count { background:var(--color-secondary,#E8F1FA);border-radius:999px;color:var(--primary,#004684);font-size:10px;font-weight:700;padding:4px 8px;white-space:nowrap; }
 .jp-upcoming-time,.jp-upcoming-name { color:var(--color-text,#1E293B);font-size:14px;font-weight:700; }
 .jp-upcoming-name { margin-top:.25rem; }
 .jp-upcoming-meta { color:var(--color-text-desc,#64748B);font-size:12px;margin-top:.25rem; }
-.jp-upcoming-title { background:var(--bg-input,#F8FAFC);border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--color-text,#1E293B);font-size:14px;line-height:1.4;margin-top:.5rem;padding:.6rem;overflow:hidden;text-overflow:ellipsis; }
+.jp-upcoming-title { color:var(--color-text,#1E293B);font-size:14px;line-height:1.4;margin-top:.25rem;overflow:hidden;text-overflow:ellipsis; }
+.jp-upcoming-item .jp-date { background:#E8F8F7;border-radius:5px;color:#087F8C;font-size:9px;padding:3px 6px; }
+.jp-upcoming-item[data-stage="skripsi"] .jp-date { background:#FFF7E8;color:#B45309; }
+.jp-upcoming-item button { margin-top:.4rem; }
 .jp-empty { background:var(--bg-input,#F8FAFC);border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--color-text-desc,#64748B);font-size:14px;padding:1rem; }
 .jp-modal { font-family:inherit; }
 .jp-modal .modal-dialog { max-width:min(828px,calc(100vw - 1rem)); }
@@ -104,10 +120,12 @@ require_once __DIR__ . '/../../layout/header.php';
 .jp-detail-field label { color:var(--color-text-desc,#64748B);display:block;font-size:12px;margin-bottom:4px; }
 .jp-detail-field div { background:var(--bg-input,#F8FAFC);border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--color-text,#1E293B);font-size:14px;line-height:1.45;min-height:36px;overflow-wrap:anywhere;padding:8px 12px; }
 .jp-person { align-items:center;background:var(--bg-input,#F8FAFC);border:1px solid var(--color-border,#E2E8F0);border-radius:8px;display:flex;gap:10px;margin-bottom:8px;padding:10px 14px; }
+.jp-person-self { background:#EAF3FD;border-color:#D7E8F8; }
 .jp-person:last-child { margin-bottom:0; }
 .jp-person-initial { align-items:center;background:var(--primary,#004684);border-radius:8px;color:#fff;display:inline-flex;flex:0 0 28px;font-size:12px;height:28px;justify-content:center; }
 .jp-person-name { color:var(--color-text,#1E293B);font-size:14px;font-weight:600; }
 .jp-person-meta { color:var(--color-text-desc,#64748B);font-size:12px;margin-top:2px; }
+.jp-you-badge { background:var(--primary,#004684);border-radius:4px;color:#fff;font-size:9px;font-weight:700;padding:3px 6px; }
 .jp-status { border-radius:8px;display:inline-block;font-size:12px;font-weight:600;padding:5px 12px; }
 .jp-status.terjadwal,.jp-status.selesai { background:var(--color-secondary,#E8F1FA);color:var(--primary,#004684); }
 .jp-status.dibatalkan { background:var(--bg-input,#F8FAFC);border:1px solid var(--danger,#DC3545);color:var(--danger,#DC3545); }
@@ -122,6 +140,8 @@ require_once __DIR__ . '/../../layout/header.php';
     .jp-period { align-self: flex-start; }
     .jp-toolbar { align-items: flex-start; flex-direction: column; }
     .jp-stats { grid-template-columns: 1fr; gap: .65rem; }
+    .jp-calendar-controls { justify-content:space-between;width:100%; }
+    .jp-category-dropdown { flex:0 0 165px;width:165px; }
     .jp-day { min-height: 78px; padding: .25rem; }
     .jp-event { font-size: .65rem; padding: .25rem; }
     .jp-detail-grid { grid-template-columns: 1fr; }
@@ -131,7 +151,7 @@ require_once __DIR__ . '/../../layout/header.php';
 <main class="jp-page">
     <div class="jp-heading">
         <div class="d-flex flex-column gap-1">
-            <h3 class="mb-0 fw-bold">Jadwal Penguji</h3>
+            <h3 class="mb-0 fw-bold">Jadwal Sidang Penguji</h3>
             <p class="small m-0" style="color: var(--color-text-desc);">Agenda seminar proposal dan sidang skripsi yang menugaskan Anda sebagai penguji.</p>
         </div>
         <span class="jp-period"><?= $e($academicPeriodLabel) ?></span>
@@ -180,6 +200,34 @@ require_once __DIR__ . '/../../layout/header.php';
                         <strong><?= $e($monthLabel) ?></strong>
                         <a class="jp-month-nav" href="<?= $monthUrl($nextMonth) ?>" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
                     </div>
+                    <div class="dropdown jp-category-dropdown">
+                        <input type="hidden" id="jpCategoryFilter" value="all">
+                        <button type="button" class="form-select jp-category-toggle" id="jpCategoryButton"
+                                data-bs-toggle="dropdown" data-bs-auto-close="true" aria-expanded="false"
+                                aria-controls="jpCategoryMenu">
+                            <i class="bi bi-filter-left" aria-hidden="true"></i>
+                            <span class="jp-category-label">Pilih Kategori</span>
+                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu jp-category-menu" id="jpCategoryMenu" aria-labelledby="jpCategoryButton">
+                            <li><h6 class="dropdown-header">CARI JADWAL BERDASARKAN</h6></li>
+                            <li>
+                                <button type="button" class="dropdown-item jp-category-option is-selected" data-value="all" aria-pressed="true">
+                                    <span>Semua</span><i class="bi bi-check-lg" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item jp-category-option" data-value="proposal" aria-pressed="false">
+                                    <span>Seminar Proposal</span><i class="bi bi-check-lg" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item jp-category-option" data-value="skripsi" aria-pressed="false">
+                                    <span>Sidang Skripsi</span><i class="bi bi-check-lg" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
 
@@ -192,11 +240,12 @@ require_once __DIR__ . '/../../layout/header.php';
                         <span class="jp-day-number"><?= $e($day['day']) ?></span>
                         <?php foreach ($day['events'] as $event): ?>
                             <button type="button"
-                                    class="jp-event <?= $e($event['jenis_class']) ?>"
+                                    class="jp-event jp-filter-item <?= $e($event['jenis_class']) ?>"
+                                    data-stage="<?= $e($event['jenis_class']) ?>"
                                     data-bs-toggle="modal"
                                     data-bs-target="#sidangDetail<?= $e($event['id']) ?>"
                                     title="<?= $e($event['jenis_label'] . ' · ' . $event['jam_mulai'] . ' · ' . ($event['peserta'][0]['nama'] ?? '')) ?>">
-                                <?= $e($event['jam_mulai']) ?> · <?= $e($event['jenis_label']) ?>
+                                <?= $e($event['jam_mulai']) ?> <?= $e($event['peserta'][0]['nama'] ?? $event['jenis_label']) ?>
                             </button>
                         <?php endforeach; ?>
                     </div>
@@ -204,30 +253,33 @@ require_once __DIR__ . '/../../layout/header.php';
             </div>
 
             <div class="jp-legend">
-                <span><i style="background:#004684"></i>Seminar Proposal</span>
-                <span><i style="background:#DC3545"></i>Sidang Skripsi</span>
+                <span><i style="background:#00A6A6"></i>Seminar Proposal</span>
+                <span><i style="background:#F59E0B"></i>Sidang Skripsi</span>
                 <?php if (!$events): ?><span class="text-muted">Belum ada jadwal penguji pada bulan ini.</span><?php endif; ?>
             </div>
         </section>
 
         <aside class="jp-card jp-upcoming" aria-label="Jadwal terdekat">
-            <div class="jp-overline">AGENDA MENDATANG</div>
             <h2>Jadwal Terdekat</h2>
             <?php if (!$upcoming): ?>
                 <div class="jp-empty">Belum ada sidang mendatang yang ditugaskan kepada Anda.</div>
             <?php else: ?>
+                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                    <span class="jp-upcoming-date mb-0"><?= $e($dateLabel($upcoming[0]['tanggal'])) ?></span>
+                    <span class="jp-upcoming-count"><?= count($upcoming) ?> Agenda</span>
+                </div>
                 <?php foreach ($upcoming as $event): ?>
-                    <article class="jp-upcoming-item">
-                        <div class="jp-upcoming-date"><?= $e($dateLabel($event['tanggal'])) ?></div>
+                    <article class="jp-upcoming-item jp-filter-item" data-stage="<?= $e($event['jenis_class']) ?>">
                         <div class="d-flex justify-content-between align-items-center gap-2">
                             <span class="jp-upcoming-time"><?= $e($event['jam_mulai']) ?>–<?= $e($event['jam_selesai']) ?></span>
                             <span class="badge jp-date"><?= $e($event['jenis_label']) ?></span>
                         </div>
                         <div class="jp-upcoming-name"><?= $e($event['peserta'][0]['nama'] ?? 'Peserta sidang') ?></div>
-                        <div class="jp-upcoming-meta">
-                            <?= $e($event['peran_label']) ?>
-                        </div>
+                        <?php if (!empty($event['peserta'][0])): ?>
+                            <div class="jp-upcoming-meta">NIM: <?= $e($event['peserta'][0]['nim']) ?> · <?= $e($event['peserta'][0]['program_studi']) ?></div>
+                        <?php endif; ?>
                         <div class="jp-upcoming-title"><?= $e($event['judul'] ?: 'Judul belum tersedia') ?></div>
+                        <div class="jp-upcoming-meta"><?= $e($event['lokasi'] ?: 'Lokasi belum ditentukan') ?> · <?= $e($event['peran_label']) ?></div>
                         <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-bs-toggle="modal" data-bs-target="#sidangDetail<?= $e($event['id']) ?>">
                             Lihat Detail
                         </button>
@@ -284,17 +336,18 @@ require_once __DIR__ . '/../../layout/header.php';
                     </section>
 
                     <section class="jp-detail-section">
-                        <h3>DEWAN PENGUJI</h3>
+                        <h3>DEWAN PENGUJI &amp; PEMBIMBING</h3>
                         <?php if (!$event['dewan_penguji']): ?>
                             <div class="text-muted small">Data dewan penguji belum tersedia.</div>
                         <?php else: ?>
                             <?php foreach ($event['dewan_penguji'] as $examiner): ?>
-                                <div class="jp-person">
+                                <div class="jp-person <?= !empty($examiner['is_self']) ? 'jp-person-self' : '' ?>">
                                     <span class="jp-person-initial"><?= $e(mb_strtoupper(mb_substr($examiner['nama'], 0, 1))) ?></span>
                                     <div>
                                         <div class="jp-person-name"><?= $e($examiner['nama']) ?></div>
                                         <div class="jp-person-meta"><?= $e($examiner['peran']) ?></div>
                                     </div>
+                                    <?php if (!empty($examiner['is_self'])): ?><span class="jp-you-badge">Anda</span><?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
                         <?php endif; ?>
@@ -304,5 +357,34 @@ require_once __DIR__ . '/../../layout/header.php';
         </div>
     </div>
 <?php endforeach; ?>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const categoryFilter = document.getElementById('jpCategoryFilter');
+    if (!categoryFilter) return;
+
+    const categoryOptions = document.querySelectorAll('.jp-category-option');
+    const categoryLabel = document.querySelector('.jp-category-label');
+    const applyCategoryFilter = function (category) {
+        categoryFilter.value = category;
+        categoryOptions.forEach(function (option) {
+            const isSelected = option.dataset.value === category;
+            option.classList.toggle('is-selected', isSelected);
+            option.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+            if (isSelected) categoryLabel.textContent = option.querySelector('span').textContent.trim();
+        });
+
+        document.querySelectorAll('.jp-filter-item[data-stage]').forEach(function (item) {
+            item.classList.toggle('d-none', category !== 'all' && item.dataset.stage !== category);
+        });
+    };
+
+    categoryOptions.forEach(function (option) {
+        option.addEventListener('click', function () {
+            applyCategoryFilter(option.dataset.value);
+        });
+    });
+});
+</script>
 
 <?php require_once __DIR__ . '/../../layout/footer.php'; ?>

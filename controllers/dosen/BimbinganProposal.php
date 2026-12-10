@@ -55,6 +55,7 @@ class BimbinganProposal
             'menuKey' => 'dosen',
             'pageConfig' => $pageConfig,
             'flash' => $flash,
+            'scheduleUrl' => BASE_URL . '/dosen/jadwal-pembimbing',
             'academicPeriodLabel' => $academicPeriod
                 ? 'T.A. ' . $academicPeriod['tahun_ajaran'] . ' · Semester ' . ucfirst($academicPeriod['semester'])
                 : 'Periode akademik aktif belum ditetapkan',

@@ -67,7 +67,18 @@ $initialSlotsJson = json_encode(
     .jb-event.skripsi { border-left-color:#F59E0B;background:#FFF7E8;color:#B45309; }
     .jb-event.penuh { border-color:var(--danger,#DC3545);background:var(--bg-input,#F8FAFC);color:var(--danger,#DC3545); }
     .jb-event.dibatalkan { border-color:var(--danger,#DC3545);background:var(--bg-input,#F8FAFC);color:var(--danger,#DC3545); }
-    .jb-category { width:auto;min-width:165px;height:34px;border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--color-text,#1E293B);font-size:12px; }
+    .jb-category-dropdown { max-width:100%;position:relative;width:165px; }
+    .jb-category-toggle { align-items:center;background-color:#fff;background-image:none;border-color:var(--primary,#004684);border-radius:8px;color:var(--color-text,#1E293B);display:flex;font-size:12px;gap:.4rem;height:34px;min-height:34px;padding:.25rem .5rem;text-align:left;width:100%; }
+    .jb-category-toggle:focus { border-color:var(--primary,#004684);box-shadow:0 0 0 .2rem rgba(0,70,132,.18); }
+    .jb-category-toggle > i:first-child { color:var(--primary,#004684);font-size:14px; }
+    .jb-category-toggle > i:last-child { color:var(--color-text,#1E293B);font-size:10px; }
+    .jb-category-label { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+    .jb-category-menu { border:1px solid var(--color-border,#E2E8F0);border-radius:10px;box-shadow:0 12px 30px rgba(15,23,42,.16);margin-top:.35rem!important;max-width:calc(100vw - 24px);min-width:220px;overflow:hidden;padding:.4rem 0;width:100%; }
+    .jb-category-menu .dropdown-header { color:var(--color-text-desc,#64748B);font-size:11px;font-weight:700;letter-spacing:.04em;padding:.5rem .75rem .6rem; }
+    .jb-category-option { align-items:center;color:#334155;display:flex;font-size:12px;justify-content:space-between;padding:.6rem .75rem;white-space:normal; }
+    .jb-category-option .bi-check-lg { color:var(--primary,#004684);font-size:15px;visibility:hidden; }
+    .jb-category-option.is-selected { background:var(--color-secondary,#E8F1FA);color:var(--primary,#004684);font-weight:600; }
+    .jb-category-option.is-selected .bi-check-lg { visibility:visible; }
     .jb-upcoming { padding:1rem; }
     .jb-overline { color:var(--color-text-desc,#64748B);font-size:12px;font-weight:700;margin-bottom:.25rem; }
     .jb-upcoming h2 { margin:0 0 .75rem; }
@@ -162,7 +173,7 @@ $initialSlotsJson = json_encode(
         .jb-period { align-self:flex-start; }
         .jb-toolbar { align-items:flex-start;flex-direction:column; }
         .jb-calendar-controls { width:100%;justify-content:space-between; }
-        .jb-category { flex:1 1 auto; }
+        .jb-category-dropdown { flex:0 0 165px;width:165px; }
         .jb-modal-grid { grid-template-columns:1fr; }
         .jb-slot-list { max-height:190px; }
     }
@@ -230,11 +241,34 @@ $initialSlotsJson = json_encode(
                         <strong><?= $e($monthLabel) ?></strong>
                         <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $nextMonth) ?>" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
                     </div>
-                    <select class="form-select jb-category" id="jbCategoryFilter" aria-label="Pilih kategori jadwal">
-                        <option value="all">Pilih Kategori</option>
-                        <option value="proposal">Bimbingan Proposal</option>
-                        <option value="skripsi">Bimbingan Skripsi</option>
-                    </select>
+                    <div class="dropdown jb-category-dropdown">
+                        <input type="hidden" id="jbCategoryFilter" value="all">
+                        <button type="button" class="form-select jb-category-toggle" id="jbCategoryButton"
+                                data-bs-toggle="dropdown" data-bs-auto-close="true" aria-expanded="false"
+                                aria-controls="jbCategoryMenu">
+                            <i class="bi bi-filter-left" aria-hidden="true"></i>
+                            <span class="jb-category-label">Pilih Kategori</span>
+                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu jb-category-menu" id="jbCategoryMenu" aria-labelledby="jbCategoryButton">
+                            <li><h6 class="dropdown-header">CARI JADWAL BERDASARKAN</h6></li>
+                            <li>
+                                <button type="button" class="dropdown-item jb-category-option is-selected" data-value="all" aria-pressed="true">
+                                    <span>Semua</span><i class="bi bi-check-lg" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item jb-category-option" data-value="proposal" aria-pressed="false">
+                                    <span>Bimbingan Proposal</span><i class="bi bi-check-lg" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item jb-category-option" data-value="skripsi" aria-pressed="false">
+                                    <span>Bimbingan Skripsi</span><i class="bi bi-check-lg" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
             <div class="jb-weekdays">
@@ -282,7 +316,6 @@ $initialSlotsJson = json_encode(
 
         <aside class="jb-card jb-upcoming">
             <h2>Jadwal Terdekat</h2>
-            <div class="jb-muted mb-2"><?= $e($hariIni) ?></div>
             <?php if (!$upcoming): ?>
                 <div class="jb-empty">Belum ada jadwal bimbingan mendatang.</div>
             <?php else: ?>
@@ -808,11 +841,27 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const categoryFilter = document.getElementById('jbCategoryFilter');
     if (categoryFilter) {
-        categoryFilter.addEventListener('change', function () {
+        const categoryOptions = document.querySelectorAll('.jb-category-option');
+        const categoryLabel = document.querySelector('.jb-category-label');
+        const applyCategoryFilter = function (category) {
+            categoryFilter.value = category;
+            categoryOptions.forEach(function (option) {
+                const isSelected = option.dataset.value === category;
+                option.classList.toggle('is-selected', isSelected);
+                option.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                if (isSelected) categoryLabel.textContent = option.querySelector('span').textContent.trim();
+            });
+
             document.querySelectorAll('.jb-event[data-stage]').forEach(function (item) {
-                item.classList.toggle('d-none', categoryFilter.value !== 'all'
+                item.classList.toggle('d-none', category !== 'all'
                     && item.dataset.stage !== 'all'
-                    && item.dataset.stage !== categoryFilter.value);
+                    && item.dataset.stage !== category);
+            });
+        };
+
+        categoryOptions.forEach(function (option) {
+            option.addEventListener('click', function () {
+                applyCategoryFilter(option.dataset.value);
             });
         });
     }

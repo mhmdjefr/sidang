@@ -59,7 +59,7 @@ class MahasiswaBimbinganModel
         return (int) $stmt->fetchColumn();
     }
 
-    public function getStudents($dosenId, $search = '', $sort = '', $limit = 10, $offset = 0)
+    public function getStudents($dosenId, $search = '', $sort = '', $limit = 10, $offset = 0, $includeReferences = false)
     {
         [$fromWhere, $params] = $this->fromWhere($dosenId, $search);
         $orderBy = $this->sorts[$sort] ?? $this->sorts['nama_asc'];
@@ -78,7 +78,11 @@ class MahasiswaBimbinganModel
                     ps.kode AS kode_prodi,
                     ps.nama AS nama_prodi,
                     COALESCE(k.nama, '') AS kelas,
+                    pb.id AS pembahasan_id,
                     COALESCE(pb.judul, '') AS judul_skripsi,
+                    COALESCE(pb.sub_judul, '') AS sub_judul,
+                    COALESCE(pb.abstrak, '') AS abstrak,
+                    COALESCE(pb.studi_kasus, '') AS studi_kasus,
                     COALESCE(t.nama, '') AS topik,
                     COALESCE(bg.has_skripsi, 0) AS has_skripsi,
                     COALESCE(bg.proposal_selesai, 0) AS proposal_selesai,
@@ -97,12 +101,68 @@ class MahasiswaBimbinganModel
         $stmt->execute();
 
         $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $referencesByDiscussion = $includeReferences
+            ? $this->getReferencesByDiscussionIds(array_column($students, 'pembahasan_id'))
+            : [];
         foreach ($students as &$student) {
             $student['total_selesai'] = (int) $student['total_selesai'];
+            if ($includeReferences) {
+                $discussionId = (int) ($student['pembahasan_id'] ?? 0);
+                $student['referensi'] = $referencesByDiscussion[$discussionId] ?? [
+                    'nasional' => [],
+                    'internasional' => [],
+                ];
+            }
         }
         unset($student);
 
         return $students;
+    }
+
+    private function getReferencesByDiscussionIds(array $discussionIds)
+    {
+        $discussionIds = array_values(array_unique(array_filter(
+            array_map('intval', $discussionIds),
+            static fn($id) => $id > 0
+        )));
+        if ($discussionIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($discussionIds), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT pembahasan_id, referensi, link, jenis
+               FROM referensi_pembahasan
+              WHERE pembahasan_id IN ({$placeholders})
+              ORDER BY pembahasan_id, id"
+        );
+        $stmt->execute($discussionIds);
+
+        $referencesByDiscussion = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $reference) {
+            $raw = trim((string) ($reference['referensi'] ?? ''));
+            $url = trim((string) ($reference['link'] ?? ''));
+            $category = strtolower(trim((string) ($reference['jenis'] ?? '')));
+            $category = $category === 'internasional' ? 'internasional' : 'nasional';
+
+            if ($url === '' && strpos($raw, '|') !== false) {
+                if (stripos($raw, '[Internasional]') === 0) {
+                    $category = 'internasional';
+                    $raw = trim(substr($raw, strlen('[Internasional]')));
+                } elseif (stripos($raw, '[Nasional]') === 0) {
+                    $raw = trim(substr($raw, strlen('[Nasional]')));
+                }
+                [$raw, $url] = array_pad(array_map('trim', explode('|', $raw, 2)), 2, '');
+            }
+
+            $discussionId = (int) $reference['pembahasan_id'];
+            $referencesByDiscussion[$discussionId][$category][] = [
+                'judul' => $raw,
+                'url' => $url,
+            ];
+        }
+
+        return $referencesByDiscussion;
     }
 
     public function getDashboardSummary($dosenId, $weekStart, $weekEnd)
