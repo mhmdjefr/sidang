@@ -1,12 +1,20 @@
-{
-    "require": {
-        "ramsey/uuid": "^4.9"
-    },
+{    
     "scripts": {
         "serve": "php -S localhost:5000 index.php",
-        "makeMVC": "php tools/make-mvc.php"
+        "makeMVC": "php tools/make-mvc.php",
+        "makeModel": "php tools/make-model.php",
+        "makeController": "php tools/make-controller.php",
+        "makeSeeder": "php tools/make-seeder.php",
+        "seed": "php tools/seed.php",
+        "migrate": "vendor/bin/phinx migrate",
+        "rollback": "vendor/bin/phinx rollback",
+        "rollbackAll": "vendor/bin/phinx rollback -t 0",
+        "status": "vendor/bin/phinx status"
     },
     "config": {
         "process-timeout": 0
+    },
+    "require-dev": {
+        "robmorgan/phinx": "^0.16.12"
     }
 }

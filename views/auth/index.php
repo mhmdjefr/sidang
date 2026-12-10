@@ -318,8 +318,8 @@
         <?php endif; ?>
         <form action="<?= BASE_URL ?>/auth/login" method="POST" class="login-form">
           <div class="field-group">
-            <label for="email" class="form-label">EMAIL ADDRESS</label>
-            <input type="email" class="form-control px-3 rounded-2" id="email" name="email" placeholder="Masukkan email" required>
+            <label for="identifier" class="form-label">EMAIL / NIM</label>
+            <input type="text" class="form-control px-3 rounded-2" id="identifier" name="identifier" placeholder="Masukkan email atau NIM" required>
           </div>
           <div class="field-group">
             <label for="password" class="form-label">PASSWORD</label>

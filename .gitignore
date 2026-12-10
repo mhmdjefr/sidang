@@ -1,0 +1,96 @@
+# ── Composer / PHP Dependencies ───────────────────────────
+/vendor/
+composer.phar
+
+# ── Node / Frontend Dependencies (jika digunakan) ────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ── Environment, Credentials & Local Config ──────────────
+# Local Docker/app settings
+.env
+.env.*
+config/database.local.php
+config.local.php
+*.local.php
+secrets.php
+credentials.php
+*.key
+*.pem
+*.p12
+*.pfx
+
+# ── IDE & Editor ──────────────────────────────────────────
+/.idea/
+/.vscode/
+*.sublime-project
+*.sublime-workspace
+.project
+.settings/
+.buildpath
+
+# ── Operating System ──────────────────────────────────────
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.AppleDouble
+.LSOverride
+__MACOSX/
+.Spotlight-V100
+.Trashes
+Icon?
+
+# Linux / Editor swap
+*~
+.directory
+*.swp
+*.swo
+
+# ── Logs, Caches & Sessions ───────────────────────────────
+/storage/logs/
+/storage/cache/
+/storage/framework/
+*.log
+error_log
+.phpunit.result.cache
+.php_cs.cache
+*.cache
+
+# ── Temporary & Backup Files ──────────────────────────────
+*.tmp
+*.temp
+*.bak
+*.sql.bak
+*.sqlite
+*.db-journal
+
+# ── Archive files (backup personal) ───────────────────────
+*.zip
+*.rar
+*.tar.gz
+*.7z
+
+# ── Uploads & Temp Directories ────────────────────────────
+/public/uploads/temp/
+/assets/uploads/temp/
+/uploads/temp/
+
+# ── AI Agents & Local Assistants ──────────────────────────
+.gemini/
+.claude/
+.cursor/
+.copilot/
+.system_generated/
+AGENTS.md
+.agent/
+.github/
