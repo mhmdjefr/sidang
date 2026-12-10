@@ -565,6 +565,7 @@ if (is_file($formFile)) {
                     modalEl.querySelectorAll('.bg-detail').forEach(function (el) {
                         el.classList.toggle('form-detail', isDetail);
                     });
+                    modalEl.dispatchEvent(new CustomEvent('form:filled', { detail: { mode: mode, row: row } }));
                 });
             }
         })();

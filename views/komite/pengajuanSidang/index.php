@@ -8,8 +8,6 @@ $modalName = 'pengajuanSidang';
 $up        = '../..';
 
 $rows = $rows ?? [];
-$applications = $applications ?? [];
-$dosenList = $dosenList ?? [];
 
 // ====================================================================
 // KONFIGURASI TABEL
@@ -45,7 +43,6 @@ $sortOptions = [
 $searchPlaceholder = 'Cari nama mahasiswa, nim, atau judul...';
 $itemLabel         = 'pengajuan sidang skripsi';
 $modalFormId       = 'modalForm' . $modalName;      // dipakai form.php sebagai awalan id modal
-$scheduleModalId   = 'modalFormJadwalSidang';
 
 // ====================================================================
 // DATA DARI CONTROLLER
@@ -82,15 +79,6 @@ $formFile = __DIR__ . '/form.php';
 if (is_file($formFile)) {
     require $formFile;
 }
-
-$detailModalFormId = $modalFormId;
-$detailSlug = $slug;
-$modalFormId = $scheduleModalId;
-$slug = 'komite/sidang';
-$selectedApplicationId = '';
-require __DIR__ . '/../sidang/form.php';
-$modalFormId = $detailModalFormId;
-$slug = $detailSlug;
 ?>
 
 <div class="d-flex flex-column gap-4">
@@ -229,13 +217,11 @@ $slug = $detailSlug;
                                         </td>
 
                                         <td class="py-2 text-center">
-                                            <button type="button" class="btn btn-sidang btn-sm px-3"
-                                                    style="border-radius: 8px; font-size: 14px;"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#<?= htmlspecialchars($scheduleModalId, ENT_QUOTES, 'UTF-8') ?>"
-                                                    data-application-id="<?= (int) $row['id'] ?>">
+                                            <a href="<?= BASE_URL ?>/komite/pengajuan-sidang/<?= (int) $row['id'] ?>/jadwalkan"
+                                               class="btn btn-sidang btn-sm px-3"
+                                               style="border-radius: 8px; font-size: 14px;">
                                                 Jadwalkan
-                                            </button>
+                                            </a>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -302,22 +288,6 @@ $slug = $detailSlug;
 
 <script>
     (function () {
-        var scheduleModalEl = document.getElementById('<?= htmlspecialchars($scheduleModalId, ENT_QUOTES, 'UTF-8') ?>');
-        if (scheduleModalEl) {
-            scheduleModalEl.addEventListener('show.bs.modal', function (event) {
-                var form = scheduleModalEl.querySelector('.js-form');
-                var applicationSelect = scheduleModalEl.querySelector('[name="pendaftaran_sidang_id"]');
-                if (!form || !applicationSelect) return;
-
-                form.reset();
-                form.action = '<?= BASE_URL ?>/komite/sidang/store';
-                applicationSelect.value = event.relatedTarget
-                    ? (event.relatedTarget.dataset.applicationId || '')
-                    : '';
-                applicationSelect.dispatchEvent(new Event('change', { bubbles: true }));
-            });
-        }
-
         // ---------- dropdown urutan: ganti label lalu kirim form ----------
         document.querySelectorAll('.sort-dropdown').forEach(function (dropdown) {
             var input = dropdown.querySelector('input[name="sort"]');

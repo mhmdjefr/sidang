@@ -369,24 +369,7 @@ $renderMahasiswa = function ($mahasiswa, $bolehHapus = false) use ($e) {
                 </div>
 
                 <!-- Footer -->
-                <div class="modal-footer px-4 py-3 bg-white border-top d-flex justify-content-between">
-                    <small class="text-secondary">
-                        <i class="bi bi-info-circle me-1"></i>Pastikan data bimbingan mahasiswa telah sesuai
-                    </small>
-                    <div class="d-flex gap-2">
-                        <button type="button"
-                                class="btn btn-sidang btn-sm text-nowrap"
-                                data-bs-dismiss="modal"
-                                data-bs-toggle="modal"
-                                data-bs-target="#<?= $e($editId) ?>">
-                            <i class="bi bi-pencil-fill me-1"></i>Edit Bimbingan
-                        </button>
-                        <button type="button"
-                                class="btn btn-outline-secondary text-nowrap"
-                                data-bs-dismiss="modal">
-                            Tutup
-                        </button>
-                    </div>
+                <div class="modal-footer px-4 py-3 bg-white border-top d-flex justify-content-between">                    
                 </div>
             </div>
         </div>

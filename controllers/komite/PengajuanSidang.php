@@ -50,12 +50,8 @@ class PengajuanSidang
         $currentPage = min(max(1, (int) ($_GET['page'] ?? 1)), $totalPages);
 
         $rows = $this->model->getAll($search, $sort, $perPage, ($currentPage - 1) * $perPage);
-        $sidangModel = $this->load->model('Sidang');
-
         $this->load->view('views/komite/pengajuanSidang/index.php', [
             'rows'          => $rows,
-            'applications'  => $sidangModel->getApplicationsForScheduling(),
-            'dosenList'     => $sidangModel->getDosenList(),
             'search'        => $search,
             'sort'          => $sort,
             'total'         => $total,

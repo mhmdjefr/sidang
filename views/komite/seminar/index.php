@@ -37,6 +37,7 @@ $itemLabel         = 'seminar proposal';
 $modalFormId       = 'modalForm' . $modalName;
 $applications      = $applications ?? [];
 $dosenList         = $dosenList ?? [];
+$mahasiswaList     = $mahasiswaList ?? [];
 $events            = $events ?? [];
 $upcoming          = $upcoming ?? [];
 $periode           = $periode ?? ['proposal' => '', 'skripsi' => ''];
@@ -167,7 +168,6 @@ if (is_file($formFile)) {
                 <div class="d-flex justify-content-end pt-4 pb-3">
                     <button type="button" class="btn btn-sidang px-3 d-flex align-items-center gap-2"
                             style="border-radius: 8px; font-size: 14px;"
-                            <?= empty($applications) ? 'disabled title="Belum ada pengajuan seminar yang dapat dijadwalkan."' : '' ?>
                             data-mode="add" data-bs-toggle="modal" data-bs-target="#<?= htmlspecialchars($modalFormId) ?>">
                         <i class="bi bi-plus-lg"></i> Tambah Data
                     </button>
@@ -202,19 +202,25 @@ if (is_file($formFile)) {
                                     <?php foreach ($rows as $row): ?>
                                     <?php
                                     $pembimbing = $row['dosen'][0] ?? [];
-                                    $peserta = [[
-                                        'nama' => $row['mahasiswa'] ?? '',
-                                        'nim' => $row['nim'] ?? '',
-                                        'program_studi' => $row['prodi'] ?? '',
-                                        'kelas' => $row['kelas'] ?? '',
-                                    ]];
-                                    foreach ($row['anggota'] ?? [] as $anggota) {
-                                        $peserta[] = [
-                                            'nama' => $anggota['nama'] ?? '',
-                                            'nim' => $anggota['nim'] ?? '',
-                                            'program_studi' => $anggota['program_studi'] ?? '',
-                                            'kelas' => $anggota['kelas'] ?? '',
-                                        ];
+                                    if (!empty($row['peserta'])) {
+                                        $peserta = $row['peserta'];
+                                    } else {
+                                        $peserta = [[
+                                            'mahasiswa_id' => $row['mahasiswa_id'] ?? 0,
+                                            'nama' => $row['mahasiswa'] ?? '',
+                                            'nim' => $row['nim'] ?? '',
+                                            'program_studi' => $row['prodi'] ?? '',
+                                            'kelas' => $row['kelas'] ?? '',
+                                        ]];
+                                        foreach ($row['anggota'] ?? [] as $anggota) {
+                                            $peserta[] = [
+                                                'mahasiswa_id' => $anggota['mahasiswa_id'] ?? 0,
+                                                'nama' => $anggota['nama'] ?? '',
+                                                'nim' => $anggota['nim'] ?? '',
+                                                'program_studi' => $anggota['program_studi'] ?? '',
+                                                'kelas' => $anggota['kelas'] ?? '',
+                                            ];
+                                        }
                                     }
                                     $rowData = [
                                         'id' => $row['id'] ?? '',

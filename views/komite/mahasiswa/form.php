@@ -56,12 +56,19 @@ $tahunAkademikList = $tahunAkademikList ?? [];
                                        placeholder="Masukkan nama..." required>
                             </div>
 
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold small" for="field-nim">
-                                    NIM <span class="text-danger js-edit-only">*</span>
-                                </label>
-                                <input type="text" id="field-nim" name="nim" class="form-control bg-detail form-control-custom"
-                                       placeholder="Masukkan nim..." required>
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-nim">
+                                        NIM <span class="text-danger js-edit-only">*</span>
+                                    </label>
+                                    <input type="text" id="field-nim" name="nim" class="form-control bg-detail form-control-custom"
+                                           placeholder="Masukkan nim..." required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" for="field-tanggal_lahir">Tanggal Lahir</label>
+                                    <input type="date" id="field-tanggal_lahir" name="tanggal_lahir"
+                                           class="form-control bg-detail form-control-custom">
+                                </div>
                             </div>
 
                             <div class="row g-3 mb-3">
@@ -81,17 +88,10 @@ $tahunAkademikList = $tahunAkademikList ?? [];
                                 </div>
                             </div>
 
-                            <div class="row g-3 mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" for="field-tanggal_lahir">Tanggal Lahir</label>
-                                    <input type="date" id="field-tanggal_lahir" name="tanggal_lahir"
-                                           class="form-control bg-detail form-control-custom">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" for="field-alamat">Alamat</label>
-                                    <textarea id="field-alamat" name="alamat" class="form-control bg-detail form-control-custom"
-                                              rows="2" placeholder="Masukkan alamat mahasiswa..."></textarea>
-                                </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" for="field-alamat">Alamat</label>
+                                <textarea id="field-alamat" name="alamat" class="form-control bg-detail form-control-custom"
+                                          rows="3" placeholder="Masukkan alamat mahasiswa..."></textarea>
                             </div>
 
                             <div class="row g-3 mb-3">
@@ -163,16 +163,16 @@ $tahunAkademikList = $tahunAkademikList ?? [];
                                     Status Akun <span class="text-danger js-edit-only">*</span>
                                 </label>
                                 <div class="row g-3">
-                                    <div class="col-6">
+                                    <div class="col-6 js-status-choice">
                                         <input type="radio" class="btn-check" name="status" id="statusAktif" value="aktif" checked>
-                                        <label class="status-option" for="statusAktif">
+                                        <label class="status-option bg-detail form-control-custom" for="statusAktif">
                                             <span class="radio-dot"></span>
                                             <i class="bi bi-circle-fill text-success" style="font-size: .6rem;"></i> Aktif
                                         </label>
                                     </div>
-                                    <div class="col-6">
+                                    <div class="col-6 js-status-choice">
                                         <input type="radio" class="btn-check" name="status" id="statusNonaktif" value="nonaktif">
-                                        <label class="status-option" for="statusNonaktif">
+                                        <label class="status-option bg-detail form-control-custom" for="statusNonaktif">
                                             <span class="radio-dot"></span>
                                             <i class="bi bi-circle-fill text-danger" style="font-size: .6rem;"></i> Nonaktif
                                         </label>
@@ -303,6 +303,7 @@ $tahunAkademikList = $tahunAkademikList ?? [];
         modalEl.addEventListener('form:filled', function (e) {
             var row    = e.detail.row;
             var locked = e.detail.mode === 'detail';
+
             if (row) {
                 setProdi(row.prodi || '', row.kelas || '', locked);
             } else {

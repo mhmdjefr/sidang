@@ -34,8 +34,7 @@ $jurusanOptions = $jurusanOptions ?? [];
                 <div class="modal-body px-4 py-2 bg-light scroll-thin">
                     <fieldset class="js-fieldset">
 
-                        <div class="card border bg-white shadow-sm rounded-3 p-4">
-                            <h6 class="fw-bold mb-3" style="color: var(--primary);">Data <?= htmlspecialchars($label) ?></h6>
+                        <div class="card border bg-white shadow-sm rounded-3 p-4">                            
 
                             <div class="mb-3">
                                 <label class="form-label fw-semibold small" for="field-jurusan_id">
@@ -49,8 +48,17 @@ $jurusanOptions = $jurusanOptions ?? [];
                                 </select>
                             </div>
 
-                            <div class="row g-3 mb-3">
-                                <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" for="field-nama">
+                                    Nama Program Studi <span class="text-danger js-edit-only">*</span>
+                                </label>
+                                <input type="text" id="field-nama" name="nama" maxlength="120"
+                                       class="form-control bg-detail form-control-custom"
+                                       placeholder="Masukkan nama program studi..." required>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
                                     <label class="form-label fw-semibold small" for="field-kode">
                                         Kode <span class="text-danger js-edit-only">*</span>
                                     </label>
@@ -58,21 +66,13 @@ $jurusanOptions = $jurusanOptions ?? [];
                                            class="form-control bg-detail form-control-custom"
                                            placeholder="Contoh: TI, TMJ" required>
                                 </div>
-                                <div class="col-md-4">
+                                <div class="col-md-6">
                                     <label class="form-label fw-semibold small" for="field-jenjang">
                                         Jenjang <span class="text-danger js-edit-only">*</span>
                                     </label>
                                     <input type="text" id="field-jenjang" name="jenjang" maxlength="10"
                                            class="form-control bg-detail form-control-custom"
                                            placeholder="Contoh: D4, D3" required>
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="form-label fw-semibold small" for="field-nama">
-                                        Nama Program Studi <span class="text-danger js-edit-only">*</span>
-                                    </label>
-                                    <input type="text" id="field-nama" name="nama" maxlength="120"
-                                           class="form-control bg-detail form-control-custom"
-                                           placeholder="Masukkan nama program studi..." required>
                                 </div>
                             </div>
                         </div>

@@ -40,8 +40,18 @@ $subText = [
 
 // Kunci data yang dikirim ke modal form saat klik Edit / Lihat.
 // Atribut name pada input di form.php harus sama dengan kunci ini.
-// (ortu_nama & ortu_no_hp tidak tampil di tabel, tapi dibutuhkan form)
-$formFields = array_merge(array_keys($columns), ['nim', 'ortu_nama', 'ortu_no_hp', 'tanggal_lahir', 'alamat']);
+// Field yang tidak tampil di tabel tetap dikirim ke form edit/detail.
+$formFields = array_merge(array_keys($columns), [
+    'nim',
+    'no_hp',
+    'prodi',
+    'kelas',
+    'tahun_akademik',
+    'ortu_nama',
+    'ortu_no_hp',
+    'tanggal_lahir',
+    'alamat',
+]);
 
 // Pilihan filter berkategori (Program Studi, Kelas, Status)
 $kelasList = [];
