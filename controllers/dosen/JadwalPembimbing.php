@@ -38,15 +38,49 @@ class JadwalPembimbing
             $monthStart->format('Y-m-d'),
             $monthEnd->format('Y-m-d')
         );
-        $upcoming = $this->model->getUpcomingSlots($dosenId, $today->format('Y-m-d'));
+        $sidangModel = $this->load->model('JadwalPenguji');
+        $sidangEvents = $sidangModel->getAdvisingEventsByMonth(
+            $dosenId,
+            $monthStart->format('Y-m-d'),
+            $monthEnd->format('Y-m-d')
+        );
+        $upcomingSlots = $this->model->getUpcomingSlots($dosenId, $today->format('Y-m-d'));
+        $upcomingSidangEvents = $sidangModel->getUpcomingAdvisingEvents(
+            $dosenId,
+            $today->format('Y-m-d')
+        );
         $slotsByDate = [];
+        $sidangEventsByDate = [];
         $modalSlots = [];
-        foreach (array_merge($slots, $upcoming) as $slot) {
+        $modalSidangEvents = [];
+        foreach (array_merge($slots, $upcomingSlots) as $slot) {
             $modalSlots[$slot['id']] = $slot;
         }
         foreach ($slots as $slot) {
             $slotsByDate[$slot['tanggal']][] = $slot;
         }
+        foreach (array_merge($sidangEvents, $upcomingSidangEvents) as $event) {
+            $modalSidangEvents[$event['id']] = $event;
+        }
+        foreach ($sidangEvents as $event) {
+            $sidangEventsByDate[$event['tanggal']][] = $event;
+        }
+
+        $upcomingItems = [];
+        foreach ($upcomingSlots as $slot) {
+            $upcomingItems[] = ['type' => 'bimbingan', 'data' => $slot];
+        }
+        foreach ($upcomingSidangEvents as $event) {
+            $upcomingItems[] = ['type' => 'sidang', 'data' => $event];
+        }
+        usort($upcomingItems, static function ($left, $right) {
+            $leftData = $left['data'];
+            $rightData = $right['data'];
+
+            return [$leftData['tanggal'], $leftData['jam_mulai'], $left['type']]
+                <=> [$rightData['tanggal'], $rightData['jam_mulai'], $right['type']];
+        });
+        $upcomingItems = array_slice($upcomingItems, 0, 5);
 
         $monthNames = $this->monthNames();
         $academicPeriod = $this->model->getActiveAcademicPeriod();
@@ -61,6 +95,7 @@ class JadwalPembimbing
                 'is_current_month' => $date->format('Y-m') === $month,
                 'is_today' => $dateKey === $today->format('Y-m-d'),
                 'slots' => $slotsByDate[$dateKey] ?? [],
+                'sidang_events' => $sidangEventsByDate[$dateKey] ?? [],
             ];
         }
 
@@ -85,8 +120,9 @@ class JadwalPembimbing
                 $weekStart->format('Y-m-d'),
                 $weekEnd->format('Y-m-d')
             ),
-            'upcoming' => $upcoming,
+            'upcomingItems' => $upcomingItems,
             'modalSlots' => array_values($modalSlots),
+            'sidangModalEvents' => array_values($modalSidangEvents),
             'flash' => $flash,
             'oldSlots' => $oldSlots,
             'minDate' => $today->format('Y-m-d'),

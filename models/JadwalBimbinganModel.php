@@ -183,11 +183,15 @@ class JadwalBimbinganModel
                        m.id AS mahasiswa_id,
                        m.nama AS nama_mahasiswa,
                        m.nim,
+                       COALESCE(a.email, '') AS email,
+                       COALESCE(dp.nomor_telepon, '') AS telepon,
                        prodi.nama AS program_studi,
                        kelas.nama AS nama_kelas
                   FROM jadwal_bimbingan j
                   {$bookingJoin}
                   LEFT JOIN mahasiswa m ON m.id = b.mahasiswa_id
+                  LEFT JOIN akun a ON a.id = m.akun_id
+                  LEFT JOIN data_pribadi_mahasiswa dp ON dp.mahasiswa_id = m.id
                   LEFT JOIN program_studi prodi ON prodi.id = m.program_studi_id
                   LEFT JOIN kelas ON kelas.id = m.kelas_id
                  WHERE j.dosen_id = :dosen_id
@@ -233,6 +237,8 @@ class JadwalBimbinganModel
                     'mahasiswa_id' => (int) $row['mahasiswa_id'],
                     'nama' => $row['nama_mahasiswa'],
                     'nim' => $row['nim'],
+                    'email' => $row['email'],
+                    'telepon' => $row['telepon'],
                     'program_studi' => $row['program_studi'],
                     'kelas' => $row['nama_kelas'] ?? '',
                     'tahap' => $row['tahap'],

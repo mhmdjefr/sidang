@@ -41,9 +41,9 @@ GRUP 4 - KELOMPOK (2)
   ketua/anggota. Generated column mahasiswa_aktif_key tetap membatasi
   mahasiswa aktif hanya pada satu kelompok dalam satu periode.
 
-GRUP 5 - PEMBAHASAN & USULAN TOPIK (6)
+GRUP 5 - PEMBAHASAN & USULAN TOPIK (5)
   topik, topik_dosen, pembahasan, referensi_pembahasan,
-  usulan_topik_dosen, usulan_judul_dosen.
+  usulan_topik_dosen.
   pembahasan.topik_id kini nullable; usulan topik dapat merujuk topik yang
   sudah ada atau mengusulkan nama topik baru.
 
@@ -171,6 +171,11 @@ TRIGGER (29)
     otomatis mengunci versi rubrik. Rollback mengembalikan kedua kolom
     sidang ke NOT NULL, menghapus kelompok.jenis_penelitian, dan membuat
     kembali trigger tersebut.
+  20261206130000_add_initial_password_and_profile_access:
+    menambah akun.password_must_change dan akses profil untuk mahasiswa
+    serta dosen.
+  20261210143854_drop_usulan_judul_dosen:
+    menghapus tabel usulan_judul_dosen yang tidak lagi dipakai.
 
 Perhitungan jumlah objek di atas berdasarkan skema sesudah seluruh migration
 up berjalan berurutan. Migration data/seed dapat menghasilkan baris sesuai
@@ -1257,3 +1262,15 @@ DOWN
     memakai JOIN biasa ke kelompok.
   - Membuat kembali trg_sidang_ai dengan perilaku sebelumnya: setelah INSERT
     sidang, mengubah versi_kriteria.dikunci dari 0 menjadi 1.
+
+
+9o. 20261210143854 - Hapus usulan judul dosen
+------------------------------------------------------------
+Tujuan: menghapus tabel usulan judul alternatif dosen yang tidak lagi dipakai.
+
+UP
+  - Menghapus tabel usulan_judul_dosen jika tabel tersebut ada.
+  - Tabel usulan_topik_dosen tetap digunakan untuk pengajuan topik dosen.
+
+DOWN
+  - Membuat ulang struktur usulan_judul_dosen tanpa memulihkan data lama.

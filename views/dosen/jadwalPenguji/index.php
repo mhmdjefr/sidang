@@ -9,6 +9,10 @@ $stats = $stats ?? [
 ];
 $events = $events ?? [];
 $upcoming = $upcoming ?? [];
+$upcomingByDate = [];
+foreach ($upcoming as $event) {
+    $upcomingByDate[$event['tanggal']][] = $event;
+}
 $modalEvents = $modalEvents ?? [];
 $calendarDays = $calendarDays ?? [];
 $weekdays = $weekdays ?? ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
@@ -103,34 +107,6 @@ require_once __DIR__ . '/../../layout/header.php';
 .jp-upcoming-item[data-stage="skripsi"] .jp-date { background:#FFF7E8;color:#B45309; }
 .jp-upcoming-item button { margin-top:.4rem; }
 .jp-empty { background:var(--bg-input,#F8FAFC);border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--color-text-desc,#64748B);font-size:14px;padding:1rem; }
-.jp-modal { font-family:inherit; }
-.jp-modal .modal-dialog { max-width:min(828px,calc(100vw - 1rem)); }
-.jp-modal .modal-content { background:#fff;border:1px solid var(--color-border,#E2E8F0);border-radius:12px;box-shadow:0 18px 48px rgba(15,23,42,.2);overflow:hidden; }
-.jp-modal .modal-header { align-items:flex-start;background:#fff;border:0;border-bottom:1px solid var(--color-border,#E2E8F0);color:var(--color-text,#1E293B);padding:14px 18px; }
-.jp-modal .modal-footer { background:#fff;border:0;border-top:1px solid var(--color-border,#E2E8F0); }
-.jp-modal .modal-title { color:var(--color-text,#1E293B);font-size:16px;font-weight:700; }
-.jp-modal .modal-header .text-muted { color:var(--color-text-desc,#64748B)!important; }
-.jp-modal .btn-close { filter:none; }
-.jp-modal .modal-body { background:#fff;border-radius:0;color:var(--color-text,#1E293B);max-height:80vh;overflow-y:auto;padding:14px 18px; }
-.jp-modal .btn { border-radius:8px; }
-.jp-detail-section { background:#fff;border:1px solid var(--color-border,#E2E8F0);border-radius:8px;margin-bottom:12px;padding:14px; }
-.jp-detail-section:last-child { margin-bottom:0; }
-.jp-detail-section h3 { color:var(--primary,#004684);font-size:12px;font-weight:700;margin:0 0 10px; }
-.jp-detail-grid { display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr)); }
-.jp-detail-field label { color:var(--color-text-desc,#64748B);display:block;font-size:12px;margin-bottom:4px; }
-.jp-detail-field div { background:var(--bg-input,#F8FAFC);border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--color-text,#1E293B);font-size:14px;line-height:1.45;min-height:36px;overflow-wrap:anywhere;padding:8px 12px; }
-.jp-person { align-items:center;background:var(--bg-input,#F8FAFC);border:1px solid var(--color-border,#E2E8F0);border-radius:8px;display:flex;gap:10px;margin-bottom:8px;padding:10px 14px; }
-.jp-person-self { background:#EAF3FD;border-color:#D7E8F8; }
-.jp-person:last-child { margin-bottom:0; }
-.jp-person-initial { align-items:center;background:var(--primary,#004684);border-radius:8px;color:#fff;display:inline-flex;flex:0 0 28px;font-size:12px;height:28px;justify-content:center; }
-.jp-person-name { color:var(--color-text,#1E293B);font-size:14px;font-weight:600; }
-.jp-person-meta { color:var(--color-text-desc,#64748B);font-size:12px;margin-top:2px; }
-.jp-you-badge { background:var(--primary,#004684);border-radius:4px;color:#fff;font-size:9px;font-weight:700;padding:3px 6px; }
-.jp-status { border-radius:8px;display:inline-block;font-size:12px;font-weight:600;padding:5px 12px; }
-.jp-status.terjadwal,.jp-status.selesai { background:var(--color-secondary,#E8F1FA);color:var(--primary,#004684); }
-.jp-status.dibatalkan { background:var(--bg-input,#F8FAFC);border:1px solid var(--danger,#DC3545);color:var(--danger,#DC3545); }
-.jp-modal .btn-outline-primary { border-color:var(--primary,#004684);color:var(--primary,#004684); }
-.jp-modal .btn-outline-primary:hover { background:var(--primary,#004684);color:#fff; }
 .jp-page .btn-outline-primary { border-color:var(--primary,#004684);color:var(--primary,#004684); }
 .jp-page .btn-outline-primary:hover { background:var(--primary,#004684);color:#fff; }
 .jp-page .btn { border-radius:8px; }
@@ -144,7 +120,6 @@ require_once __DIR__ . '/../../layout/header.php';
     .jp-category-dropdown { flex:0 0 165px;width:165px; }
     .jp-day { min-height: 78px; padding: .25rem; }
     .jp-event { font-size: .65rem; padding: .25rem; }
-    .jp-detail-grid { grid-template-columns: 1fr; }
 }
 </style>
 
@@ -264,99 +239,38 @@ require_once __DIR__ . '/../../layout/header.php';
             <?php if (!$upcoming): ?>
                 <div class="jp-empty">Belum ada sidang mendatang yang ditugaskan kepada Anda.</div>
             <?php else: ?>
-                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-                    <span class="jp-upcoming-date mb-0"><?= $e($dateLabel($upcoming[0]['tanggal'])) ?></span>
-                    <span class="jp-upcoming-count"><?= count($upcoming) ?> Agenda</span>
-                </div>
-                <?php foreach ($upcoming as $event): ?>
-                    <article class="jp-upcoming-item jp-filter-item" data-stage="<?= $e($event['jenis_class']) ?>">
-                        <div class="d-flex justify-content-between align-items-center gap-2">
-                            <span class="jp-upcoming-time"><?= $e($event['jam_mulai']) ?>–<?= $e($event['jam_selesai']) ?></span>
-                            <span class="badge jp-date"><?= $e($event['jenis_label']) ?></span>
-                        </div>
-                        <div class="jp-upcoming-name"><?= $e($event['peserta'][0]['nama'] ?? 'Peserta sidang') ?></div>
-                        <?php if (!empty($event['peserta'][0])): ?>
-                            <div class="jp-upcoming-meta">NIM: <?= $e($event['peserta'][0]['nim']) ?> · <?= $e($event['peserta'][0]['program_studi']) ?></div>
-                        <?php endif; ?>
-                        <div class="jp-upcoming-title"><?= $e($event['judul'] ?: 'Judul belum tersedia') ?></div>
-                        <div class="jp-upcoming-meta"><?= $e($event['lokasi'] ?: 'Lokasi belum ditentukan') ?> · <?= $e($event['peran_label']) ?></div>
-                        <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-bs-toggle="modal" data-bs-target="#sidangDetail<?= $e($event['id']) ?>">
-                            Lihat Detail
-                        </button>
-                    </article>
+                <?php foreach ($upcomingByDate as $date => $dayEvents): ?>
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2 mt-3">
+                        <span class="jp-upcoming-date mb-0"><?= $e($dateLabel($date)) ?></span>
+                        <span class="jp-upcoming-count"><?= count($dayEvents) ?> Agenda</span>
+                    </div>
+                    <?php foreach ($dayEvents as $event): ?>
+                        <article class="jp-upcoming-item jp-filter-item" data-stage="<?= $e($event['jenis_class']) ?>">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <span class="jp-upcoming-time"><?= $e($event['jam_mulai']) ?>–<?= $e($event['jam_selesai']) ?></span>
+                                <span class="badge jp-date"><?= $e($event['jenis_label']) ?></span>
+                            </div>
+                            <div class="jp-upcoming-name"><?= $e($event['peserta'][0]['nama'] ?? 'Peserta sidang') ?></div>
+                            <?php if (!empty($event['peserta'][0])): ?>
+                                <div class="jp-upcoming-meta">NIM: <?= $e($event['peserta'][0]['nim']) ?> · <?= $e($event['peserta'][0]['program_studi']) ?></div>
+                            <?php endif; ?>
+                            <div class="jp-upcoming-title"><?= $e($event['judul'] ?: 'Judul belum tersedia') ?></div>
+                            <div class="jp-upcoming-meta"><?= $e($event['lokasi'] ?: 'Lokasi belum ditentukan') ?> · <?= $e($event['peran_label']) ?></div>
+                            <button type="button" class="btn btn-sm btn-outline-primary mt-2" data-bs-toggle="modal" data-bs-target="#sidangDetail<?= $e($event['id']) ?>">
+                                Lihat Detail
+                            </button>
+                        </article>
+                    <?php endforeach; ?>
                 <?php endforeach; ?>
             <?php endif; ?>
         </aside>
     </div>
 </main>
 
-<?php foreach ($modalEvents as $event): ?>
-    <div class="modal fade jp-modal" id="sidangDetail<?= $e($event['id']) ?>" tabindex="-1" aria-labelledby="sidangDetailLabel<?= $e($event['id']) ?>" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <div>
-                        <h2 class="modal-title" id="sidangDetailLabel<?= $e($event['id']) ?>"><?= $e($event['jenis_label']) ?></h2>
-                        <div class="text-muted small mt-1"><?= $e($dateLabel($event['tanggal'])) ?> · <?= $e($event['jam_mulai']) ?>–<?= $e($event['jam_selesai']) ?></div>
-                    </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                </div>
-                <div class="modal-body">
-                    <section class="jp-detail-section">
-                        <h3>INFORMASI SIDANG</h3>
-                        <div class="jp-detail-grid">
-                            <div class="jp-detail-field"><label>Peran Anda</label><div><?= $e($event['peran_label']) ?></div></div>
-                            <div class="jp-detail-field"><label>Status</label><div><span class="jp-status <?= $e($event['status']) ?>"><?= $e($event['status_label']) ?></span></div></div>
-                            <div class="jp-detail-field"><label>Lokasi</label><div><?= $e($event['lokasi']) ?></div></div>
-                            <div class="jp-detail-field"><label>Judul</label><div><?= $e($event['judul'] ?: 'Judul belum tersedia') ?></div></div>
-                            <?php if ($event['sub_judul'] !== ''): ?>
-                                <div class="jp-detail-field" style="grid-column:1/-1;"><label>Subjudul</label><div><?= $e($event['sub_judul']) ?></div></div>
-                            <?php endif; ?>
-                        </div>
-                    </section>
-
-                    <section class="jp-detail-section">
-                        <h3>PESERTA SIDANG</h3>
-                        <?php if (!$event['peserta']): ?>
-                            <div class="text-muted small">Data peserta belum tersedia.</div>
-                        <?php else: ?>
-                            <?php foreach ($event['peserta'] as $participant): ?>
-                                <?php $initials = implode('', array_map(fn($part) => mb_substr($part, 0, 1), array_slice(preg_split('/\s+/', trim($participant['nama'])), 0, 2))); ?>
-                                <div class="jp-person">
-                                    <span class="jp-person-initial"><?= $e(mb_strtoupper($initials)) ?></span>
-                                    <div>
-                                        <div class="jp-person-name"><?= $e($participant['nama']) ?></div>
-                                        <div class="jp-person-meta">
-                                            NIM <?= $e($participant['nim']) ?> · <?= $e($participant['program_studi']) ?> · <?= $e($participant['kelas'] ?: 'Kelas belum tersedia') ?>
-                                        </div>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </section>
-
-                    <section class="jp-detail-section">
-                        <h3>DEWAN PENGUJI &amp; PEMBIMBING</h3>
-                        <?php if (!$event['dewan_penguji']): ?>
-                            <div class="text-muted small">Data dewan penguji belum tersedia.</div>
-                        <?php else: ?>
-                            <?php foreach ($event['dewan_penguji'] as $examiner): ?>
-                                <div class="jp-person <?= !empty($examiner['is_self']) ? 'jp-person-self' : '' ?>">
-                                    <span class="jp-person-initial"><?= $e(mb_strtoupper(mb_substr($examiner['nama'], 0, 1))) ?></span>
-                                    <div>
-                                        <div class="jp-person-name"><?= $e($examiner['nama']) ?></div>
-                                        <div class="jp-person-meta"><?= $e($examiner['peran']) ?></div>
-                                    </div>
-                                    <?php if (!empty($examiner['is_self'])): ?><span class="jp-you-badge">Anda</span><?php endif; ?>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </section>
-                </div>
-            </div>
-        </div>
-    </div>
-<?php endforeach; ?>
+<?php
+$sidangModalEvents = $modalEvents;
+require __DIR__ . '/../partials/sidangDetailModals.php';
+?>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

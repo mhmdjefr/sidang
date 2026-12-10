@@ -123,13 +123,13 @@ class PengajuanMateri
         $anggotaIds = array_values(array_unique(array_filter(array_map('intval', (array) $anggotaRaw))));
 
         $topikUsulanId = filter_var($_POST['topik_usulan_id'] ?? null, FILTER_VALIDATE_INT);
-        $judulUsulanId = filter_var($_POST['judul_usulan_id'] ?? null, FILTER_VALIDATE_INT);
         $topikUsulanId = $topikUsulanId !== false && $topikUsulanId > 0 ? (int) $topikUsulanId : 0;
-        $judulUsulanId = $judulUsulanId !== false && $judulUsulanId > 0 ? (int) $judulUsulanId : 0;
         $topikModel = $this->load->model('TopikDosen');
-        $selection = $topikModel->getApprovedSelection($topikUsulanId, $judulUsulanId);
+        $selection = $topikModel->getApprovedSelection($topikUsulanId);
         $topikId = $selection !== null ? (int) $selection['topik_id'] : 0;
-        $judul = $selection !== null ? (string) $selection['judul'] : '';
+        $judul = isset($_POST['judul']) && is_string($_POST['judul'])
+            ? trim($_POST['judul'])
+            : '';
         $subJudul   = trim((string) ($_POST['sub_judul'] ?? ''));
         $abstrak    = trim((string) ($_POST['abstrak'] ?? ''));
         $studiKasus = trim((string) ($_POST['studi_kasus'] ?? ''));
@@ -161,7 +161,6 @@ class PengajuanMateri
             'dosen_ids'               => $dosenIds,
             'anggota_ids'             => $anggotaIds,
             'topik_usulan_id'         => $topikUsulanId,
-            'judul_usulan_id'         => $judulUsulanId,
             'topik_id'                => $topikId,
             'judul'                   => $judul,
             'sub_judul'               => $subJudul,
@@ -181,7 +180,12 @@ class PengajuanMateri
         }
 
         if ($selection === null) {
-            $errors[] = 'Pilih topik dan judul yang sudah disetujui komite.';
+            $errors[] = 'Pilih topik yang sudah disetujui komite.';
+        }
+        if ($judul === '') {
+            $errors[] = 'Judul penelitian wajib diisi.';
+        } elseif ((function_exists('mb_strlen') ? mb_strlen($judul, 'UTF-8') : strlen($judul)) > 255) {
+            $errors[] = 'Judul penelitian maksimal 255 karakter.';
         }
         if ($abstrak === '') {
             $errors[] = 'Abstrak ringkas wajib diisi.';

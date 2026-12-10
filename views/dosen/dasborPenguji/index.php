@@ -47,12 +47,12 @@ $pageUrl = static fn($page) => htmlspecialchars(
 );
 $jadwalUrl = BASE_URL . '/dosen/jadwal-penguji?month=' . date('Y-m');
 
-$statusStyles = [
-    'warning' => 'background-color: #FEF3C7; color: #B45309;',
-    'primary' => 'background-color: var(--color-secondary); color: var(--primary);',
-    'success' => 'background-color: #E8F8F7; color: var(--success);',
-    'info'    => 'background-color: var(--bg-input); color: var(--color-text-desc);',
-    'danger'  => 'background-color: #FEF2F2; color: var(--danger);',
+$statusBadgeClasses = [
+    'warning' => 'badge-terjadwal',
+    'primary' => 'badge-berlangsung',
+    'success' => 'badge-selesai',
+    'info'    => 'badge-berjalan',
+    'danger'  => 'badge-nonaktif',
 ];
 
 require_once __DIR__ . '/' . $up . '/layout/header.php';
@@ -216,7 +216,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                 </tr>
                             <?php endif; ?>
                             <?php foreach ($jadwalList as $item): ?>
-                                <?php $badgeStyle = $statusStyles[$item['status_key']] ?? $statusStyles['info']; ?>
+                                <?php $statusBadgeClass = $statusBadgeClasses[$item['status_key']] ?? $statusBadgeClasses['info']; ?>
                                 <tr>
                                     <td class="py-2 fw-semibold">
                                         <div class="cell-ellipsis" title="<?= $e($item['nama']) ?>"><?= $e($item['nama']) ?></div>
@@ -235,7 +235,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                         </div>
                                     </td>
                                     <td class="py-2">
-                                        <span class="badge rounded-pill fw-semibold px-3 py-2" style="<?= $badgeStyle ?>">
+                                        <span class="badge rounded-pill fw-semibold <?= $e($statusBadgeClass) ?>">
                                             <?= $e($item['status_label']) ?>
                                         </span>
                                     </td>

@@ -271,8 +271,53 @@ class JadwalPengujiModel
         return array_slice($events, 0, max(0, (int) $limit));
     }
 
-    private function fetchEvents($akunId, $dateCondition, array $dateParams)
+    public function getAdvisingEventsByMonth($dosenId, $tanggalMulai, $tanggalSelesai)
     {
+        return $this->fetchEvents(
+            null,
+            's.tanggal BETWEEN :tanggal_mulai AND :tanggal_selesai',
+            [
+                ':tanggal_mulai' => $tanggalMulai,
+                ':tanggal_selesai' => $tanggalSelesai,
+            ],
+            (int) $dosenId
+        );
+    }
+
+    public function getUpcomingAdvisingEvents($dosenId, $tanggalMulai, $limit = 5)
+    {
+        $events = $this->fetchEvents(
+            null,
+            's.tanggal >= :tanggal_mulai',
+            [':tanggal_mulai' => $tanggalMulai],
+            (int) $dosenId
+        );
+
+        return array_slice($events, 0, max(0, (int) $limit));
+    }
+
+    private function fetchEvents($akunId, $dateCondition, array $dateParams, $advisorDosenId = null)
+    {
+        $assignmentJoin = $advisorDosenId === null
+            ? 'JOIN penguji_sidang own_pj ON own_pj.sidang_id = s.id'
+            : 'LEFT JOIN penguji_sidang own_pj
+                    ON own_pj.sidang_id = s.id
+                   AND own_pj.dosen_id = :own_dosen_id';
+        $assignmentDosenJoin = $advisorDosenId === null
+            ? 'JOIN dosen d ON d.id = own_pj.dosen_id'
+            : 'LEFT JOIN dosen d ON d.id = own_pj.dosen_id';
+        $roleCondition = $advisorDosenId === null
+            ? 'd.akun_id = :akun_id'
+            : "EXISTS (
+                    SELECT 1
+                      FROM peserta_sidang dosen_peserta
+                      JOIN bimbingan_mahasiswa dosen_bimbingan
+                        ON dosen_bimbingan.mahasiswa_id = dosen_peserta.mahasiswa_id
+                       AND dosen_bimbingan.status = 'aktif'
+                     WHERE dosen_peserta.sidang_id = s.id
+                       AND dosen_bimbingan.dosen_id = :advisor_dosen_id
+                )";
+
         $stmt = $this->db->prepare(
             "SELECT s.id AS sidang_id,
                     s.tanggal,
@@ -283,8 +328,10 @@ class JadwalPengujiModel
                     s.status,
                     own_pj.peran_penguji,
                     panel_pj.peran_penguji AS peran_panel,
+                    panel_d.id AS panel_dosen_id,
                     panel_d.nama AS nama_panel,
                     panel_d.akun_id AS panel_akun_id,
+                    pembimbing_d.id AS pembimbing_dosen_id,
                     pembimbing_d.nama AS nama_pembimbing,
                     pembimbing_d.akun_id AS pembimbing_akun_id,
                     m.id AS mahasiswa_id,
@@ -295,8 +342,8 @@ class JadwalPengujiModel
                     pembahasan.judul,
                     pembahasan.sub_judul
                FROM sidang s
-               JOIN penguji_sidang own_pj ON own_pj.sidang_id = s.id
-               JOIN dosen d ON d.id = own_pj.dosen_id
+               {$assignmentJoin}
+               {$assignmentDosenJoin}
                JOIN peserta_sidang peserta ON peserta.sidang_id = s.id
                JOIN mahasiswa m ON m.id = peserta.mahasiswa_id
                JOIN program_studi prodi ON prodi.id = m.program_studi_id
@@ -310,15 +357,20 @@ class JadwalPengujiModel
                  ON pembahasan.id = pendaftaran_pembahasan.pembahasan_id
           LEFT JOIN penguji_sidang panel_pj ON panel_pj.sidang_id = s.id
           LEFT JOIN dosen panel_d ON panel_d.id = panel_pj.dosen_id
-          LEFT JOIN dosen_pembimbing_kelompok pembimbing_dpk
-                 ON pembimbing_dpk.kelompok_id = s.kelompok_id
-                AND pembimbing_dpk.status = 'aktif'
-          LEFT JOIN dosen pembimbing_d ON pembimbing_d.id = pembimbing_dpk.dosen_id
-              WHERE d.akun_id = :akun_id
+          LEFT JOIN bimbingan_mahasiswa pembimbing_bm
+                 ON pembimbing_bm.mahasiswa_id = m.id
+                AND pembimbing_bm.status = 'aktif'
+          LEFT JOIN dosen pembimbing_d ON pembimbing_d.id = pembimbing_bm.dosen_id
+              WHERE {$roleCondition}
                 AND {$dateCondition}
            ORDER BY s.tanggal, s.jam_mulai, s.id, m.nama, panel_pj.peran_penguji"
         );
-        $stmt->bindValue(':akun_id', (int) $akunId, PDO::PARAM_INT);
+        if ($advisorDosenId === null) {
+            $stmt->bindValue(':akun_id', (int) $akunId, PDO::PARAM_INT);
+        } else {
+            $stmt->bindValue(':own_dosen_id', $advisorDosenId, PDO::PARAM_INT);
+            $stmt->bindValue(':advisor_dosen_id', $advisorDosenId, PDO::PARAM_INT);
+        }
         foreach ($dateParams as $key => $value) {
             $stmt->bindValue($key, $value);
         }
@@ -342,12 +394,18 @@ class JadwalPengujiModel
                     'status' => $row['status'],
                     'status_label' => $this->statusLabel($row['status']),
                     'peran_penguji' => $row['peran_penguji'],
-                    'peran_label' => $this->roleLabel($row['peran_penguji']),
+                    'peran_label' => $row['peran_penguji'] === null
+                        ? 'Pembimbing'
+                        : $this->roleLabel($row['peran_penguji']),
                     'judul' => $row['judul'] ?? '',
                     'sub_judul' => $row['sub_judul'] ?? '',
                     'peserta' => [],
                     'dewan_penguji' => [],
                 ];
+                if ($advisorDosenId !== null && $row['peran_penguji'] !== null) {
+                    $events[$sidangId]['peran_label'] = 'Pembimbing · '
+                        . $this->roleLabel($row['peran_penguji']);
+                }
             }
 
             if ($row['mahasiswa_id'] !== null) {
@@ -364,15 +422,19 @@ class JadwalPengujiModel
                 $events[$sidangId]['dewan_penguji']['panel:' . $row['peran_panel']] = [
                     'nama' => $row['nama_panel'],
                     'peran' => $this->roleLabel($row['peran_panel']),
-                    'is_self' => (int) $row['panel_akun_id'] === (int) $akunId,
+                    'is_self' => $advisorDosenId === null
+                        ? (int) $row['panel_akun_id'] === (int) $akunId
+                        : (int) $row['panel_dosen_id'] === $advisorDosenId,
                 ];
             }
 
             if ($row['nama_pembimbing'] !== null) {
-                $events[$sidangId]['dewan_penguji']['pembimbing:' . $row['nama_pembimbing']] = [
+                $events[$sidangId]['dewan_penguji']['pembimbing:' . $row['pembimbing_dosen_id']] = [
                     'nama' => $row['nama_pembimbing'],
                     'peran' => 'Pembimbing',
-                    'is_self' => (int) $row['pembimbing_akun_id'] === (int) $akunId,
+                    'is_self' => $advisorDosenId === null
+                        ? (int) $row['pembimbing_akun_id'] === (int) $akunId
+                        : (int) $row['pembimbing_dosen_id'] === $advisorDosenId,
                 ];
             }
         }

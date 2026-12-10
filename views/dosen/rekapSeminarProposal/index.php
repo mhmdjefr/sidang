@@ -122,11 +122,11 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                             </td>
                                             <td class="py-3">
                                                 <?php if ($statusRekap === 'selesai'): ?>
-                                                    <span class="badge bg-success-subtle text-success fw-semibold px-3 py-2 rounded-2">Selesai</span>
+                                                    <span class="badge rounded-pill badge-selesai fw-semibold">Selesai</span>
                                                 <?php elseif ($statusRekap === 'tidak_lulus'): ?>
-                                                    <span class="badge bg-danger-subtle text-danger fw-semibold px-3 py-2 rounded-2">Tidak Lulus</span>
+                                                    <span class="badge rounded-pill badge-nonaktif fw-semibold">Tidak Lulus</span>
                                                 <?php else: ?>
-                                                    <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Revisi</span>
+                                                    <span class="badge rounded-pill badge-terjadwal fw-semibold">Revisi</span>
                                                 <?php endif; ?>
                                             </td>
                                             <td class="py-3">

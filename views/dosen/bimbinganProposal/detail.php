@@ -71,10 +71,6 @@ if (is_file($formFile)) {
 .bp-session-number { align-items: center; background: var(--color-secondary); border-radius: 8px; color: var(--primary); display: inline-flex; flex: 0 0 24px; font-size: 12px; font-weight: 700; height: 24px; justify-content: center; }
 .bp-session-title h3 { color: var(--primary); font-size: 14px; font-weight: 700; margin: 0; }
 .bp-session-meta { color: var(--color-text-desc); font-size: 12px; margin-top: 2px; }
-.bp-review-badge { background: var(--bg-input); border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text-desc); font-size: 12px; padding: 3px 7px; white-space: nowrap; }
-.bp-review-badge.accepted { background: #EAF7EF; border-color: var(--success); color: var(--success); }
-.bp-review-badge.rejected { background: var(--bg-input); border-color: var(--danger); color: var(--danger); }
-.bp-review-badge.revision { background: #fff7ed; border-color: #f59e0b; color: #b45309; }
 .bp-summary { background: var(--bg-input); border: 1px solid var(--color-border); border-radius: 8px; margin-top: 9px; padding: 9px; }
 .bp-summary label { color: var(--color-text-desc); display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; }
 .bp-summary p { color: var(--color-text); font-size: 14px; line-height: 1.45; margin: 0; }
@@ -188,10 +184,10 @@ if (is_file($formFile)) {
     <?php foreach ($student['logbook'] as $entry): ?>
         <?php
         $statusClass = $entry['status'] === 'Diterima' || $entry['status'] === 'Disetujui'
-            ? 'accepted'
+            ? 'badge-aktif'
             : (($entry['status_raw'] ?? '') === 'revisi'
-                ? 'revision'
-                : (($entry['status_raw'] ?? '') === 'ditolak' ? 'rejected' : ''));
+                ? 'badge-terjadwal'
+                : (($entry['status_raw'] ?? '') === 'ditolak' ? 'badge-nonaktif' : 'badge-berjalan'));
         ?>
         <article class="bp-session-card">
             <div class="bp-session-head">
@@ -202,7 +198,7 @@ if (is_file($formFile)) {
                         <div class="bp-session-meta"><i class="bi bi-calendar3 me-1"></i><?= $e($entry['tanggal_pendek']) ?> · <?= $e($entry['tempat']) ?></div>
                     </div>
                 </div>
-                <span class="bp-review-badge <?= $e($statusClass) ?>"><?= $e($entry['status']) ?></span>
+                <span class="badge rounded-pill fw-semibold <?= $e($statusClass) ?>"><?= $e($entry['status']) ?></span>
             </div>
             <div class="bp-summary">
                 <label>Ringkasan Logbook:</label>
