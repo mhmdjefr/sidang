@@ -92,7 +92,6 @@ return [
     'dosen' => [
         ['label' => 'Dasbor Pembimbing', 'icon' => 'bi-grid',      'url' => 'dosen/dasbor-pembimbing', 'exact' => true],
         ['label' => 'Dasbor Penguji',    'icon' => 'bi-grid',      'url' => 'dosen/dasbor-penguji',    'exact' => true],
-        ['label' => 'Profil',            'icon' => 'bi-person',    'url' => 'dosen/profile'],
 
         ['label' => 'Jadwal Pembimbing', 'icon' => 'bi-calendar3', 'url' => 'dosen/jadwal-pembimbing'],
         ['label' => 'Jadwal Penguji',    'icon' => 'bi-calendar3', 'url' => 'dosen/jadwal-penguji'],
