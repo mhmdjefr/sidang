@@ -20,7 +20,7 @@ class Profile
             throw new RuntimeException('Data profil mahasiswa tidak ditemukan.');
         }
 
-        $this->load->view('views/profile/index.php', [
+        $this->load->view('views/mahasiswa/profile/index.php', [
             'profile' => $profile,
             'profile_type' => 'mahasiswa',
         ]);
