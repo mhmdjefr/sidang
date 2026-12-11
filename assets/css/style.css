@@ -2020,3 +2020,211 @@ body {
 .profile-status-dot {
     font-size: 0.5rem;
 }
+
+/* =====================================================================
+   NOTIFIKASI HEADER
+   ===================================================================== */
+.notif-dropdown {
+    position: relative;
+}
+
+.notif-bell-btn {
+    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.notif-bell-btn:hover,
+.notif-bell-btn[aria-expanded="true"] {
+    background-color: var(--color-secondary);
+    color: var(--primary) !important;
+}
+
+.notif-badge {
+    position: absolute;
+    top: 2px;
+    right: 1px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background-color: var(--danger);
+    color: #ffffff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    border: 2px solid #ffffff;
+}
+
+.notif-menu {
+    width: min(380px, calc(100vw - 1.5rem));
+    border-radius: 12px !important;
+    border: 1px solid var(--color-border) !important;
+    overflow: hidden;
+    margin-top: 0.5rem !important;
+    z-index: 1060;
+}
+
+.notif-menu-header {
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.notif-count-pill {
+    background-color: var(--color-secondary);
+    color: var(--primary);
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.notif-read-all-btn {
+    color: var(--primary);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.notif-read-all-btn:hover {
+    color: var(--bs-link-hover-color);
+    text-decoration: underline !important;
+}
+
+.notif-tabs {
+    background-color: var(--bg-input);
+}
+
+.notif-tab-btn {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-text-desc);
+    border-radius: 999px;
+    padding: 0.25rem 0.75rem;
+    border: none;
+    background: transparent;
+}
+
+.notif-tab-btn:hover {
+    background-color: #e2e8f0;
+    color: var(--color-text);
+}
+
+.notif-tab-btn.is-active {
+    background-color: var(--primary);
+    color: #ffffff;
+}
+
+.notif-list {
+    max-height: 360px;
+    overflow-y: auto;
+    background-color: var(--color-surface);
+}
+
+.notif-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+    text-decoration: none;
+    color: var(--color-text);
+    border-bottom: 1px solid #f1f5f9;
+    transition: background-color 0.15s ease;
+}
+
+.notif-item:last-child {
+    border-bottom: none;
+}
+
+.notif-item:hover {
+    background-color: #f8fafc;
+    color: var(--color-text);
+}
+
+.notif-item.is-unread {
+    background-color: #f0f7ff;
+}
+
+.notif-item.is-unread:hover {
+    background-color: #e4f0fd;
+}
+
+.notif-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.95rem;
+    margin-top: 2px;
+}
+
+.notif-tone-primary {
+    background-color: var(--color-secondary);
+    color: var(--primary);
+}
+
+.notif-tone-success {
+    background-color: #d1fae5;
+    color: #059669;
+}
+
+.notif-tone-warning {
+    background-color: #fef3c7;
+    color: #b45309;
+}
+
+.notif-tone-danger {
+    background-color: #fee2e2;
+    color: #dc2626;
+}
+
+.notif-tone-info {
+    background-color: #e0f2fe;
+    color: #0284c7;
+}
+
+.notif-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.notif-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text);
+    line-height: 1.3;
+}
+
+.notif-message {
+    font-size: 0.75rem;
+    color: var(--color-text-desc);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.notif-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.68rem;
+    color: #94a3b8;
+    margin-top: 0.1rem;
+}
+
+.notif-unread-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--primary);
+    flex-shrink: 0;
+    margin-top: 4px;
+}

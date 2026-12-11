@@ -618,6 +618,287 @@ document.querySelectorAll('[data-auto-show="1"]').forEach(function (element) {
         window.bootstrap.Modal.getOrCreateInstance(element).show();
     }
 });
+
+(function () {
+    var root = document.getElementById('notifDropdown');
+    if (!root) return;
+
+    var fetchUrl    = root.dataset.fetchUrl || '';
+    var markUrl     = root.dataset.markUrl || '';
+    var baseUrl     = (root.dataset.baseUrl || '').replace(/\/+$/, '');
+    var toggleBtn   = root.querySelector('#notifDropdownToggle');
+    var badgeEl     = root.querySelector('.js-notif-badge');
+    var countPillEl = root.querySelector('.js-notif-count-pill');
+    var readAllBtn  = root.querySelector('.js-notif-read-all');
+    var listEl      = root.querySelector('.js-notif-list');
+    var tabButtons  = Array.prototype.slice.call(root.querySelectorAll('.js-notif-tab'));
+
+    var activeFilter = 'all';
+    var itemsCache   = null;
+    var isFetching   = false;
+
+    function buildHref(relativeUrl) {
+        var clean = String(relativeUrl || '').replace(/^\/+/, '');
+        if (!clean || clean === '#') return '#';
+        return baseUrl + '/' + clean;
+    }
+
+    function updateUnreadIndicators(count) {
+        var unread = Math.max(0, Number(count) || 0);
+        if (badgeEl) {
+            badgeEl.textContent = unread > 99 ? '99+' : String(unread);
+            badgeEl.classList.toggle('d-none', unread === 0);
+        }
+        if (countPillEl) {
+            countPillEl.textContent = unread + ' baru';
+            countPillEl.classList.toggle('d-none', unread === 0);
+        }
+        if (readAllBtn) {
+            readAllBtn.classList.toggle('d-none', unread === 0);
+        }
+    }
+
+    function createEmptyNode(message) {
+        var empty = document.createElement('div');
+        empty.className = 'notif-empty text-center py-4 px-3 text-muted small';
+        var icon = document.createElement('i');
+        icon.className = 'bi bi-bell-slash d-block fs-4 mb-2 opacity-50';
+        var text = document.createElement('div');
+        text.textContent = message;
+        empty.appendChild(icon);
+        empty.appendChild(text);
+        return empty;
+    }
+
+    function renderItems(items) {
+        if (!listEl) return;
+        listEl.innerHTML = '';
+
+        var filtered = items.filter(function (item) {
+            return activeFilter === 'all' || !item.is_read;
+        });
+
+        if (filtered.length === 0) {
+            var emptyText = activeFilter === 'unread'
+                ? 'Semua notifikasi sudah dibaca.'
+                : 'Belum ada notifikasi terbaru.';
+            listEl.appendChild(createEmptyNode(emptyText));
+            return;
+        }
+
+        filtered.forEach(function (item) {
+            var isUnread = !item.is_read;
+            var tone = String(item.tone || 'primary').toLowerCase().replace(/[^a-z]/g, '') || 'primary';
+            var iconName = String(item.icon || 'bi-bell').replace(/[^a-z0-9\-]/gi, '') || 'bi-bell';
+
+            var link = document.createElement('a');
+            link.href = buildHref(item.url);
+            link.className = 'notif-item js-notif-item' + (isUnread ? ' is-unread' : '');
+            link.dataset.notifKey = item.key || '';
+            link.dataset.read = isUnread ? '0' : '1';
+
+            var iconWrap = document.createElement('span');
+            iconWrap.className = 'notif-icon notif-tone-' + tone;
+            var iconEl = document.createElement('i');
+            iconEl.className = 'bi ' + iconName;
+            iconWrap.appendChild(iconEl);
+
+            var body = document.createElement('span');
+            body.className = 'notif-body min-w-0 flex-grow-1';
+
+            var topRow = document.createElement('span');
+            topRow.className = 'd-flex align-items-start justify-content-between gap-2';
+            var titleEl = document.createElement('span');
+            titleEl.className = 'notif-title';
+            titleEl.textContent = item.title || '';
+            topRow.appendChild(titleEl);
+
+            if (isUnread) {
+                var dot = document.createElement('span');
+                dot.className = 'notif-unread-dot js-notif-dot';
+                dot.setAttribute('aria-hidden', 'true');
+                topRow.appendChild(dot);
+            }
+
+            var msgEl = document.createElement('span');
+            msgEl.className = 'notif-message';
+            msgEl.textContent = item.message || '';
+
+            var metaEl = document.createElement('span');
+            metaEl.className = 'notif-meta';
+            var catEl = document.createElement('span');
+            catEl.textContent = item.category || '';
+            metaEl.appendChild(catEl);
+
+            if (item.time_label) {
+                var sep = document.createElement('span');
+                sep.setAttribute('aria-hidden', 'true');
+                sep.textContent = '•';
+                var timeEl = document.createElement('span');
+                timeEl.textContent = item.time_label;
+                if (item.time_full) timeEl.title = item.time_full;
+                metaEl.appendChild(sep);
+                metaEl.appendChild(timeEl);
+            }
+
+            body.appendChild(topRow);
+            body.appendChild(msgEl);
+            body.appendChild(metaEl);
+
+            link.appendChild(iconWrap);
+            link.appendChild(body);
+            listEl.appendChild(link);
+        });
+    }
+
+    function applyFilterToServerRenderedList() {
+        if (!listEl) return;
+        var nodes = Array.prototype.slice.call(listEl.querySelectorAll('.js-notif-item'));
+        var existingEmpty = listEl.querySelector('.notif-empty');
+        if (existingEmpty) existingEmpty.remove();
+
+        var visibleCount = 0;
+        nodes.forEach(function (node) {
+            var isUnread = node.dataset.read === '0';
+            var show = activeFilter === 'all' || isUnread;
+            node.classList.toggle('d-none', !show);
+            if (show) visibleCount++;
+        });
+
+        if (visibleCount === 0) {
+            var emptyText = activeFilter === 'unread'
+                ? 'Semua notifikasi sudah dibaca.'
+                : 'Belum ada notifikasi terbaru.';
+            listEl.appendChild(createEmptyNode(emptyText));
+        }
+    }
+
+    function fetchNotifications(shouldRenderList) {
+        if (!fetchUrl || isFetching) return;
+        isFetching = true;
+
+        fetch(fetchUrl, {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json' }
+        })
+            .then(function (res) { return res.ok ? res.json() : null; })
+            .then(function (payload) {
+                if (!payload || !payload.ok || !Array.isArray(payload.items)) return;
+                itemsCache = payload.items;
+                updateUnreadIndicators(payload.unread_count);
+                if (shouldRenderList) {
+                    renderItems(itemsCache);
+                }
+            })
+            .catch(function () {
+                // Abaikan error jaringan sementara agar tidak mengganggu navigasi
+            })
+            .finally(function () {
+                isFetching = false;
+            });
+    }
+
+    function postMark(params, keepalive) {
+        if (!markUrl) return Promise.resolve(null);
+        var body = new URLSearchParams(params);
+        return fetch(markUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            keepalive: Boolean(keepalive),
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json'
+            },
+            body: body.toString()
+        })
+            .then(function (res) { return res.ok ? res.json() : null; })
+            .catch(function () { return null; });
+    }
+
+    if (toggleBtn) {
+        root.addEventListener('show.bs.dropdown', function () {
+            fetchNotifications(true);
+        });
+    }
+
+    tabButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            activeFilter = btn.dataset.filter || 'all';
+            tabButtons.forEach(function (other) {
+                other.classList.toggle('is-active', other === btn);
+            });
+            if (itemsCache !== null) {
+                renderItems(itemsCache);
+            } else {
+                applyFilterToServerRenderedList();
+            }
+        });
+    });
+
+    if (readAllBtn) {
+        readAllBtn.addEventListener('click', function () {
+            readAllBtn.disabled = true;
+            postMark({ action: 'read_all' }, false)
+                .then(function (payload) {
+                    if (itemsCache !== null) {
+                        itemsCache = itemsCache.map(function (item) {
+                            return Object.assign({}, item, { is_read: true });
+                        });
+                        renderItems(itemsCache);
+                    } else if (listEl) {
+                        listEl.querySelectorAll('.js-notif-item').forEach(function (node) {
+                            node.dataset.read = '1';
+                            node.classList.remove('is-unread');
+                            var dot = node.querySelector('.js-notif-dot');
+                            if (dot) dot.remove();
+                        });
+                        applyFilterToServerRenderedList();
+                    }
+                    updateUnreadIndicators(payload && typeof payload.unread_count === 'number' ? payload.unread_count : 0);
+                })
+                .finally(function () {
+                    readAllBtn.disabled = false;
+                });
+        });
+    }
+
+    if (listEl) {
+        listEl.addEventListener('click', function (event) {
+            var itemNode = event.target.closest('.js-notif-item');
+            if (!itemNode) return;
+
+            var key = itemNode.dataset.notifKey || '';
+            var isUnread = itemNode.dataset.read === '0';
+            if (!key || !isUnread) return;
+
+            itemNode.dataset.read = '1';
+            itemNode.classList.remove('is-unread');
+            var dot = itemNode.querySelector('.js-notif-dot');
+            if (dot) dot.remove();
+
+            if (itemsCache !== null) {
+                itemsCache = itemsCache.map(function (item) {
+                    return item.key === key ? Object.assign({}, item, { is_read: true }) : item;
+                });
+                var remaining = itemsCache.filter(function (item) { return !item.is_read; }).length;
+                updateUnreadIndicators(remaining);
+            } else {
+                var remainingNodes = listEl.querySelectorAll('.js-notif-item[data-read="0"]').length;
+                updateUnreadIndicators(remainingNodes);
+            }
+
+            postMark({ action: 'read', notif_key: key }, true);
+        });
+    }
+
+    // Polling ringan setiap 60 detik saat tab aktif agar badge selalu up-to-date
+    window.setInterval(function () {
+        if (document.visibilityState !== 'visible') return;
+        var menuOpen = root.querySelector('.dropdown-menu.show') !== null;
+        fetchNotifications(menuOpen);
+    }, 60000);
+})();
 </script>
 
 </body>

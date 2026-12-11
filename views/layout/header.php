@@ -147,6 +147,29 @@ foreach (array_slice(preg_split('/\s+/', $userName), 0, 2) as $word) {
 $profileHref = in_array($sessionProfile, ['dosen', 'mahasiswa'], true)
     ? BASE_URL . '/' . $sessionProfile . '/profile'
     : null;
+
+// ---------- notifikasi header ----------
+$notifState = [
+    'items'        => [],
+    'unread_count' => 0,
+    'total_count'  => 0,
+];
+if (!empty($_SESSION['user_id'])) {
+    try {
+        require_once __DIR__ . '/../../models/NotifikasiModel.php';
+        $notifikasiModel = new NotifikasiModel();
+        $notifState = $notifikasiModel->getNotificationsForAccount(
+            (int) $_SESSION['user_id'],
+            $sessionProfile,
+            25
+        );
+    } catch (Throwable $ignored) {
+        // Jangan gagalkan render halaman jika notifikasi gagal dimuat
+    }
+}
+$notifItems       = $notifState['items'] ?? [];
+$notifUnreadCount = (int) ($notifState['unread_count'] ?? 0);
+$notifBadgeLabel  = $notifUnreadCount > 99 ? '99+' : (string) $notifUnreadCount;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -207,9 +230,96 @@ $profileHref = in_array($sessionProfile, ['dosen', 'mahasiswa'], true)
 
             <!-- kanan: notifikasi + user -->
             <div class="ms-auto d-flex align-items-center">
-                <button type="button" class="btn btn-link text-secondary p-2 me-3" aria-label="Notifikasi">
-                    <i class="bi bi-bell fs-5"></i>
-                </button>
+                <?php if (!empty($_SESSION['user_id'])): ?>
+                <div class="dropdown notif-dropdown me-3"
+                     id="notifDropdown"
+                     data-fetch-url="<?= $e(BASE_URL . '/notifikasi') ?>"
+                     data-mark-url="<?= $e(BASE_URL . '/notifikasi/store') ?>"
+                     data-base-url="<?= $e(BASE_URL) ?>">
+                    <button type="button"
+                            class="btn btn-link text-secondary p-2 position-relative notif-bell-btn"
+                            id="notifDropdownToggle"
+                            data-bs-toggle="dropdown"
+                            data-bs-auto-close="outside"
+                            aria-expanded="false"
+                            aria-label="Notifikasi">
+                        <i class="bi bi-bell fs-5"></i>
+                        <span class="notif-badge js-notif-badge<?= $notifUnreadCount > 0 ? '' : ' d-none' ?>"
+                              aria-label="Notifikasi belum dibaca"><?= $e($notifBadgeLabel) ?></span>
+                    </button>
+
+                    <div class="dropdown-menu dropdown-menu-end notif-menu p-0 border-0 shadow-lg"
+                         aria-labelledby="notifDropdownToggle">
+                        <div class="notif-menu-header d-flex align-items-center justify-content-between gap-2 px-3 py-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bold text-dark small">Notifikasi</span>
+                                <span class="badge rounded-pill notif-count-pill js-notif-count-pill<?= $notifUnreadCount > 0 ? '' : ' d-none' ?>">
+                                    <?= $notifUnreadCount ?> baru
+                                </span>
+                            </div>
+                            <button type="button"
+                                    class="btn btn-link btn-sm p-0 text-decoration-none notif-read-all-btn js-notif-read-all<?= $notifUnreadCount > 0 ? '' : ' d-none' ?>">
+                                Tandai semua dibaca
+                            </button>
+                        </div>
+
+                        <div class="notif-tabs d-flex gap-1 px-3 py-2 border-bottom">
+                            <button type="button"
+                                    class="btn btn-sm notif-tab-btn is-active js-notif-tab"
+                                    data-filter="all">
+                                Semua
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm notif-tab-btn js-notif-tab"
+                                    data-filter="unread">
+                                Belum Dibaca
+                            </button>
+                        </div>
+
+                        <div class="notif-list scroll-thin js-notif-list">
+                            <?php if (empty($notifItems)): ?>
+                                <div class="notif-empty text-center py-4 px-3 text-muted small">
+                                    <i class="bi bi-bell-slash d-block fs-4 mb-2 opacity-50"></i>
+                                    <div>Belum ada notifikasi terbaru.</div>
+                                </div>
+                            <?php else: ?>
+                                <?php foreach ($notifItems as $notif): ?>
+                                    <?php
+                                    $tone     = preg_replace('/[^a-z]/', '', strtolower((string) ($notif['tone'] ?? 'primary'))) ?: 'primary';
+                                    $icon     = preg_replace('/[^a-z0-9\-]/i', '', (string) ($notif['icon'] ?? 'bi-bell')) ?: 'bi-bell';
+                                    $isUnread = empty($notif['is_read']);
+                                    $itemHref = $menuHref($notif['url'] ?? '');
+                                    ?>
+                                    <a href="<?= $e($itemHref) ?>"
+                                       class="notif-item js-notif-item<?= $isUnread ? ' is-unread' : '' ?>"
+                                       data-notif-key="<?= $e($notif['key'] ?? '') ?>"
+                                       data-read="<?= $isUnread ? '0' : '1' ?>">
+                                        <span class="notif-icon notif-tone-<?= $e($tone) ?>">
+                                            <i class="bi <?= $e($icon) ?>"></i>
+                                        </span>
+                                        <span class="notif-body min-w-0 flex-grow-1">
+                                            <span class="d-flex align-items-start justify-content-between gap-2">
+                                                <span class="notif-title"><?= $e($notif['title'] ?? '') ?></span>
+                                                <?php if ($isUnread): ?>
+                                                    <span class="notif-unread-dot js-notif-dot" aria-hidden="true"></span>
+                                                <?php endif; ?>
+                                            </span>
+                                            <span class="notif-message"><?= $e($notif['message'] ?? '') ?></span>
+                                            <span class="notif-meta">
+                                                <span><?= $e($notif['category'] ?? '') ?></span>
+                                                <?php if (!empty($notif['time_label'])): ?>
+                                                    <span aria-hidden="true">&bull;</span>
+                                                    <span title="<?= $e($notif['time_full'] ?? '') ?>"><?= $e($notif['time_label']) ?></span>
+                                                <?php endif; ?>
+                                            </span>
+                                        </span>
+                                    </a>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
 
                 <div class="ps-4 border-start">
                     <?php if ($profileHref !== null): ?>
