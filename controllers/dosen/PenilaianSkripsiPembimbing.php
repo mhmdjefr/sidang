@@ -204,6 +204,35 @@ class PenilaianSkripsiPembimbing
 
         $sidangId = (int) $sidangId;
         $pesertaId = (int) $pesertaId;
+        if (($_POST['aksi'] ?? '') === 'kehadiran') {
+            $statusKehadiran = $_POST['status_kehadiran'] ?? '';
+            try {
+                $berhasil = $this->model->confirmAttendance(
+                    $sidangId,
+                    $pesertaId,
+                    $dosenId,
+                    is_string($statusKehadiran) ? $statusKehadiran : '',
+                    'pembimbing'
+                );
+                $_SESSION['flash'] = [
+                    'type' => $berhasil ? 'success' : 'warning',
+                    'message' => $berhasil
+                        ? ($statusKehadiran === 'hadir'
+                            ? 'Kehadiran peserta berhasil dikonfirmasi hadir.'
+                            : 'Kehadiran peserta ditandai tidak hadir.')
+                        : 'Status kehadiran tidak dapat diubah.',
+                ];
+            } catch (\Throwable $exception) {
+                error_log($exception);
+                $_SESSION['flash'] = [
+                    'type' => 'danger',
+                    'message' => 'Terjadi kesalahan saat mengonfirmasi kehadiran peserta.',
+                ];
+            }
+
+            $this->redirectToAssessment($sidangId, $pesertaId);
+        }
+
         if (!is_array($_POST['nilai'] ?? null)) {
             $_SESSION['flash'] = [
                 'type' => 'warning',

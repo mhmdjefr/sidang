@@ -118,6 +118,48 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                     </div>
                 </div>
 
+                <?php $statusKehadiran = $pesertaTerpilih['status_kehadiran'] ?? 'belum_dikonfirmasi'; ?>
+                <?php if ($statusKehadiran !== 'hadir'): ?>
+                    <div class="alert <?= $statusKehadiran === 'tidak_hadir' ? 'alert-danger' : 'alert-warning' ?> d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0" role="alert">
+                        <div>
+                            Skor hanya dapat disimpan setelah kehadiran peserta dikonfirmasi hadir.
+                            Status saat ini: <strong><?= $e(str_replace('_', ' ', $statusKehadiran)) ?></strong>.
+                        </div>
+                        <?php if (!$sudahFinal): ?>
+                            <form action="<?= $e(BASE_URL . '/' . $slug . '/store') ?>" method="POST" class="d-flex align-items-center gap-2 mb-0">
+                                <input type="hidden" name="aksi" value="kehadiran">
+                                <input type="hidden" name="sidang_id" value="<?= (int) $sidang['id'] ?>">
+                                <input type="hidden" name="peserta_sidang_id" value="<?= (int) $pesertaTerpilih['peserta_sidang_id'] ?>">
+                                <button type="submit" name="status_kehadiran" value="hadir" class="btn btn-success btn-sm">
+                                    <i class="bi bi-check-circle me-1" aria-hidden="true"></i>Konfirmasi Hadir
+                                </button>
+                                <?php if ($statusKehadiran !== 'tidak_hadir'): ?>
+                                    <button type="submit" name="status_kehadiran" value="tidak_hadir" class="btn btn-outline-danger btn-sm">
+                                        <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Tidak Hadir
+                                    </button>
+                                <?php endif; ?>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0" role="alert">
+                        <div>
+                            <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>
+                            Kehadiran peserta: <strong>Hadir</strong>.
+                        </div>
+                        <?php if (!$sudahFinal && empty($pesertaTerpilih['nilai_kriteria'])): ?>
+                            <form action="<?= $e(BASE_URL . '/' . $slug . '/store') ?>" method="POST" class="mb-0">
+                                <input type="hidden" name="aksi" value="kehadiran">
+                                <input type="hidden" name="sidang_id" value="<?= (int) $sidang['id'] ?>">
+                                <input type="hidden" name="peserta_sidang_id" value="<?= (int) $pesertaTerpilih['peserta_sidang_id'] ?>">
+                                <button type="submit" name="status_kehadiran" value="tidak_hadir" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Ubah ke Tidak Hadir
+                                </button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
                 <?php if ($sudahFinal): ?>
                     <div class="alert alert-secondary mb-0" role="alert">
                         Sidang sudah difinalisasi. Penilaian tidak dapat diubah.
@@ -200,7 +242,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                                                step="0.01"
                                                                data-jenis="<?= $e($kodeJenis) ?>"
                                                                aria-label="Nilai <?= $e($item['nama']) ?>"
-                                                               <?= $sudahFinal ? 'disabled' : '' ?>>
+                                                               <?= $sudahFinal || ($pesertaTerpilih['status_kehadiran'] ?? '') !== 'hadir' ? 'disabled' : '' ?>>
                                                     </td>
                                                 </tr>
                                             <?php endforeach; ?>
@@ -237,8 +279,10 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                             <i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Kembali
                         </a>
                         <?php if (!$sudahFinal): ?>
+                            <?php $belumHadir = ($pesertaTerpilih['status_kehadiran'] ?? '') !== 'hadir'; ?>
                             <button type="button" class="btn btn-sidang"
-                                    data-bs-toggle="modal" data-bs-target="#confirmSkripsiFinalize">
+                                    data-bs-toggle="modal" data-bs-target="#confirmSkripsiFinalize"
+                                    <?= $belumHadir ? 'disabled' : '' ?>>
                                 <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Finalisasi Penilaian
                             </button>
                         <?php endif; ?>

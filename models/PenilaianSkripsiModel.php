@@ -1383,11 +1383,25 @@ class PenilaianSkripsiModel
         return ['Selesai', 'badge-selesai', true];
     }
 
-    public function confirmAttendance($sidangId, $pesertaSidangId, $dosenId, $statusKehadiran)
+    public function confirmAttendance($sidangId, $pesertaSidangId, $dosenId, $statusKehadiran, $role = 'penguji')
     {
         if (!in_array($statusKehadiran, ['hadir', 'tidak_hadir'], true)) {
             return false;
         }
+
+        $peranSql = $role === 'pembimbing'
+            ? "pj.peran_penguji = 'pembimbing'"
+            : "pj.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')";
+        $pembimbingSql = $role === 'pembimbing'
+            ? "AND EXISTS (
+                    SELECT 1
+                      FROM peserta_sidang ps_bm
+                      JOIN bimbingan_mahasiswa bm ON bm.mahasiswa_id = ps_bm.mahasiswa_id
+                     WHERE ps_bm.id = ps.id
+                       AND bm.dosen_id = pj.dosen_id
+                       AND bm.status = 'aktif'
+                )"
+            : '';
 
         $this->db->beginTransaction();
 
@@ -1400,7 +1414,8 @@ class PenilaianSkripsiModel
                   WHERE s.id = :sidang_id
                     AND s.jenis_sidang = 'skripsi'
                     AND pj.dosen_id = :dosen_id
-                    AND pj.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')
+                    AND {$peranSql}
+                    {$pembimbingSql}
                     AND ps.id = :peserta_sidang_id
                     AND ps.sidang_id = s.id
                   LIMIT 1
