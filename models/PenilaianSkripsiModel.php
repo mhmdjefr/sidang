@@ -291,7 +291,7 @@ class PenilaianSkripsiModel
             }
 
             $stmt = $this->db->prepare(
-                'SELECT id, nilai_akhir FROM peserta_sidang
+                'SELECT id, nilai_akhir, status_kehadiran FROM peserta_sidang
                   WHERE id = :peserta_sidang_id AND sidang_id = :sidang_id
                   LIMIT 1 FOR UPDATE'
             );
@@ -300,7 +300,7 @@ class PenilaianSkripsiModel
                 ':sidang_id' => (int) $sidangId,
             ]);
             $peserta = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($peserta === false || $peserta['nilai_akhir'] !== null) {
+            if ($peserta === false || $peserta['nilai_akhir'] !== null || $peserta['status_kehadiran'] !== 'hadir') {
                 $this->db->rollBack();
                 return false;
             }
@@ -1381,6 +1381,74 @@ class PenilaianSkripsiModel
         }
 
         return ['Selesai', 'badge-selesai', true];
+    }
+
+    public function confirmAttendance($sidangId, $pesertaSidangId, $dosenId, $statusKehadiran)
+    {
+        if (!in_array($statusKehadiran, ['hadir', 'tidak_hadir'], true)) {
+            return false;
+        }
+
+        $this->db->beginTransaction();
+
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT ps.id, ps.status_kehadiran, ps.nilai_akhir, s.waktu_finalisasi
+                   FROM sidang s
+                   JOIN penguji_sidang pj ON pj.sidang_id = s.id
+                   JOIN peserta_sidang ps ON ps.sidang_id = s.id
+                  WHERE s.id = :sidang_id
+                    AND s.jenis_sidang = 'skripsi'
+                    AND pj.dosen_id = :dosen_id
+                    AND pj.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')
+                    AND ps.id = :peserta_sidang_id
+                    AND ps.sidang_id = s.id
+                  LIMIT 1
+                  FOR UPDATE"
+            );
+            $stmt->execute([
+                ':sidang_id' => (int) $sidangId,
+                ':dosen_id' => (int) $dosenId,
+                ':peserta_sidang_id' => (int) $pesertaSidangId,
+            ]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if ($row === false || $row['waktu_finalisasi'] !== null || $row['nilai_akhir'] !== null) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            if ($row['status_kehadiran'] === 'hadir' && $statusKehadiran !== 'hadir') {
+                $stmtNilai = $this->db->prepare(
+                    'SELECT 1 FROM penilaian_sidang WHERE peserta_sidang_id = :peserta_sidang_id LIMIT 1'
+                );
+                $stmtNilai->execute([':peserta_sidang_id' => (int) $pesertaSidangId]);
+                if ($stmtNilai->fetchColumn() !== false) {
+                    $this->db->rollBack();
+                    return false;
+                }
+            }
+
+            $stmtUpdate = $this->db->prepare(
+                'UPDATE peserta_sidang
+                    SET status_kehadiran = :status_kehadiran
+                  WHERE id = :peserta_sidang_id
+                    AND sidang_id = :sidang_id'
+            );
+            $stmtUpdate->execute([
+                ':status_kehadiran' => $statusKehadiran,
+                ':peserta_sidang_id' => (int) $pesertaSidangId,
+                ':sidang_id' => (int) $sidangId,
+            ]);
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
     }
 
     private function parseWaktuSidang($tanggal, $waktu)
