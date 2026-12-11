@@ -25,7 +25,10 @@ $stats = array_merge([
     'periode_rentang'   => '-',
 ], $stats ?? []);
 
-$bimbinganRoute = ($stats['tahap'] === 'skripsi')
+$canAccessSkripsi = (bool) ($canAccessSkripsi ?? ($stats['tahap'] === 'skripsi'));
+$slotBlockReason  = $slotBlockReason ?? null;
+
+$bimbinganRoute = ($canAccessSkripsi && $stats['tahap'] === 'skripsi')
     ? 'mahasiswa/bimbingan-skripsi'
     : 'mahasiswa/bimbingan-proposal';
 
@@ -168,7 +171,11 @@ require_once __DIR__ . '/../../layout/header.php';
             <h2 class="h5 fw-bold text-dark mb-3">List Ketersediaan Jadwal Bimbingan</h2>
 
             <div class="d-flex flex-column gap-3">
-                <?php if (empty($availableSlots)): ?>
+                <?php if ($slotBlockReason !== null): ?>
+                    <div class="card border-0 shadow-sm rounded-4 p-4 bg-white text-center text-muted">
+                        <?= $e($slotBlockReason) ?>
+                    </div>
+                <?php elseif (empty($availableSlots)): ?>
                     <div class="card border-0 shadow-sm rounded-4 p-4 bg-white text-center text-muted">
                         Belum ada jadwal bimbingan yang tersedia dari dosen pembimbing.
                     </div>
@@ -266,14 +273,15 @@ require_once __DIR__ . '/../../layout/header.php';
                 <h5 class="modal-title fw-bold" id="modalTambahLogbookLabel">Tambah Log Book Bimbingan</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <?php endif; ?>
             <form id="formTambahLogbook" action="<?= $e(BASE_URL . '/' . $bimbinganRoute) ?>" method="GET">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label for="logbookTahap" class="form-label small fw-semibold">Tahap Bimbingan</label>
                         <select id="logbookTahap" class="form-select">
-                            <option value="<?= $e(BASE_URL . '/mahasiswa/bimbingan-proposal') ?>" <?= $stats['tahap'] === 'proposal' ? 'selected' : '' ?>>Bimbingan Proposal</option>
-                            <option value="<?= $e(BASE_URL . '/mahasiswa/bimbingan-skripsi') ?>" <?= $stats['tahap'] === 'skripsi' ? 'selected' : '' ?>>Bimbingan Skripsi</option>
+                            <option value="<?= $e(BASE_URL . '/mahasiswa/bimbingan-proposal') ?>" <?= (!$canAccessSkripsi || $stats['tahap'] === 'proposal') ? 'selected' : '' ?>>Bimbingan Proposal</option>
+                            <?php if ($canAccessSkripsi): ?>
+                                <option value="<?= $e(BASE_URL . '/mahasiswa/bimbingan-skripsi') ?>" <?= $stats['tahap'] === 'skripsi' ? 'selected' : '' ?>>Bimbingan Skripsi</option>
+                            <?php endif; ?>
                         </select>
                     </div>
                     <div class="mb-3">
@@ -293,6 +301,7 @@ require_once __DIR__ . '/../../layout/header.php';
         </div>
     </div>
 </div>
+<?php endif; ?>
 
 <script>
 (function () {

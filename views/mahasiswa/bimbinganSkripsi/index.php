@@ -172,7 +172,11 @@ if (is_file($formFile)) {
                 <div class="card-body p-4">
                     <div class="small fw-bold text-uppercase text-primary mb-3">Ketersediaan Jadwal Bimbingan</div>
 
-                    <?php if (empty($availableSlots)): ?>
+                    <?php if (!$canManageSkripsi): ?>
+                        <div class="bg-light border rounded-3 p-4 text-center text-muted small">
+                            <?= $e($stageBlockReason) ?>
+                        </div>
+                    <?php elseif (empty($availableSlots)): ?>
                         <div class="bg-light border rounded-3 p-4 text-center text-muted small">
                             Belum ada jadwal bimbingan tersedia dari dosen pembimbing aktif saat ini.
                         </div>
@@ -192,9 +196,7 @@ if (is_file($formFile)) {
                                     <form method="POST" action="<?= $e(BASE_URL . '/mahasiswa/' . $page['route'] . '/store') ?>" class="mb-0">
                                         <input type="hidden" name="action_type" value="booking">
                                         <input type="hidden" name="jadwal_id" value="<?= (int) $slot['id'] ?>">
-                                        <button type="submit"
-                                                class="btn <?= $canManageSkripsi ? 'btn-sidang' : 'btn-secondary' ?> px-4 py-2 fw-semibold"
-                                                <?= !$canManageSkripsi ? 'disabled' : '' ?>>
+                                        <button type="submit" class="btn btn-sidang px-4 py-2 fw-semibold">
                                             Ajukan Bimbingan
                                         </button>
                                     </form>

@@ -37,7 +37,9 @@ class BimbinganProposal
             'menuKey' => 'mahasiswa',
             'page' => $page,
             'advisor' => $this->model->getAdvisorForMahasiswa($mahasiswaId),
-            'availableSlots' => $this->model->getAvailableSlotsForMahasiswa($mahasiswaId),
+            'availableSlots' => $stageBlockReason === null
+                ? $this->model->getAvailableSlotsForMahasiswa($mahasiswaId)
+                : [],
             'sessions' => $this->model->getLogbooksForMahasiswa($mahasiswaId, $page['tahap']),
             'bookings' => $this->model->getBookingsForMahasiswa($mahasiswaId, $page['tahap']),
             'persetujuan' => $this->model->getPersetujuanForMahasiswa($mahasiswaId, $page['tahap']),

@@ -34,8 +34,12 @@ class Dasbor
         $kelasLabel  = !empty($mhs['kelas_nama']) ? ($mhs['kelas_nama'] . ' ') : '';
         $statusLabel = ucfirst((string) ($mhs['status_mahasiswa'] ?? 'aktif'));
 
-        $stageSummary = $this->dasborModel->getMahasiswaStageSummary($mahasiswaId);
-        $tahap        = $stageSummary['tahap'];
+        $stageSummary     = $this->dasborModel->getMahasiswaStageSummary($mahasiswaId);
+        $tahap            = $stageSummary['tahap'];
+        $canAccessSkripsi = !empty($stageSummary['eligible_skripsi']);
+        $slotBlockReason  = !empty($stageSummary['in_seminar_proposal'])
+            ? ($stageSummary['proposal_block_reason'] ?? 'Pengajuan bimbingan skripsi baru dapat digunakan setelah Anda menyelesaikan Seminar Proposal dan dinyatakan lulus beserta revisinya.')
+            : null;
 
         $student = [
             'nama'            => $mhs['nama'],
@@ -67,33 +71,39 @@ class Dasbor
             'progres_sesi'      => $stageSummary['progres_sesi'],
             'syarat_minimal'    => $stageSummary['syarat_minimal'],
             'bimbingan_tanggal' => $upcoming ? $this->formatTanggalIndo($upcoming['tanggal']) : 'Belum ada jadwal',
-            'bimbingan_waktu'   => $upcoming ? ($upcoming['jam_mulai'] . ' s.d ' . $upcoming['jam_selesai'] . ' WIB') : 'Silakan ajukan jadwal di bawah',
+            'bimbingan_waktu'   => $upcoming
+                ? ($upcoming['jam_mulai'] . ' s.d ' . $upcoming['jam_selesai'] . ' WIB')
+                : ($slotBlockReason !== null ? 'Menunggu kelulusan seminar proposal' : 'Silakan ajukan jadwal di bawah'),
             'bimbingan_ruang'   => $upcoming ? ($upcoming['tempat'] ?: 'Lokasi belum ditentukan') : '-',
             'periode_nama'      => $periodeNama,
             'periode_rentang'   => $periodeRentang,
         ];
 
         $availableSlots = [];
-        foreach (array_slice($this->bimbinganModel->getAvailableSlotsForMahasiswa($mahasiswaId), 0, 5) as $slot) {
-            $availableSlots[] = [
-                'id'           => (int) $slot['id'],
-                'tanggal_teks' => $this->formatTanggalIndo($slot['tanggal']),
-                'waktu_teks'   => $slot['jam_mulai'] . ' s.d ' . $slot['jam_selesai'] . ' WIB',
-                'tempat'       => $slot['tempat'] ?: 'Lokasi belum ditentukan',
-                'nama_dosen'   => $slot['nama_dosen'] ?? '',
-            ];
+        if ($slotBlockReason === null) {
+            foreach (array_slice($this->bimbinganModel->getAvailableSlotsForMahasiswa($mahasiswaId), 0, 5) as $slot) {
+                $availableSlots[] = [
+                    'id'           => (int) $slot['id'],
+                    'tanggal_teks' => $this->formatTanggalIndo($slot['tanggal']),
+                    'waktu_teks'   => $slot['jam_mulai'] . ' s.d ' . $slot['jam_selesai'] . ' WIB',
+                    'tempat'       => $slot['tempat'] ?: 'Lokasi belum ditentukan',
+                    'nama_dosen'   => $slot['nama_dosen'] ?? '',
+                ];
+            }
         }
 
         $calendarEvents = $this->dasborModel->getCalendarEventsForMahasiswa($mahasiswaId);
 
         $this->load->view('views/mahasiswa/dasbor/index.php', [
-            'slug'           => 'mahasiswa/dasbor',
-            'menuKey'        => 'mahasiswa',
-            'judul'          => 'Dasbor Akademik Mahasiswa',
-            'student'        => $student,
-            'stats'          => $stats,
-            'availableSlots' => $availableSlots,
-            'calendarEvents' => $calendarEvents,
+            'slug'             => 'mahasiswa/dasbor',
+            'menuKey'          => 'mahasiswa',
+            'judul'            => 'Dasbor Akademik Mahasiswa',
+            'student'          => $student,
+            'stats'            => $stats,
+            'canAccessSkripsi' => $canAccessSkripsi,
+            'slotBlockReason'  => $slotBlockReason,
+            'availableSlots'   => $availableSlots,
+            'calendarEvents'   => $calendarEvents,
         ]);
     }
 
@@ -134,6 +144,8 @@ class Dasbor
                 'periode_nama' => 'Tidak tersedia',
                 'periode_rentang' => '-',
             ],
+            'canAccessSkripsi' => false,
+            'slotBlockReason' => null,
             'availableSlots' => [],
             'calendarEvents' => [],
             'dashboardNotice' => 'Izin Lihat Dashboard Mahasiswa aktif, tetapi akun ini belum terhubung ke profil Mahasiswa. Data personal dan tindakan bimbingan tidak ditampilkan.',

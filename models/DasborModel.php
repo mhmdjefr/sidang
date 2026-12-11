@@ -129,34 +129,142 @@ class DasborModel
         return $row === false ? null : $row;
     }
 
-    public function getMahasiswaStageSummary($mahasiswaId)
+    public function getMahasiswaProposalStatus($mahasiswaId)
     {
-        // Tentukan tahap aktif mahasiswa: 'skripsi' jika sudah lulus sempro atau sudah punya bimbingan skripsi
-        $stmtStage = $this->db->prepare(
+        $mahasiswaId = (int) $mahasiswaId;
+
+        $stmtLulus = $this->db->prepare(
+            "SELECT 1
+               FROM peserta_sidang ps
+               JOIN sidang s ON s.id = ps.sidang_id
+              WHERE ps.mahasiswa_id = :mahasiswa_id
+                AND s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
+                AND s.status <> 'dibatalkan'
+                AND (
+                    (
+                        ps.hasil = 'lulus'
+                        AND NOT EXISTS (
+                            SELECT 1
+                              FROM revisi rv_p
+                             WHERE rv_p.peserta_sidang_id = ps.id
+                               AND TRIM(COALESCE(rv_p.catatan, '')) <> ''
+                               AND rv_p.status <> 'diterima'
+                        )
+                    )
+                    OR (
+                        ps.hasil = 'lulus_revisi'
+                        AND EXISTS (
+                            SELECT 1
+                              FROM revisi rv_ok
+                             WHERE rv_ok.peserta_sidang_id = ps.id
+                               AND TRIM(COALESCE(rv_ok.catatan, '')) <> ''
+                               AND rv_ok.status = 'diterima'
+                        )
+                        AND NOT EXISTS (
+                            SELECT 1
+                              FROM revisi rv_p2
+                             WHERE rv_p2.peserta_sidang_id = ps.id
+                               AND TRIM(COALESCE(rv_p2.catatan, '')) <> ''
+                               AND rv_p2.status <> 'diterima'
+                        )
+                    )
+                )
+              LIMIT 1"
+        );
+        $stmtLulus->execute([':mahasiswa_id' => $mahasiswaId]);
+        if ($stmtLulus->fetchColumn() !== false) {
+            return [
+                'eligible_skripsi'    => true,
+                'in_seminar_proposal' => false,
+                'status_proposal'     => 'lulus',
+                'block_reason'        => null,
+            ];
+        }
+
+        $stmtRevisi = $this->db->prepare(
+            "SELECT 1
+               FROM peserta_sidang ps
+               JOIN sidang s ON s.id = ps.sidang_id
+              WHERE ps.mahasiswa_id = :mahasiswa_id
+                AND s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
+                AND s.status <> 'dibatalkan'
+                AND (
+                    ps.hasil = 'lulus_revisi'
+                    OR EXISTS (
+                        SELECT 1
+                          FROM revisi rv_p
+                         WHERE rv_p.peserta_sidang_id = ps.id
+                           AND TRIM(COALESCE(rv_p.catatan, '')) <> ''
+                           AND rv_p.status <> 'diterima'
+                    )
+                )
+              LIMIT 1"
+        );
+        $stmtRevisi->execute([':mahasiswa_id' => $mahasiswaId]);
+        if ($stmtRevisi->fetchColumn() !== false) {
+            return [
+                'eligible_skripsi'    => false,
+                'in_seminar_proposal' => true,
+                'status_proposal'     => 'lulus_revisi',
+                'block_reason'        => 'Pengajuan bimbingan skripsi belum dapat digunakan karena revisi Seminar Proposal Anda masih berjalan dan belum dinyatakan selesai.',
+            ];
+        }
+
+        $stmtInSempro = $this->db->prepare(
             "SELECT (
                         EXISTS (
                             SELECT 1
                               FROM peserta_sidang ps
                               JOIN sidang s ON s.id = ps.sidang_id
                              WHERE ps.mahasiswa_id = :mhs_id_1
-                               AND s.jenis_sidang = 'proposal'
-                               AND s.waktu_finalisasi IS NOT NULL
-                               AND ps.hasil IN ('lulus', 'lulus_revisi')
+                               AND s.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
+                               AND s.status <> 'dibatalkan'
+                               AND s.waktu_finalisasi IS NULL
+                               AND ps.hasil IS NULL
                         )
                         OR EXISTS (
                             SELECT 1
-                              FROM bimbingan b
-                             WHERE b.mahasiswa_id = :mhs_id_2
-                               AND b.tahap = 'skripsi'
-                               AND b.status NOT IN ('ditolak', 'dibatalkan')
+                              FROM pendaftaran_sidang pds
+                             WHERE pds.mahasiswa_id = :mhs_id_2
+                               AND pds.jenis_sidang IN ('proposal', 'sempro', 'seminar_proposal')
+                               AND pds.status IN ('diajukan', 'dijadwalkan', 'diterima')
+                               AND NOT EXISTS (
+                                   SELECT 1
+                                     FROM sidang s
+                                     JOIN peserta_sidang ps ON ps.sidang_id = s.id
+                                    WHERE s.pendaftaran_sidang_id = pds.id
+                                      AND ps.mahasiswa_id = :mhs_id_3
+                                      AND (
+                                          s.status = 'dibatalkan'
+                                          OR ps.hasil = 'tidak_lulus'
+                                          OR (s.waktu_finalisasi IS NOT NULL AND ps.hasil IS NULL)
+                                      )
+                               )
                         )
-                    ) AS is_skripsi"
+                    ) AS in_seminar_proposal"
         );
-        $stmtStage->execute([
-            ':mhs_id_1' => (int) $mahasiswaId,
-            ':mhs_id_2' => (int) $mahasiswaId,
+        $stmtInSempro->execute([
+            ':mhs_id_1' => $mahasiswaId,
+            ':mhs_id_2' => $mahasiswaId,
+            ':mhs_id_3' => $mahasiswaId,
         ]);
-        $tahap = ((int) $stmtStage->fetchColumn() === 1) ? 'skripsi' : 'proposal';
+        $inSeminarProposal = ((int) $stmtInSempro->fetchColumn() === 1);
+
+        return [
+            'eligible_skripsi'    => false,
+            'in_seminar_proposal' => $inSeminarProposal,
+            'status_proposal'     => $inSeminarProposal ? 'proses_sempro' : 'belum_lulus',
+            'block_reason'        => $inSeminarProposal
+                ? 'Pengajuan bimbingan skripsi baru dapat digunakan setelah Anda menyelesaikan Seminar Proposal dan dinyatakan lulus beserta revisinya.'
+                : null,
+        ];
+    }
+
+    public function getMahasiswaStageSummary($mahasiswaId)
+    {
+        // Tentukan tahap aktif mahasiswa: 'skripsi' hanya jika sudah lulus sempro beserta revisinya
+        $proposalStatus = $this->getMahasiswaProposalStatus($mahasiswaId);
+        $tahap = $proposalStatus['eligible_skripsi'] ? 'skripsi' : 'proposal';
 
         // Ambil syarat minimal bimbingan dari aturan_tahap
         $stmtMin = $this->db->prepare(
@@ -202,11 +310,14 @@ class DasborModel
         $logbookTotal = $logRow ? (int) $logRow['total_log'] : 0;
 
         return [
-            'tahap'            => $tahap,
-            'syarat_minimal'   => $syaratMinimal,
-            'progres_sesi'     => $progresSesi,
-            'logbook_selesai'  => $logbookDisetujui,
-            'logbook_target'   => max($syaratMinimal, $logbookTotal),
+            'tahap'                 => $tahap,
+            'eligible_skripsi'      => $proposalStatus['eligible_skripsi'],
+            'in_seminar_proposal'   => $proposalStatus['in_seminar_proposal'],
+            'proposal_block_reason' => $proposalStatus['block_reason'],
+            'syarat_minimal'        => $syaratMinimal,
+            'progres_sesi'          => $progresSesi,
+            'logbook_selesai'       => $logbookDisetujui,
+            'logbook_target'        => max($syaratMinimal, $logbookTotal),
         ];
     }
 
