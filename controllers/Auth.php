@@ -70,7 +70,7 @@ class Auth
             exit();
         }
 
-        $error_message = 'Email / NIM atau password salah.';
+        $error_message = 'Email / NIM / NIP atau kata sandi salah.';
         $this->load->view('views/auth/index.php', ['error_message' => $error_message]);
     }
 

@@ -113,10 +113,13 @@
     .brand-sub { color: #20b8c8; font-size: 8px; font-weight: 700; letter-spacing: .45px; margin-top: 3px; }
 
     /* ─── Form content with stagger animation ─── */
-    .form-content { width: 100%; max-width: 390px; margin: 45px auto 0; }
+    .form-content { width: 100%; max-width: 390px; margin: 24px auto 0; }
     .form-content h1 {
-      font-size: 32px; font-weight: 800; letter-spacing: -.8px; margin-bottom: 34px;
+      color: var(--ink); font-size: 29px; font-weight: 700; letter-spacing: -.6px; margin-bottom: 8px;
       animation: fadeSlideUp .6s .4s cubic-bezier(.16,1,.3,1) both;
+    }
+    .form-intro {
+      color: #727b87; font-size: 13px; line-height: 1.55; margin: 0 0 26px;
     }
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translateY(20px); }
@@ -160,14 +163,15 @@
       background-color: var(--blue); border-color: var(--blue);
     }
     .form-check-label, .forgot-link { color: #727b87; font-size: 10px; }
+    .form-check-label { white-space: nowrap; }
     .forgot-link { color: #39485d; font-weight: 600; text-decoration: none; white-space: nowrap; transition: color .2s; }
     .forgot-link:hover { color: var(--blue); text-decoration: underline; }
 
     /* ─── Login Button ─── */
     .btn-login {
-      width: 100%; border: 0; border-radius: 30px; margin-top: 58px;
+      width: 100%; border: 0; border-radius: 30px; margin-top: 44px;
       padding: 13px 20px; background: linear-gradient(135deg, #0a6dcc 0%, #0759a7 50%, #064985 100%);
-      color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .25px;
+      color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .1px;
       box-shadow: 0 6px 20px rgba(0, 77, 157, .3);
       transition: transform .25s cubic-bezier(.16,1,.3,1), box-shadow .25s, background .3s;
       animation: fadeSlideUp .6s .85s cubic-bezier(.16,1,.3,1) both;
@@ -206,9 +210,10 @@
       .visual-panel { min-height: 230px; height: 30vh; max-height: 300px; }
       .form-panel { min-height: 70vh; padding: 100px 28px 50px; }
       .brand { top: 28px; left: 28px; }
-      .form-content { margin: 20px auto 0; }
-      .form-content h1 { font-size: 28px; margin-bottom: 28px; }
-      .btn-login { margin-top: 42px; }
+      .form-content { margin: 12px auto 0; }
+      .form-content h1 { font-size: 26px; }
+      .form-intro { margin-bottom: 22px; }
+      .btn-login { margin-top: 34px; }
     }
     @media (max-width: 380px) {
       .form-options { align-items: flex-start; flex-direction: column; }
@@ -309,7 +314,8 @@
       </a>
 
       <div class="form-content">
-        <h1>LOGIN</h1>
+        <h1>Masuk ke SIDANG</h1>
+        <p class="form-intro">Gunakan email, NIM, atau NIP akun Anda.</p>
         <?php if (!empty($error_message)): ?>
           <div class="alert alert-danger py-2 px-3" style="font-size:12px; border-radius:8px;" role="alert">
             <?= htmlspecialchars($error_message) ?>
@@ -317,21 +323,21 @@
         <?php endif; ?>
         <form action="<?= BASE_URL ?>/auth/login" method="POST" class="login-form">
           <div class="field-group">
-            <label for="identifier" class="form-label">EMAIL / NIM</label>
-            <input type="text" class="form-control px-3 rounded-2" id="identifier" name="identifier" placeholder="Masukkan email atau NIM" required>
+            <label for="identifier" class="form-label">Email / NIM / NIP</label>
+            <input type="text" class="form-control px-3 rounded-2" id="identifier" name="identifier" placeholder="Masukkan email, NIM, atau NIP" autocomplete="username" required>
           </div>
           <div class="field-group">
-            <label for="password" class="form-label">PASSWORD</label>
+            <label for="password" class="form-label">Kata sandi</label>
             <input type="password" class="form-control px-3 rounded-2" id="password" name="password" placeholder="••••••••" required>
           </div>
           <div class="form-options">
             <div class="form-check d-flex align-items-center gap-2">
               <input class="form-check-input mt-0" type="checkbox" value="1" id="showPassword">
-              <label class="form-check-label" for="showPassword">Show Password</label>
+              <label class="form-check-label" for="showPassword">Tampilkan kata sandi</label>
             </div>
-            <a class="forgot-link" href="#">Forgot your password?</a>
+            <a class="forgot-link" href="#">Lupa kata sandi?</a>
           </div>
-          <button class="btn btn-login" type="submit">LOGIN <span>→</span></button>
+          <button class="btn btn-login" type="submit">Masuk <span>→</span></button>
         </form>
       </div>
     </section>
