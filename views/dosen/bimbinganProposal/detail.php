@@ -98,6 +98,11 @@ if (is_file($formFile)) {
 .bp-modal-field { background: var(--bg-input); border: 1px solid var(--color-border); border-radius: 8px; color: var(--color-text); font-size: 14px; line-height: 1.5; padding: 8px 9px; }
 .bp-modal-field small { color: var(--color-text-desc); display: block; font-size: 12px; margin-bottom: 3px; }
 .bp-modal-field.full { grid-column: 1 / -1; }
+.bp-history-version { background: var(--bg-input); border: 1px solid var(--color-border); border-radius: 8px; margin-top: 8px; padding: 10px; }
+.bp-history-version:first-of-type { margin-top: 0; }
+.bp-history-version-head { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-bottom: 8px; }
+.bp-history-version-head strong { color: var(--color-text); font-size: 13px; }
+.bp-history-version-head small { color: var(--color-text-desc); font-size: 12px; }
 .bp-empty { background: var(--bg-input); border: 1px dashed var(--color-border); border-radius: 8px; color: var(--color-text-desc); font-size: 14px; padding: 14px; }
 @media (max-width: 850px) {
     .bp-detail-page { padding-left: 0; padding-right: 0; }
@@ -243,15 +248,39 @@ if (is_file($formFile)) {
                             </div>
                         </section>
                         <section class="bp-modal-section">
-                            <h4>Hasil Bimbingan <?= $e($bimbinganLabel) ?></h4>
+                            <h4>Hasil Bimbingan <?= $e($bimbinganLabel) ?> · Versi <?= $e($entry['versi']) ?> (Terbaru)</h4>
+                            <div class="bp-modal-subtitle mb-2">Diajukan <?= $e($entry['waktu_versi']) ?></div>
                             <div class="bp-modal-grid">
                                 <div class="bp-modal-field full"><small>Uraian Bimbingan &amp; Catatan Diskusi</small><?= $e($entry['diskusi']) ?></div>
-                            <div class="bp-modal-field full"><small>Rencana pencapaian</small><?= $e($entry['rencana'] ?: '-') ?></div>
-                            <?php if ($entry['catatan_dosen'] !== ''): ?>
-                                <div class="bp-modal-field full"><small>Catatan dosen</small><?= $e($entry['catatan_dosen']) ?></div>
-                            <?php endif; ?>
+                                <div class="bp-modal-field full"><small>Rencana pencapaian</small><?= $e($entry['rencana'] ?: '-') ?></div>
+                                <?php if ($entry['catatan_dosen'] !== ''): ?>
+                                    <div class="bp-modal-field full"><small>Catatan dosen</small><?= nl2br($e($entry['catatan_dosen'])) ?></div>
+                                <?php endif; ?>
                             </div>
                         </section>
+                        <?php if (!empty($entry['riwayat'])): ?>
+                            <section class="bp-modal-section">
+                                <h4>Riwayat Pengajuan dan Revisi</h4>
+                                <?php foreach ($entry['riwayat'] as $version): ?>
+                                    <div class="bp-history-version">
+                                        <div class="bp-history-version-head">
+                                            <strong>Versi <?= $e($version['versi']) ?> · <?= $e($version['status']) ?></strong>
+                                            <small>Diajukan <?= $e($version['waktu']) ?></small>
+                                        </div>
+                                        <div class="bp-modal-grid">
+                                            <div class="bp-modal-field full"><small>Uraian Bimbingan &amp; Catatan Diskusi</small><?= nl2br($e($version['diskusi'])) ?></div>
+                                            <div class="bp-modal-field full"><small>Rencana pencapaian</small><?= nl2br($e($version['rencana'] ?: '-')) ?></div>
+                                            <?php if ($version['catatan_dosen'] !== ''): ?>
+                                                <div class="bp-modal-field full">
+                                                    <small>Catatan dosen<?= $version['waktu_review'] !== '' ? ' · Ditinjau ' . $e($version['waktu_review']) : '' ?></small>
+                                                    <?= nl2br($e($version['catatan_dosen'])) ?>
+                                                </div>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </section>
+                        <?php endif; ?>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-primary btn-sm px-3" data-bs-dismiss="modal">Tutup</button>

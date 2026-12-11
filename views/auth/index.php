@@ -106,7 +106,7 @@
       from { opacity: 0; transform: translateY(-12px); }
       to   { opacity: 1; transform: translateY(0); }
     }
-    .brand-mark { width: 34px; height: 38px; flex: 0 0 auto; }
+    .brand-mark { width: 44px; height: 44px; flex: 0 0 auto; object-fit: contain; }
     .brand-name { color: #07579c; font-size: 19px; line-height: 1.1; font-weight: 800; letter-spacing: -.5px; }
     .brand-sub { color: #20b8c8; font-size: 8px; font-weight: 700; letter-spacing: .45px; margin-top: 3px; }
 
@@ -302,10 +302,7 @@
 
     <section class="form-panel">
       <a class="brand text-decoration-none" href="#" aria-label="SIDANG">
-        <svg class="brand-mark" viewBox="0 0 40 44" fill="none" aria-hidden="true">
-          <path d="M20 2L30 8V19L20 25L10 19V8L20 2Z" stroke="#16b7c8" stroke-width="2"/>
-          <path d="M20 8V36M14 12L20 16L26 12M12 22L20 27L28 22M16 35L20 39L24 35" stroke="#0873a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <img class="brand-mark" src="<?= BASE_URL ?>/assets/img/logoTIK.png" alt="Logo Teknik Informatika dan Komputer">
         <span><span class="brand-name d-block">SIDANG</span><span class="brand-sub d-block">SISTEM PENILAIAN SEMPRO DAN SKRIPSI</span></span>
       </a>
 

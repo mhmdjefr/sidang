@@ -99,17 +99,15 @@
     }
 
     .brand-mark {
-      display: grid;
-      width: 42px;
-      height: 42px;
-      place-items: center;
-      border: 1px solid rgba(255, 255, 255, .38);
-      border-radius: 13px;
-      background: rgba(255, 255, 255, .1);
-      color: #7ce4e5;
+      display: block;
+      width: 48px;
+      height: 48px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #fff;
+      object-fit: contain;
     }
 
-    .brand-mark svg { width: 24px; height: 24px; }
     .brand-name { display: block; font-size: 19px; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; }
     .brand-tagline { display: block; margin-top: 3px; color: rgba(255,255,255,.72); font-size: 8px; font-weight: 700; letter-spacing: .55px; }
 
@@ -337,7 +335,7 @@
       body { display: block; padding: 16px; }
       .password-shell { display: block; width: min(100%, 520px); min-height: 0; margin: 0 auto; border-radius: 16px; }
       .brand-panel { min-height: 205px; padding: 22px 24px; }
-      .brand-mark { width: 38px; height: 38px; }
+      .brand-mark { width: 44px; height: 44px; }
       .panel-copy { margin-top: 25px; }
       .step-tag { margin-bottom: 10px; padding: 6px 9px; font-size: 9px; }
       .panel-copy h1 { max-width: 360px; margin-bottom: 7px; font-size: 26px; }
@@ -375,12 +373,7 @@
   <main class="password-shell">
     <aside class="brand-panel">
       <a class="brand" href="<?= BASE_URL ?>/auth" aria-label="SIDANG">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path d="M12 2.5 19 6v5.3c0 4.7-2.8 8.3-7 10.2-4.2-1.9-7-5.5-7-10.2V6l7-3.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-            <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
+        <img class="brand-mark" src="<?= BASE_URL ?>/assets/img/logoTIK.png" alt="Logo Teknik Informatika dan Komputer">
         <span>
           <span class="brand-name">SIDANG</span>
           <span class="brand-tagline">SISTEM PENILAIAN SEMPRO DAN SKRIPSI</span>

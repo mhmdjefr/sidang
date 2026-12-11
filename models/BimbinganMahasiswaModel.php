@@ -606,33 +606,81 @@ class BimbinganMahasiswaModel
 
         $this->db->beginTransaction();
         try {
-            $stmt = $this->db->prepare(
-                "UPDATE logbook_mahasiswa l
+            $find = $this->db->prepare(
+                "SELECT l.id,
+                        l.materi_pembahasan,
+                        l.capaian,
+                        l.status,
+                        l.catatan_dosen,
+                        l.waktu_pembuatan,
+                        l.waktu_verifikasi
+                   FROM logbook_mahasiswa l
                    JOIN bimbingan b ON b.id = l.bimbingan_id
                    JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
                    JOIN bimbingan_mahasiswa bm
                      ON bm.mahasiswa_id = b.mahasiswa_id
                     AND bm.dosen_id = j.dosen_id
                     AND bm.status = 'aktif'
-                    SET l.materi_pembahasan = :materi,
-                        l.capaian = :capaian,
-                        l.status = 'menunggu',
-                        l.waktu_verifikasi = NULL
                   WHERE l.id = :logbook_id
                     AND b.mahasiswa_id = :mahasiswa_id
                     AND b.tahap = :tahap
                     AND b.status NOT IN ('ditolak', 'dibatalkan')
-                    AND l.status = 'revisi'"
+                    AND l.status = 'revisi'
+                  FOR UPDATE"
             );
-            $stmt->execute([
-                ':materi' => $materiPembahasan,
-                ':capaian' => $capaian,
+            $find->execute([
                 ':logbook_id' => (int) $logbookId,
                 ':mahasiswa_id' => (int) $mahasiswaId,
                 ':tahap' => $tahap,
             ]);
+            $previous = $find->fetch(PDO::FETCH_ASSOC);
+            if ($previous === false) {
+                $this->db->rollBack();
+                return false;
+            }
 
-            if ($stmt->rowCount() !== 1) {
+            $versionStmt = $this->db->prepare(
+                'SELECT COALESCE(MAX(versi), 0) + 1
+                   FROM riwayat_logbook_mahasiswa
+                  WHERE logbook_id = :logbook_id'
+            );
+            $versionStmt->execute([':logbook_id' => (int) $logbookId]);
+
+            $archive = $this->db->prepare(
+                "INSERT INTO riwayat_logbook_mahasiswa
+                    (logbook_id, versi, materi_pembahasan, capaian, status, catatan_dosen,
+                     waktu_pembuatan, waktu_verifikasi)
+                 VALUES
+                    (:logbook_id, :versi, :materi, :capaian, :status, :catatan_dosen,
+                     :waktu_pembuatan, :waktu_verifikasi)"
+            );
+            $archive->execute([
+                ':logbook_id' => (int) $logbookId,
+                ':versi' => (int) $versionStmt->fetchColumn(),
+                ':materi' => $previous['materi_pembahasan'],
+                ':capaian' => $previous['capaian'],
+                ':status' => $previous['status'],
+                ':catatan_dosen' => $previous['catatan_dosen'],
+                ':waktu_pembuatan' => $previous['waktu_pembuatan'],
+                ':waktu_verifikasi' => $previous['waktu_verifikasi'],
+            ]);
+
+            $update = $this->db->prepare(
+                "UPDATE logbook_mahasiswa
+                    SET materi_pembahasan = :materi,
+                        capaian = :capaian,
+                        status = 'menunggu',
+                        waktu_verifikasi = NULL
+                  WHERE id = :logbook_id
+                    AND status = 'revisi'"
+            );
+            $update->execute([
+                ':materi' => $materiPembahasan,
+                ':capaian' => $capaian,
+                ':logbook_id' => (int) $logbookId,
+            ]);
+
+            if ($update->rowCount() !== 1) {
                 $this->db->rollBack();
                 return false;
             }
