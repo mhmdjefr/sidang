@@ -50,8 +50,10 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
         $pesertaTerpilih = $assessment['peserta_terpilih'];
         $peranPenguji = $sidang['peran_penguji'] ?? '';
         $isKetua = $peranPenguji === 'ketua_penguji';
-        $sudahFinal = !empty($sidang['waktu_finalisasi'])
+        $sidangSudahFinal = !empty($sidang['waktu_finalisasi'])
             || ($pesertaTerpilih && $pesertaTerpilih['nilai_akhir'] !== null);
+        $penilaianTerkunci = !empty($pesertaTerpilih['penilaian_terkunci']);
+        $sudahFinal = $sidangSudahFinal || $penilaianTerkunci;
         ?>
 
         <?php if (!$peserta): ?>
@@ -120,9 +122,13 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                     </div>
                 </div>
 
-                <?php if ($sudahFinal): ?>
+                <?php if ($sidangSudahFinal): ?>
                     <div class="alert alert-secondary mb-0" role="alert">
                         Sidang sudah difinalisasi. Penilaian tidak dapat diubah.
+                    </div>
+                <?php elseif ($penilaianTerkunci): ?>
+                    <div class="alert alert-secondary mb-0" role="alert">
+                        Penilaian Anda sudah dikirim dan terkunci. Nilai dan catatan revisi tidak dapat diubah.
                     </div>
                 <?php endif; ?>
 
@@ -262,12 +268,12 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                         <?php if (!$sudahFinal): ?>
                             <?php if ($isKetua): ?>
                                 <button type="submit" class="btn btn-sidang">
-                                    <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Simpan Penilaian
+                                    <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Kirim &amp; Kunci Nilai
                                 </button>
                             <?php else: ?>
                                 <button type="button" class="btn btn-sidang"
                                         data-bs-toggle="modal" data-bs-target="#confirmSkripsiFinalize">
-                                    <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Finalisasi Penilaian
+                                    <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Kirim &amp; Kunci Nilai
                                 </button>
                             <?php endif; ?>
                         <?php endif; ?>

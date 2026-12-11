@@ -48,8 +48,10 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
         $peserta = $assessment['peserta'];
         $kriteria = $assessment['kriteria'];
         $pesertaTerpilih = $assessment['peserta_terpilih'];
-        $sudahFinal = !empty($sidang['waktu_finalisasi'])
+        $sidangSudahFinal = !empty($sidang['waktu_finalisasi'])
             || ($pesertaTerpilih && $pesertaTerpilih['nilai_akhir'] !== null);
+        $penilaianTerkunci = !empty($pesertaTerpilih['penilaian_terkunci']);
+        $sudahFinal = $sidangSudahFinal || $penilaianTerkunci;
         ?>
 
         <?php if (!$peserta): ?>
@@ -118,9 +120,13 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                     </div>
                 </div>
 
-                <?php if ($sudahFinal): ?>
+                <?php if ($sidangSudahFinal): ?>
                     <div class="alert alert-secondary mb-0" role="alert">
                         Sidang sudah difinalisasi. Penilaian tidak dapat diubah.
+                    </div>
+                <?php elseif ($penilaianTerkunci): ?>
+                    <div class="alert alert-secondary mb-0" role="alert">
+                        Penilaian Anda sudah dikirim dan terkunci. Nilai tidak dapat diubah.
                     </div>
                 <?php endif; ?>
 
@@ -239,7 +245,7 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                         <?php if (!$sudahFinal): ?>
                             <button type="button" class="btn btn-sidang"
                                     data-bs-toggle="modal" data-bs-target="#confirmSkripsiFinalize">
-                                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Finalisasi Penilaian
+                                <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Kirim &amp; Kunci Nilai
                             </button>
                         <?php endif; ?>
                     </div>

@@ -220,7 +220,7 @@ class PenilaianSkripsiPembimbing
         }
 
         $saved = false;
-        $roleComplete = false;
+        $penilaianTerkunci = false;
         try {
             $saved = $this->model->saveAssessment(
                 $sidangId,
@@ -232,7 +232,7 @@ class PenilaianSkripsiPembimbing
                 'pembimbing'
             );
             if ($saved) {
-                $roleComplete = $this->model->confirmRoleCompletion(
+                $penilaianTerkunci = $this->model->confirmRoleCompletion(
                     $sidangId,
                     $pesertaId,
                     $dosenId,
@@ -240,11 +240,11 @@ class PenilaianSkripsiPembimbing
                 );
             }
             $_SESSION['flash'] = [
-                'type' => !$saved || !$roleComplete ? 'warning' : 'success',
+                'type' => !$saved || !$penilaianTerkunci ? 'warning' : 'success',
                 'message' => $saved
-                    ? ($roleComplete
-                        ? 'Penilaian tersimpan dan telah dinyatakan lengkap.'
-                        : 'Penilaian tersimpan. Lengkapi seluruh nilai untuk menyelesaikan penilaian.')
+                    ? ($penilaianTerkunci
+                        ? 'Penilaian berhasil dikirim dan terkunci.'
+                        : 'Penilaian tersimpan, tetapi belum terkunci. Lengkapi seluruh nilai terlebih dahulu.')
                     : 'Penilaian tidak dapat disimpan. Periksa kembali data yang diisi.',
             ];
         } catch (\Throwable $exception) {
@@ -255,7 +255,7 @@ class PenilaianSkripsiPembimbing
             ];
         }
 
-        if ($saved && $roleComplete) {
+        if ($saved && $penilaianTerkunci) {
             $nextPesertaId = $this->model->getNextParticipantId($sidangId, $pesertaId);
             if ($nextPesertaId === null) {
                 header('Location: ' . BASE_URL . '/' . $this->slug);

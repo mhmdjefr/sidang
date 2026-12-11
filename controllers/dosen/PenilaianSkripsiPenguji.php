@@ -357,7 +357,7 @@ class PenilaianSkripsiPenguji
         }
 
         $saved = false;
-        $roleComplete = false;
+        $penilaianTerkunci = false;
         try {
             $saved = $this->model->saveAssessment(
                 $sidangId,
@@ -367,23 +367,19 @@ class PenilaianSkripsiPenguji
                 $_POST['nilai'],
                 $_POST['catatan_revisi']
             );
-            if ($saved && in_array($peran, ['anggota_1', 'anggota_2'], true)) {
-                $roleComplete = $this->model->confirmRoleCompletion(
-                    $sidangId,
-                    $pesertaId,
-                    $dosenId
-                );
+            if ($saved) {
+                $penilaianTerkunci = $peran === 'ketua_penguji'
+                    ? $this->model->isAssessmentLocked($sidangId, $pesertaId, $dosenId)
+                    : $this->model->confirmRoleCompletion($sidangId, $pesertaId, $dosenId);
             }
             $_SESSION['flash'] = [
-                'type' => !$saved || (in_array($peran, ['anggota_1', 'anggota_2'], true) && !$roleComplete)
+                'type' => !$saved || !$penilaianTerkunci
                     ? 'warning'
                     : 'success',
                 'message' => $saved
-                    ? ($peran === 'ketua_penguji'
-                        ? 'Penilaian dan catatan revisi berhasil disimpan.'
-                        : ($roleComplete
-                            ? 'Penilaian tersimpan dan telah dinyatakan lengkap.'
-                            : 'Penilaian tersimpan. Lengkapi seluruh nilai untuk menyelesaikan penilaian.'))
+                    ? ($penilaianTerkunci
+                        ? 'Penilaian dan catatan revisi berhasil dikirim dan terkunci.'
+                        : 'Penilaian tersimpan, tetapi belum terkunci. Lengkapi seluruh nilai terlebih dahulu.')
                     : 'Penilaian tidak dapat disimpan. Periksa kembali data yang diisi.',
             ];
         } catch (\Throwable $exception) {
@@ -397,7 +393,7 @@ class PenilaianSkripsiPenguji
         if ($saved && $peran === 'ketua_penguji') {
             $this->redirectToRecap($sidangId, $pesertaId);
         }
-        if ($saved && $roleComplete) {
+        if ($saved && $penilaianTerkunci && $peran !== 'ketua_penguji') {
             $nextPesertaId = $this->model->getNextParticipantId($sidangId, $pesertaId);
             if ($nextPesertaId === null) {
                 header('Location: ' . BASE_URL . '/' . $this->slug);

@@ -152,6 +152,7 @@ class PenilaianSkripsiModel
 
         $nilaiByPeserta = [];
         $revisiByPeserta = [];
+        $terkunciByPeserta = [];
         if ($peserta) {
             $stmt = $this->db->prepare(
                 'SELECT pn.peserta_sidang_id, pn.kriteria_nilai_id, pn.nilai
@@ -169,6 +170,20 @@ class PenilaianSkripsiModel
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 $nilaiByPeserta[(int) $row['peserta_sidang_id']][(int) $row['kriteria_nilai_id']]
                     = (float) $row['nilai'];
+            }
+
+            $stmt = $this->db->prepare(
+                'SELECT peserta_sidang_id
+                   FROM penilaian_skripsi_terkunci
+                  WHERE sidang_id = :sidang_id
+                    AND penguji_sidang_id = :penguji_sidang_id'
+            );
+            $stmt->execute([
+                ':sidang_id' => (int) $sidangId,
+                ':penguji_sidang_id' => (int) $sidang['penguji_sidang_id'],
+            ]);
+            foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $pesertaIdTerkunci) {
+                $terkunciByPeserta[(int) $pesertaIdTerkunci] = true;
             }
 
             if ($role !== 'pembimbing') {
@@ -199,6 +214,7 @@ class PenilaianSkripsiModel
         foreach ($peserta as &$row) {
             $pesertaId = (int) $row['peserta_sidang_id'];
             $row['nilai_kriteria'] = $nilaiByPeserta[$pesertaId] ?? [];
+            $row['penilaian_terkunci'] = isset($terkunciByPeserta[$pesertaId]);
             if ($role !== 'pembimbing') {
                 $row['catatan_revisi'] = [
                     'alat' => $revisiByPeserta[$pesertaId]['alat'] ?? '',
@@ -264,7 +280,8 @@ class PenilaianSkripsiModel
                     )"
                 : '';
             $stmt = $this->db->prepare(
-                "SELECT s.versi_kriteria_id, s.waktu_finalisasi, pj.id AS penguji_sidang_id
+                "SELECT s.versi_kriteria_id, s.waktu_finalisasi,
+                        pj.id AS penguji_sidang_id, pj.peran_penguji
                    FROM sidang s
                    JOIN penguji_sidang pj ON pj.sidang_id = s.id
                   WHERE s.id = :sidang_id
@@ -301,6 +318,24 @@ class PenilaianSkripsiModel
             ]);
             $peserta = $stmt->fetch(PDO::FETCH_ASSOC);
             if ($peserta === false || $peserta['nilai_akhir'] !== null) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $stmt = $this->db->prepare(
+                'SELECT 1
+                   FROM penilaian_skripsi_terkunci
+                  WHERE sidang_id = :sidang_id
+                    AND peserta_sidang_id = :peserta_sidang_id
+                    AND penguji_sidang_id = :penguji_sidang_id
+                  LIMIT 1 FOR UPDATE'
+            );
+            $stmt->execute([
+                ':sidang_id' => (int) $sidangId,
+                ':peserta_sidang_id' => (int) $pesertaSidangId,
+                ':penguji_sidang_id' => (int) $sidang['penguji_sidang_id'],
+            ]);
+            if ($stmt->fetchColumn() !== false) {
                 $this->db->rollBack();
                 return false;
             }
@@ -454,6 +489,23 @@ class PenilaianSkripsiModel
                         ]);
                     }
                 }
+            }
+
+            if (count(array_filter($nilaiTersimpan, static function ($value) {
+                return $value !== null;
+            })) === count($kriteria)) {
+                $stmt = $this->db->prepare(
+                    'INSERT INTO penilaian_skripsi_terkunci
+                        (sidang_id, peserta_sidang_id, penguji_sidang_id, dikunci_oleh_akun_id)
+                     VALUES
+                        (:sidang_id, :peserta_sidang_id, :penguji_sidang_id, :akun_id)'
+                );
+                $stmt->execute([
+                    ':sidang_id' => (int) $sidangId,
+                    ':peserta_sidang_id' => (int) $pesertaSidangId,
+                    ':penguji_sidang_id' => (int) $sidang['penguji_sidang_id'],
+                    ':akun_id' => (int) $akunId,
+                ]);
             }
 
             $this->db->commit();
@@ -618,6 +670,45 @@ class PenilaianSkripsiModel
         $peran = $stmt->fetchColumn();
 
         return $peran === false ? null : (string) $peran;
+    }
+
+    public function isAssessmentLocked($sidangId, $pesertaSidangId, $dosenId, $role = 'penguji')
+    {
+        $peranSql = $role === 'pembimbing'
+            ? "pj.peran_penguji = 'pembimbing'"
+            : "pj.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2')";
+        $pembimbingSql = $role === 'pembimbing'
+            ? "AND EXISTS (
+                    SELECT 1
+                      FROM bimbingan_mahasiswa bm
+                     WHERE bm.mahasiswa_id = ps.mahasiswa_id
+                       AND bm.dosen_id = pj.dosen_id
+                       AND bm.status = 'aktif'
+                )"
+            : '';
+        $stmt = $this->db->prepare(
+            "SELECT 1
+               FROM sidang s
+               JOIN peserta_sidang ps ON ps.sidang_id = s.id
+               JOIN penguji_sidang pj ON pj.sidang_id = s.id
+               JOIN penilaian_skripsi_terkunci t
+                 ON t.sidang_id = s.id
+                AND t.peserta_sidang_id = ps.id
+                AND t.penguji_sidang_id = pj.id
+              WHERE s.id = :sidang_id
+                AND ps.id = :peserta_sidang_id
+                AND pj.dosen_id = :dosen_id
+                AND {$peranSql}
+                {$pembimbingSql}
+              LIMIT 1"
+        );
+        $stmt->execute([
+            ':sidang_id' => (int) $sidangId,
+            ':peserta_sidang_id' => (int) $pesertaSidangId,
+            ':dosen_id' => (int) $dosenId,
+        ]);
+
+        return $stmt->fetchColumn() !== false;
     }
 
     public function canSetStatusSkripsi($sidangId, $pesertaSidangId, $dosenId, $hasil)
@@ -911,6 +1002,7 @@ class PenilaianSkripsiModel
             "SELECT pj.id AS penguji_sidang_id, pj.peran_penguji,
                     COUNT(DISTINCT kn.id) AS jumlah_kriteria,
                     COUNT(DISTINCT pn.kriteria_nilai_id) AS jumlah_nilai,
+                    MAX(k.penguji_sidang_id IS NOT NULL) AS sudah_dikirim,
                     SUM(pn.nilai) AS nilai_total
                FROM penguji_sidang pj
                JOIN sidang s ON s.id = pj.sidang_id
@@ -928,6 +1020,10 @@ class PenilaianSkripsiModel
                 AND pn.sidang_id = s.id
                 AND pn.penguji_sidang_id = pj.id
                 AND pn.kriteria_nilai_id = kn.id
+              LEFT JOIN penilaian_skripsi_terkunci k
+                 ON k.sidang_id = s.id
+                AND k.peserta_sidang_id = :status_peserta_sidang_id
+                AND k.penguji_sidang_id = pj.id
               WHERE s.id = :sidang_id
                 AND s.versi_kriteria_id = :versi_kriteria_id
                 AND pj.peran_penguji IN ('ketua_penguji', 'anggota_1', 'anggota_2', 'pembimbing')
@@ -947,6 +1043,7 @@ class PenilaianSkripsiModel
         );
         $stmt->execute([
             ':peserta_sidang_id' => (int) $pesertaSidangId,
+            ':status_peserta_sidang_id' => (int) $pesertaSidangId,
             ':sidang_id' => (int) $sidangId,
             ':versi_kriteria_id' => (int) $versiKriteriaId,
             ':mentor_peserta_sidang_id' => (int) $pesertaSidangId,
@@ -963,7 +1060,8 @@ class PenilaianSkripsiModel
                 ? round((float) $row['nilai_total'], 2)
                 : null;
             $complete[$role] = (int) $row['jumlah_kriteria'] > 0
-                && (int) $row['jumlah_nilai'] === (int) $row['jumlah_kriteria'];
+                && (int) $row['jumlah_nilai'] === (int) $row['jumlah_kriteria']
+                && (bool) $row['sudah_dikirim'];
         }
 
         foreach ($requiredRoles as $role) {
