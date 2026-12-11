@@ -424,6 +424,8 @@ class BimbinganModel
             ':tahap' => $tahap,
             ':dosen_id' => (int) $dosenId,
         ]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $historyByLogbook = $this->getLogbookHistoryByIds(array_column($rows, 'id'));
 
         $statusLabels = [
             'menunggu' => 'Menunggu Review',
@@ -445,7 +447,7 @@ class BimbinganModel
             9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
         ];
         $logbooks = [];
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $index => $row) {
+        foreach ($rows as $index => $row) {
             $scheduledAt = new DateTimeImmutable($row['tanggal_jadwal']);
             $status = strtolower((string) $row['status']);
             $timeRange = $row['jam_mulai'] . ' - ' . $row['jam_selesai'] . ' WIB';
@@ -455,6 +457,25 @@ class BimbinganModel
             $year = $scheduledAt->format('Y');
             $day = $scheduledAt->format('j');
             $fullDate = $dayName . ', ' . $day . ' ' . $monthNames[$monthNumber] . ' ' . $year;
+            $previousVersions = $historyByLogbook[(int) $row['id']] ?? [];
+            $versionSubmittedAt = $row['waktu_pembuatan'];
+            $history = [];
+            foreach ($previousVersions as $previousVersion) {
+                $previousStatus = strtolower((string) $previousVersion['status']);
+                $history[] = [
+                    'versi' => (int) $previousVersion['versi'],
+                    'diskusi' => $previousVersion['materi_pembahasan'],
+                    'rencana' => $previousVersion['capaian'] ?? '',
+                    'catatan_dosen' => $previousVersion['catatan_dosen'] ?? '',
+                    'status_raw' => $previousStatus,
+                    'status' => $statusLabels[$previousStatus] ?? ucfirst($previousStatus),
+                    'waktu' => (new DateTimeImmutable($versionSubmittedAt))->format('d/m/Y H:i'),
+                    'waktu_review' => $previousVersion['waktu_verifikasi'] !== null
+                        ? (new DateTimeImmutable($previousVersion['waktu_verifikasi']))->format('d/m/Y H:i')
+                        : '',
+                ];
+                $versionSubmittedAt = $previousVersion['waktu_diarsipkan'];
+            }
 
             $logbooks[] = [
                 'id' => (int) $row['id'],
@@ -471,10 +492,48 @@ class BimbinganModel
                 'catatan_dosen' => $row['catatan_dosen'] ?? '',
                 'status_raw' => $status,
                 'status' => $statusLabels[$status] ?? ucfirst($status),
+                'versi' => count($previousVersions) + 1,
+                'waktu_versi' => (new DateTimeImmutable($versionSubmittedAt))->format('d/m/Y H:i'),
+                'riwayat' => $history,
             ];
         }
 
         return $logbooks;
+    }
+
+    private function getLogbookHistoryByIds(array $logbookIds)
+    {
+        $logbookIds = array_values(array_unique(array_filter(
+            array_map('intval', $logbookIds),
+            static fn($id) => $id > 0
+        )));
+        if ($logbookIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($logbookIds), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT logbook_id,
+                    versi,
+                    materi_pembahasan,
+                    capaian,
+                    status,
+                    catatan_dosen,
+                    waktu_pembuatan,
+                    waktu_verifikasi,
+                    waktu_diarsipkan
+               FROM riwayat_logbook_mahasiswa
+              WHERE logbook_id IN ({$placeholders})
+              ORDER BY logbook_id, versi"
+        );
+        $stmt->execute($logbookIds);
+
+        $historyByLogbook = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $version) {
+            $historyByLogbook[(int) $version['logbook_id']][] = $version;
+        }
+
+        return $historyByLogbook;
     }
 
     private function initials($name)

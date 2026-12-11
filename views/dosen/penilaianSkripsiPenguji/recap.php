@@ -317,8 +317,15 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                 <?php elseif ($pesertaTerpilih['status_kehadiran'] !== 'hadir'): ?>
                     <span class="small text-secondary">Peserta tidak hadir dan dikecualikan dari finalisasi.</span>
                 <?php else: ?>
+                    <button type="button" class="btn btn-sidang" disabled aria-disabled="true">
+                        <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Finalisasi Nilai
+                    </button>
                     <span class="small text-warning-emphasis">
-                        Lengkapi nilai ketua penguji, anggota, dan pembimbing sebelum finalisasi.
+                        <?php if (empty($pesertaTerpilih['penilaian_lengkap'])): ?>
+                            Tombol aktif setelah ketua penguji, anggota penguji, dan pembimbing mengirim nilai.
+                        <?php else: ?>
+                            Pilih status skripsi sebelum melakukan finalisasi.
+                        <?php endif; ?>
                     </span>
                 <?php endif; ?>
             </div>

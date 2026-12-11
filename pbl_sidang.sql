@@ -772,6 +772,25 @@ CREATE TABLE `logbook_mahasiswa` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `riwayat_logbook_mahasiswa`
+--
+
+CREATE TABLE `riwayat_logbook_mahasiswa` (
+  `id` bigint UNSIGNED NOT NULL,
+  `logbook_id` bigint UNSIGNED NOT NULL,
+  `versi` int UNSIGNED NOT NULL,
+  `materi_pembahasan` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `capaian` text COLLATE utf8mb4_unicode_ci,
+  `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `catatan_dosen` text COLLATE utf8mb4_unicode_ci,
+  `waktu_pembuatan` datetime NOT NULL,
+  `waktu_verifikasi` datetime DEFAULT NULL,
+  `waktu_diarsipkan` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `mahasiswa`
 --
 
@@ -1995,6 +2014,13 @@ ALTER TABLE `logbook_mahasiswa`
   ADD KEY `idx_logbook_bimbingan` (`bimbingan_id`);
 
 --
+-- Indexes for table `riwayat_logbook_mahasiswa`
+--
+ALTER TABLE `riwayat_logbook_mahasiswa`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_riwayat_logbook_versi` (`logbook_id`,`versi`);
+
+--
 -- Indexes for table `mahasiswa`
 --
 ALTER TABLE `mahasiswa`
@@ -2270,6 +2296,12 @@ ALTER TABLE `logbook_mahasiswa`
   MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `riwayat_logbook_mahasiswa`
+--
+ALTER TABLE `riwayat_logbook_mahasiswa`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `mahasiswa`
 --
 ALTER TABLE `mahasiswa`
@@ -2480,6 +2512,12 @@ ALTER TABLE `kriteria_nilai`
 --
 ALTER TABLE `logbook_mahasiswa`
   ADD CONSTRAINT `fk_logbook_bimbingan` FOREIGN KEY (`bimbingan_id`) REFERENCES `bimbingan` (`id`) ON DELETE RESTRICT;
+
+--
+-- Constraints for table `riwayat_logbook_mahasiswa`
+--
+ALTER TABLE `riwayat_logbook_mahasiswa`
+  ADD CONSTRAINT `fk_riwayat_logbook_mahasiswa` FOREIGN KEY (`logbook_id`) REFERENCES `logbook_mahasiswa` (`id`) ON DELETE RESTRICT;
 
 --
 -- Constraints for table `mahasiswa`

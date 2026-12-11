@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Login — SIDANG</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="sweetalert2.min.css">
   <style>
     :root {
@@ -17,7 +19,7 @@
     * { box-sizing: border-box; }
     body {
       min-height: 100vh; margin: 0; display: grid; place-items: center;
-      padding: 18px; background: #f1f3f6; font-family: Inter, sans-serif;
+      padding: 18px; background: #f1f3f6; font-family: 'Poppins', Arial, sans-serif;
       color: var(--ink);
     }
 
@@ -106,15 +108,18 @@
       from { opacity: 0; transform: translateY(-12px); }
       to   { opacity: 1; transform: translateY(0); }
     }
-    .brand-mark { width: 34px; height: 38px; flex: 0 0 auto; }
+    .brand-mark { width: 44px; height: 44px; flex: 0 0 auto; object-fit: contain; }
     .brand-name { color: #07579c; font-size: 19px; line-height: 1.1; font-weight: 800; letter-spacing: -.5px; }
     .brand-sub { color: #20b8c8; font-size: 8px; font-weight: 700; letter-spacing: .45px; margin-top: 3px; }
 
     /* ─── Form content with stagger animation ─── */
-    .form-content { width: 100%; max-width: 390px; margin: 45px auto 0; }
+    .form-content { width: 100%; max-width: 390px; margin: 24px auto 0; }
     .form-content h1 {
-      font-size: 32px; font-weight: 800; letter-spacing: -.8px; margin-bottom: 34px;
+      color: var(--ink); font-size: 29px; font-weight: 700; letter-spacing: -.6px; margin-bottom: 8px;
       animation: fadeSlideUp .6s .4s cubic-bezier(.16,1,.3,1) both;
+    }
+    .form-intro {
+      color: #727b87; font-size: 13px; line-height: 1.55; margin: 0 0 26px;
     }
     @keyframes fadeSlideUp {
       from { opacity: 0; transform: translateY(20px); }
@@ -158,14 +163,15 @@
       background-color: var(--blue); border-color: var(--blue);
     }
     .form-check-label, .forgot-link { color: #727b87; font-size: 10px; }
+    .form-check-label { white-space: nowrap; }
     .forgot-link { color: #39485d; font-weight: 600; text-decoration: none; white-space: nowrap; transition: color .2s; }
     .forgot-link:hover { color: var(--blue); text-decoration: underline; }
 
     /* ─── Login Button ─── */
     .btn-login {
-      width: 100%; border: 0; border-radius: 30px; margin-top: 58px;
+      width: 100%; border: 0; border-radius: 30px; margin-top: 44px;
       padding: 13px 20px; background: linear-gradient(135deg, #0a6dcc 0%, #0759a7 50%, #064985 100%);
-      color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .25px;
+      color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .1px;
       box-shadow: 0 6px 20px rgba(0, 77, 157, .3);
       transition: transform .25s cubic-bezier(.16,1,.3,1), box-shadow .25s, background .3s;
       animation: fadeSlideUp .6s .85s cubic-bezier(.16,1,.3,1) both;
@@ -204,9 +210,10 @@
       .visual-panel { min-height: 230px; height: 30vh; max-height: 300px; }
       .form-panel { min-height: 70vh; padding: 100px 28px 50px; }
       .brand { top: 28px; left: 28px; }
-      .form-content { margin: 20px auto 0; }
-      .form-content h1 { font-size: 28px; margin-bottom: 28px; }
-      .btn-login { margin-top: 42px; }
+      .form-content { margin: 12px auto 0; }
+      .form-content h1 { font-size: 26px; }
+      .form-intro { margin-bottom: 22px; }
+      .btn-login { margin-top: 34px; }
     }
     @media (max-width: 380px) {
       .form-options { align-items: flex-start; flex-direction: column; }
@@ -302,15 +309,13 @@
 
     <section class="form-panel">
       <a class="brand text-decoration-none" href="#" aria-label="SIDANG">
-        <svg class="brand-mark" viewBox="0 0 40 44" fill="none" aria-hidden="true">
-          <path d="M20 2L30 8V19L20 25L10 19V8L20 2Z" stroke="#16b7c8" stroke-width="2"/>
-          <path d="M20 8V36M14 12L20 16L26 12M12 22L20 27L28 22M16 35L20 39L24 35" stroke="#0873a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <img class="brand-mark" src="<?= BASE_URL ?>/assets/img/logoTIK.png" alt="Logo Teknik Informatika dan Komputer">
         <span><span class="brand-name d-block">SIDANG</span><span class="brand-sub d-block">SISTEM PENILAIAN SEMPRO DAN SKRIPSI</span></span>
       </a>
 
       <div class="form-content">
-        <h1>LOGIN</h1>
+        <h1>Masuk ke SIDANG</h1>
+        <p class="form-intro">Gunakan email, NIM, atau NIP akun Anda.</p>
         <?php if (!empty($error_message)): ?>
           <div class="alert alert-danger py-2 px-3" style="font-size:12px; border-radius:8px;" role="alert">
             <?= htmlspecialchars($error_message) ?>
@@ -318,21 +323,21 @@
         <?php endif; ?>
         <form action="<?= BASE_URL ?>/auth/login" method="POST" class="login-form">
           <div class="field-group">
-            <label for="identifier" class="form-label">EMAIL / NIM</label>
-            <input type="text" class="form-control px-3 rounded-2" id="identifier" name="identifier" placeholder="Masukkan email atau NIM" required>
+            <label for="identifier" class="form-label">Email / NIM / NIP</label>
+            <input type="text" class="form-control px-3 rounded-2" id="identifier" name="identifier" placeholder="Masukkan email, NIM, atau NIP" autocomplete="username" required>
           </div>
           <div class="field-group">
-            <label for="password" class="form-label">PASSWORD</label>
+            <label for="password" class="form-label">Kata sandi</label>
             <input type="password" class="form-control px-3 rounded-2" id="password" name="password" placeholder="••••••••" required>
           </div>
           <div class="form-options">
             <div class="form-check d-flex align-items-center gap-2">
               <input class="form-check-input mt-0" type="checkbox" value="1" id="showPassword">
-              <label class="form-check-label" for="showPassword">Show Password</label>
+              <label class="form-check-label" for="showPassword">Tampilkan kata sandi</label>
             </div>
-            <a class="forgot-link" href="#">Forgot your password?</a>
+            <a class="forgot-link" href="#">Lupa kata sandi?</a>
           </div>
-          <button class="btn btn-login" type="submit">LOGIN <span>→</span></button>
+          <button class="btn btn-login" type="submit">Masuk <span>→</span></button>
         </form>
       </div>
     </section>

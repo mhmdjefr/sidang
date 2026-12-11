@@ -31,7 +31,7 @@ $tanggalFormatted = $tanggalFormatted ?? '-';
         body {
             background: #f1f5f9;
             color: #0f172a;
-            font-family: 'Segoe UI', Arial, sans-serif;
+            font-family: Arial, sans-serif;
         }
         .ba-sheet {
             max-width: 820px;

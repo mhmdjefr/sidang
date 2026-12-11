@@ -22,7 +22,7 @@ $e = $e ?? static function ($value) {
                         <strong><?= $e($pesertaTerpilih['nama'] ?? '') ?></strong> sudah lengkap?
                     </p>
                     <p class="small text-secondary mb-0">
-                        Nilai yang diisi akan disimpan setelah Anda mengonfirmasi.
+                        Setelah dikirim, nilai akan terkunci dan tidak dapat diubah.
                     </p>
                 </div>
                 <div class="modal-footer">

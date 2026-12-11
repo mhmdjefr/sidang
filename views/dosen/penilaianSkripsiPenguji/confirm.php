@@ -39,7 +39,7 @@ $e = $e ?? static function ($value) {
                                 <strong><?= $e($pesertaTerpilih['nama'] ?? '') ?></strong> sudah lengkap?
                             </p>
                             <p class="small text-secondary mb-0">
-                                Nilai yang diisi akan disimpan setelah Anda mengonfirmasi.
+                                Setelah dikirim, nilai dan catatan revisi akan terkunci dan tidak dapat diubah.
                             </p>
                         <?php else: ?>
                             <p class="mb-1">
