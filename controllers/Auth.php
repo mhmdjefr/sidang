@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../models/AuthModel.php';
+require_once __DIR__ . '/../core/PasswordPolicy.php';
 
 class Auth
 {
@@ -89,14 +90,15 @@ class Auth
 
         $error_message = null;
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $password = $_POST['password'] ?? '';
-            $confirmation = $_POST['password_confirmation'] ?? '';
+            $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+            $confirmation = is_string($_POST['password_confirmation'] ?? null)
+                ? $_POST['password_confirmation']
+                : '';
+            $error_message = PasswordPolicy::validate($password);
 
-            if (strlen($password) < 8) {
-                $error_message = 'Password baru minimal 8 karakter.';
-            } elseif ($password !== $confirmation) {
+            if ($error_message === null && $password !== $confirmation) {
                 $error_message = 'Konfirmasi password tidak sama.';
-            } else {
+            } elseif ($error_message === null) {
                 $this->model->changePassword($_SESSION['user_id'], $password);
                 $_SESSION['password_must_change'] = 0;
                 $_SESSION['password_change_state_checked'] = 1;

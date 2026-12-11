@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../core/PasswordPolicy.php';
 
 class AuthModel
 {
@@ -51,6 +52,11 @@ class AuthModel
 
     public function changePassword($accountId, $password)
     {
+        $validationError = PasswordPolicy::validate($password);
+        if ($validationError !== null) {
+            throw new InvalidArgumentException($validationError);
+        }
+
         $stmt = $this->db->prepare(
             'UPDATE akun
                 SET password = :password, password_must_change = 0
