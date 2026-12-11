@@ -465,23 +465,12 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                         </div>
 
                         <div class="mb-3">
-                            <label class="pm-label" for="judul_usulan_id">Judul yang disetujui komite <span class="text-danger">*</span></label>
-                            <?php $selJudul = (int) ($draft['judul_usulan_id'] ?? 0); ?>
-                            <select class="form-select form-select-sm rounded-3" name="judul_usulan_id" id="judul_usulan_id" required <?= $selTopik > 0 ? '' : 'disabled' ?>>
-                                <option value="">Pilih judul penelitian...</option>
-                                <?php foreach ($topikList as $t): ?>
-                                    <?php foreach ($t['titles'] as $title): ?>
-                                        <option value="<?= (int) $title['id'] ?>"
-                                                data-topik-id="<?= (int) $t['id'] ?>"
-                                                <?= $selJudul === (int) $title['id'] && $selTopik === (int) $t['id'] ? 'selected' : '' ?>
-                                                <?= $selTopik > 0 && $selTopik !== (int) $t['id'] ? 'hidden' : '' ?>>
-                                            <?= $e($title['judul']) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                <?php endforeach; ?>
-                            </select>
+                            <label class="pm-label" for="judul">Judul Penelitian <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm rounded-3" name="judul" id="judul"
+                                   maxlength="255" placeholder="Tuliskan judul penelitian Anda"
+                                   value="<?= $e($draft['judul'] ?? '') ?>" required>
                             <?php if ($topikList === []): ?>
-                                <div class="form-text text-danger">Belum ada topik dan judul yang disetujui. Silakan coba kembali setelah komite melakukan approval.</div>
+                                <div class="form-text text-danger">Belum ada topik yang disetujui. Silakan coba kembali setelah komite melakukan approval.</div>
                             <?php endif; ?>
                         </div>
 
@@ -855,32 +844,6 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
         }
     });
 })();
-</script>
-<?php endif; ?>
-
-<?php if ($step === 'form'): ?>
-<script>
-    (function () {
-        var topicSelect = document.getElementById('topik_usulan_id');
-        var titleSelect = document.getElementById('judul_usulan_id');
-        if (!topicSelect || !titleSelect) return;
-
-        function filterTitles(preserveSelection) {
-            var selectedTopic = topicSelect.value;
-            var selectedTitle = preserveSelection ? titleSelect.value : '';
-            titleSelect.disabled = selectedTopic === '';
-            Array.prototype.forEach.call(titleSelect.options, function (option) {
-                if (!option.value) return;
-                option.hidden = option.dataset.topikId !== selectedTopic;
-            });
-            titleSelect.value = selectedTitle;
-        }
-
-        topicSelect.addEventListener('change', function () {
-            filterTitles(false);
-        });
-        filterTitles(true);
-    })();
 </script>
 <?php endif; ?>
 

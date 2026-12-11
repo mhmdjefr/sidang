@@ -455,7 +455,7 @@ body {
 .badge-draft   { 
     background: #FEF3C7; 
     color: #B45309; 
-    border: 1px solid #b45105;
+    border: 1px solid #d27834;
     font-size: 0.75rem !important;
     font-weight: 600;
     display: inline-flex;
@@ -1079,6 +1079,19 @@ body {
     border: 6px solid var(--primary);
 }
 
+.status-option.form-detail {
+    border: 1px solid var(--color-secondary);
+    cursor: default;
+}
+.btn-check:checked + .status-option.form-detail {
+    background: var(--bg-input) !important;
+    border: 1px solid var(--color-secondary);
+    color: var(--color-text) !important;
+    font-weight: 500;
+}
+.status-option.form-detail .radio-dot {
+    display: none;
+}
 /* Detail value */
 .detail-label {
     color: var(--primary);
@@ -1126,7 +1139,7 @@ body {
 /* Kalender Akademik */
 .cal-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     border: 1px solid #dee2e6;
     border-radius: 8px;
     overflow: hidden;
@@ -1143,6 +1156,7 @@ body {
 
 .cal-cell {
     min-height: 78px;
+    min-width: 0;
     padding: 4px;
     font-size: 11px;
     border-right: 1px solid #eef0f3;
@@ -1156,6 +1170,7 @@ body {
     outline: 2px solid var(--primary);
     outline-offset: -2px;
 }
+.cal-cell.in-range:not(.is-today) { background: #f7fbff; }
 
 .cal-num {
     font-weight: 500;
@@ -1863,4 +1878,145 @@ body {
     .assessment-panel-people {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+}
+
+/* =====================================================================
+   PROFIL AKADEMIK (DOSEN & MAHASISWA)
+   ===================================================================== */
+.profile-subtitle {
+    color: var(--color-text-desc);
+}
+
+.profile-period-badge {
+    background-color: var(--color-secondary);
+    color: var(--primary);
+    font-size: 0.8125rem;
+}
+
+.profile-card-banner {
+    height: 84px;
+    background: linear-gradient(135deg, var(--bg-side) 0%, var(--primary) 100%);
+    padding: 0.85rem 1.25rem;
+}
+
+.profile-card-banner-tag {
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.profile-avatar {
+    width: 84px;
+    height: 84px;
+    margin-top: -42px;
+    border: 4px solid var(--color-surface);
+    background-color: var(--primary);
+    color: #ffffff;
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    box-shadow: var(--shadow-md);
+}
+
+.profile-identifier {
+    color: var(--color-text-desc);
+    font-size: 0.84rem;
+    font-weight: 500;
+}
+
+.profile-summary-list {
+    border-top: 1px solid var(--color-border);
+}
+
+.profile-summary-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid #F1F5F9;
+}
+
+.profile-summary-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.profile-summary-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-secondary);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 0.9rem;
+}
+
+.profile-summary-label {
+    color: var(--color-text-desc);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    line-height: 1.2;
+}
+
+.profile-summary-value {
+    color: var(--color-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.profile-card-footer {
+    background-color: var(--bg-input);
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-desc);
+    font-size: 0.78rem;
+}
+
+.profile-section-header {
+    border-bottom: 1px solid var(--color-border);
+    padding: 1rem 1.25rem;
+}
+
+.profile-section-title {
+    color: var(--primary);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.profile-section-desc {
+    color: var(--color-text-desc);
+    font-size: 0.78rem;
+}
+
+.profile-section-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-secondary);
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1rem;
+}
+
+.profile-field-value {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    overflow-wrap: anywhere;
+}
+
+.profile-status-dot {
+    font-size: 0.5rem;
 }

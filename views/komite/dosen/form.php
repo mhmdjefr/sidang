@@ -108,16 +108,16 @@ $slug    = $slug ?? '';
                                     Status Akun <span class="text-danger js-edit-only">*</span>
                                 </label>
                                 <div class="row g-3">
-                                    <div class="col-6">
+                                    <div class="col-6 js-status-choice">
                                         <input type="radio" class="btn-check" name="status" id="statusAktif" value="aktif" checked>
-                                        <label class="status-option" for="statusAktif">
+                                        <label class="status-option bg-detail form-control-custom" for="statusAktif">
                                             <span class="radio-dot"></span>
                                             <i class="bi bi-circle-fill text-success" style="font-size: .6rem;"></i> Aktif
                                         </label>
                                     </div>
-                                    <div class="col-6">
+                                    <div class="col-6 js-status-choice">
                                         <input type="radio" class="btn-check" name="status" id="statusNonaktif" value="nonaktif">
-                                        <label class="status-option" for="statusNonaktif">
+                                        <label class="status-option bg-detail form-control-custom" for="statusNonaktif">
                                             <span class="radio-dot"></span>
                                             <i class="bi bi-circle-fill text-danger" style="font-size: .6rem;"></i> Nonaktif
                                         </label>

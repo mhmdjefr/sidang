@@ -48,6 +48,16 @@ class Sidang
             $bulan = date('Y-m');
         }
 
+        $applications = $this->model->getApplicationsForScheduling();
+        $selectedApplicationId = (int) ($_GET['pendaftaran_sidang_id'] ?? 0);
+        $selectedParticipants = [];
+        foreach ($applications as $application) {
+            if ((int) $application['id'] === $selectedApplicationId) {
+                $selectedParticipants = $application['peserta'] ?? [];
+                break;
+            }
+        }
+
         $this->load->view('views/komite/sidang/index.php', [
             'rows'        => $rows,
             'search'      => $search,
@@ -57,9 +67,12 @@ class Sidang
             'currentPage' => $currentPage,
             'totalPages'  => $totalPages,
             'flash'       => $this->pullFlash(),
-            'applications' => $this->model->getApplicationsForScheduling(),
+            'applications' => $applications,
             'dosenList'    => $this->model->getDosenList(),
-            'selectedApplicationId' => (int) ($_GET['pendaftaran_sidang_id'] ?? 0),
+            'ruanganList'  => $this->model->getRuanganList(),
+            'mahasiswaList' => $this->model->getMahasiswaList(),
+            'selectedApplicationId' => $selectedApplicationId,
+            'selectedParticipants' => $selectedParticipants,
 
             // data kalender
             'events'      => $this->model->getEventsByMonth($bulan),
@@ -70,7 +83,7 @@ class Sidang
 
     public function store()
     {
-        $data = $this->collectInput();
+        $data = $this->collectInput(true);
 
         if ($data === null) {
             $this->flash('danger', 'Data sidang belum lengkap atau tidak valid.');
@@ -78,9 +91,9 @@ class Sidang
         }
 
         try {
-            $this->model->create($data);
+            $created = $this->model->create($data);
             require_once __DIR__ . '/../../core/NotificationMailer.php';
-            $mailRes = NotificationMailer::sendJadwalSidangByPendaftaran((int) $data['pendaftaran_sidang_id'], false);
+            $mailRes = NotificationMailer::sendJadwalSidangByPendaftaran((int) ($created['pendaftaran_sidang_id'] ?? 0), false);
             $msg = 'Jadwal sidang berhasil ditambahkan.';
             if ($mailRes['sent'] > 0) {
                 $msg .= " Notifikasi email dikirim ke {$mailRes['sent']} penerima.";
@@ -107,7 +120,7 @@ class Sidang
             $this->redirect();
         }
 
-        $data = $this->collectInput();
+        $data = $this->collectInput(false);
 
         if ($data === null) {
             $this->flash('danger', 'Data sidang belum lengkap atau tidak valid.');
@@ -115,7 +128,12 @@ class Sidang
         }
 
         try {
-            $this->model->update($id, $data);
+            $result = $this->model->update($id, $data);
+            if ($result === 'deleted') {
+                $this->flash('success', 'Jadwal sidang berhasil dihapus karena seluruh peserta dihapus.');
+                $this->redirect();
+            }
+
             require_once __DIR__ . '/../../core/NotificationMailer.php';
             $mailRes = NotificationMailer::sendJadwalSidangById((int) $id, true);
             $msg = 'Jadwal sidang berhasil diperbarui.';
@@ -155,10 +173,24 @@ class Sidang
     // ------------------------------------------------------------------
 
     /** Ambil & validasi input form. Kembalikan null kalau tidak valid. */
-    private function collectInput(): ?array
+    private function collectInput(bool $requireParticipants = true): ?array
     {
+        $rawPeserta = $_POST['mahasiswa_ids'] ?? [];
+        $pesertaIds = [];
+        if (is_array($rawPeserta)) {
+            foreach ($rawPeserta as $pid) {
+                if (ctype_digit((string) $pid) && (int) $pid > 0) {
+                    $pesertaIds[] = (int) $pid;
+                }
+            }
+        }
+        $pesertaIds = array_values(array_unique($pesertaIds));
+
+        if (!$requireParticipants && $pesertaIds === []) {
+            return ['mahasiswa_ids' => []];
+        }
+
         $data = [
-            'pendaftaran_sidang_id' => trim($_POST['pendaftaran_sidang_id'] ?? ''),
             'lokasi' => trim($_POST['lokasi'] ?? ''),
             'tanggal' => trim($_POST['tanggal'] ?? ''),
             'jam_mulai' => trim($_POST['jam_mulai'] ?? ''),
@@ -168,17 +200,21 @@ class Sidang
             'penguji3' => trim($_POST['penguji3'] ?? ''),
         ];
 
-        foreach (['pendaftaran_sidang_id', 'lokasi', 'tanggal', 'jam_mulai', 'jam_selesai', 'penguji1', 'penguji2', 'penguji3'] as $wajib) {
+        foreach (['lokasi', 'tanggal', 'jam_mulai', 'jam_selesai', 'penguji1', 'penguji2', 'penguji3'] as $wajib) {
             if ($data[$wajib] === '') {
                 return null;
             }
         }
 
-        if (strlen($data['lokasi']) > 150) {
+        if ($requireParticipants && $pesertaIds === []) {
             return null;
         }
 
-        if (!ctype_digit($data['pendaftaran_sidang_id']) || !ctype_digit($data['penguji1'])
+        if (!ctype_digit($data['lokasi']) || (int) $data['lokasi'] < 1) {
+            return null;
+        }
+
+        if (!ctype_digit($data['penguji1'])
             || !ctype_digit($data['penguji2']) || !ctype_digit($data['penguji3'])
             || count(array_unique([$data['penguji1'], $data['penguji2'], $data['penguji3']])) !== 3) {
             return null;
@@ -196,6 +232,8 @@ class Sidang
         if (strtotime($data['jam_selesai']) <= strtotime($data['jam_mulai'])) {
             return null;
         }
+
+        $data['mahasiswa_ids'] = $pesertaIds;
 
         return $data;
     }

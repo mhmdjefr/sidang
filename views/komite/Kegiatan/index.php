@@ -359,26 +359,35 @@ if (is_file($formFile)) {
 
             <!-- ===================== KALENDER AKADEMIK ===================== -->
             <div class="card border-0 shadow-sm mt-3">
-                <div class="card-body p-3 p-lg-4">
-                    <h5 class="fw-bold mb-0">Kalender Akademik</h5>
-                    <p class="small mb-3" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
+                <div class="card-body p-3">
+                    <div class="d-flex flex-column gap-1 mb-3">
+                        <h5 class="mb-0 fw-bold" style="color: var(--primary); font-size: 1rem;">Kalender Akademik</h5>
+                        <p class="small m-0" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
+                    </div>
 
                     <div class="row g-3">
-                        <div class="col-lg-8">
-                            <div class="cal-wrap">
-                                <div class="d-flex justify-content-center align-items-center gap-4 mb-3">
-                                    <button type="button" class="cal-nav" id="calPrev" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></button>
-                                    <span class="fw-bold" id="calTitle"></span>
-                                    <button type="button" class="cal-nav" id="calNext" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></button>
+                        <div class="col-12 col-lg-8">
+                            <div class="border rounded p-3">
+                                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <button type="button" class="btn btn-link p-0 text-decoration-none" style="color: var(--primary);" id="calPrev" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></button>
+                                        <span class="fw-bold" id="calTitle"></span>
+                                        <button type="button" class="btn btn-link p-0 text-decoration-none" style="color: var(--primary);" id="calNext" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></button>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-1 small">
+                                        <i class="bi bi-palette-fill" style="color: var(--primary);"></i>
+                                        <strong>Warna per kegiatan</strong>
+                                    </div>
                                 </div>
+
                                 <div class="table-responsive">
-                                    <div class="cal-grid" id="calGrid" style="min-width: 560px;"></div>
+                                    <div class="cal-grid" id="calGrid" style="min-width: 520px;"></div>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="col-lg-4">
-                            <div class="cal-wrap h-100">
+                        <div class="col-12 col-lg-4">
+                            <div class="border rounded p-3 h-100">
                                 <h6 class="fw-bold text-uppercase mb-3" style="color: var(--primary); font-size: .85rem;">Jadwal Kegiatan</h6>
                                 <div class="d-flex flex-column gap-3" id="calList"></div>
                             </div>
@@ -541,12 +550,19 @@ if (is_file($formFile)) {
             var KEG     = <?= json_encode($kalenderData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
             var BULAN   = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
             var HARI    = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-            var WARNA   = [
-                { bg: '#FEF3C7', bd: '#D97706', tx: '#92400E' },
-                { bg: '#CCFBF1', bd: '#0D9488', tx: '#115E59' },
-                { bg: '#DBEAFE', bd: '#2563EB', tx: '#1E3A8A' },
-                { bg: '#EDE9FE', bd: '#7C3AED', tx: '#4C1D95' }
-            ];
+            var activityColors = KEG.map(function (k, index) {
+                var identity = String(k.id !== undefined && k.id !== null ? k.id : (k.nama_kegiatan || index));
+                var hash = 0;
+                for (var i = 0; i < identity.length; i++) {
+                    hash = (hash * 31 + identity.charCodeAt(i)) % 360;
+                }
+                var hue = (hash + index * 137.508) % 360;
+                return {
+                    background: 'hsl(' + hue + ', 70%, 93%)',
+                    border: 'hsl(' + hue + ', 75%, 45%)',
+                    text: 'hsl(' + hue + ', 70%, 30%)'
+                };
+            });
 
             var grid  = document.getElementById('calGrid');
             var title = document.getElementById('calTitle');
@@ -574,47 +590,58 @@ if (is_file($formFile)) {
                 grid.innerHTML = '';
 
                 HARI.forEach(function (h, i) {
-                    var c = el('div', 'cal-head', h);
-                    if (i === 6) c.style.color = '#DC2626';
-                    grid.appendChild(c);
+                    grid.appendChild(el('div', 'cal-head' + (i === 6 ? ' is-sun' : ''), h));
                 });
 
-                var offset = (view.getDay() + 6) % 7;                  // Senin = kolom pertama
+                var offset = (view.getDay() + 6) % 7;
+                var daysInMonth = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+                var totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
                 var start  = new Date(view.getFullYear(), view.getMonth(), 1 - offset);
                 var today  = ymd(new Date());
 
-                for (var i = 0; i < 42; i++) {
+                for (var i = 0; i < totalCells; i++) {
                     var d   = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
                     var key = ymd(d);
                     var out = d.getMonth() !== view.getMonth();
 
                     var cell = el('div', 'cal-cell');
-                    if (out) cell.classList.add('is-out');
+                    if (out) cell.classList.add('is-other');
                     if (d.getDay() === 0) cell.classList.add('is-sun');
                     if (key === today) cell.classList.add('is-today');
 
                     var num = el('div');
-                    var numText = (out && d.getDate() === 1) ? d.getDate() + ' ' + BULAN[d.getMonth()].substr(0, 3) : String(d.getDate());
-                    num.appendChild(el('span', 'cal-num fw-semibold', numText));
+                    num.className = 'cal-num';
+                    num.appendChild(el('span', '', String(d.getDate())));
                     if (key === today) num.appendChild(el('span', 'cal-today-badge', 'HARI INI'));
                     cell.appendChild(num);
 
+                    var dayEvents = [];
                     KEG.forEach(function (k, idx) {
                         if (k.mulai <= key && key <= k.selesai) cell.classList.add('in-range');
 
-                        var w = WARNA[idx % WARNA.length];
-                        var label = null;
-                        if (k.mulai === key)   label = 'mulai - ' + k.nama_kegiatan;
-                        if (k.selesai === key) label = 'akhir - ' + k.nama_kegiatan;
-                        if (label) {
-                            var ev = el('span', 'cal-event', label);
-                            ev.title = label;
-                            ev.style.background  = w.bg;
-                            ev.style.borderColor = w.bd;
-                            ev.style.color       = w.tx;
-                            cell.appendChild(ev);
+                        var starts = k.mulai === key;
+                        var ends = k.selesai === key;
+                        if (starts || ends) {
+                            dayEvents.push({
+                                label: (starts && ends ? 'Mulai & selesai - ' : starts ? 'Mulai - ' : 'Selesai - ') + k.nama_kegiatan,
+                                color: activityColors[idx]
+                            });
                         }
                     });
+
+                    dayEvents.slice(0, 2).forEach(function (event) {
+                        var ev = el('span', 'cal-ev', event.label);
+                        ev.title = event.label;
+                        ev.style.backgroundColor = event.color.background;
+                        ev.style.borderColor = event.color.border;
+                        ev.style.color = event.color.text;
+                        cell.appendChild(ev);
+                    });
+                    if (dayEvents.length > 2) {
+                        var more = el('span', 'text-muted', '+' + (dayEvents.length - 2) + ' lainnya');
+                        more.style.fontSize = '10px';
+                        cell.appendChild(more);
+                    }
 
                     grid.appendChild(cell);
                 }

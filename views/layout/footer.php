@@ -6,6 +6,19 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
 <script>
+document.addEventListener('form:filled', function (e) {
+    var modalEl = e.target;
+    if (!modalEl.querySelectorAll) return;
+
+    var locked = e.detail && e.detail.mode === 'detail';
+    var selectedStatus = modalEl.querySelector('input[name="status"]:checked');
+
+    modalEl.querySelectorAll('.js-status-choice').forEach(function (choice) {
+        var input = choice.querySelector('input[name="status"]');
+        choice.classList.toggle('d-none', locked && selectedStatus && input !== selectedStatus);
+    });
+}, true);
+
 (function () {
     var shell    = document.getElementById('appShell');
     var toggle   = document.getElementById('sidebarToggle');

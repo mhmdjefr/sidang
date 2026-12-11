@@ -136,7 +136,14 @@ class ManajemenSeminarModel
 
     public function createSeminar(array $data)
     {
-        $pendaftaranSidangId = (int) $data['pendaftaran_sidang_id'];
+        $pesertaIds = array_values(array_unique(array_filter(
+            array_map('intval', $data['mahasiswa_ids'] ?? []),
+            static fn($mid) => $mid > 0
+        )));
+        if ($pesertaIds === []) {
+            throw new RuntimeException('Pilih minimal satu peserta seminar.');
+        }
+
         $pengujiIds = [
             (int) $data['penguji1'],
             (int) $data['penguji2'],
@@ -145,23 +152,14 @@ class ManajemenSeminarModel
 
         $this->db->beginTransaction();
         try {
-            $stmtApp = $this->db->prepare(
-                "SELECT pds.id, p.kelompok_id, pds.mahasiswa_id, pds.jenis_sidang, pds.status,
-                        p.status AS pendaftaran_status
-                   FROM pendaftaran_sidang pds
-                   JOIN pendaftaran p ON p.id = pds.pendaftaran_id
-                  WHERE pds.id = :id
-                    AND pds.jenis_sidang = 'proposal'
-                  LIMIT 1"
-            );
-            $stmtApp->execute([':id' => $pendaftaranSidangId]);
-            $app = $stmtApp->fetch(PDO::FETCH_ASSOC);
+            $this->assertPesertaMemilikiPengajuanAktif($pesertaIds, 'proposal');
+            $this->assertPengujiBukanPembimbingPeserta($pesertaIds, $pengujiIds);
 
-            if (!$app || $app['status'] !== 'diajukan' || $app['pendaftaran_status'] !== 'diterima') {
-                throw new RuntimeException('Pengajuan seminar tidak valid atau sudah dijadwalkan.');
-            }
-
-            $kelompokId = $app['kelompok_id'] !== null ? (int) $app['kelompok_id'] : null;
+            $app = $this->resolvePendaftaranSidang($pesertaIds, 'proposal');
+            $pendaftaranSidangId = (int) $app['id'];
+            $kelompokId          = $app['kelompok_id'] !== null ? (int) $app['kelompok_id'] : null;
+            $mainMahasiswaId     = (int) $app['mahasiswa_id'];
+            $sidangMahasiswaId   = count($pesertaIds) === 1 ? $mainMahasiswaId : null;
 
             $stmtPeriode = $this->db->prepare(
                 "SELECT id FROM periode_akademik
@@ -201,7 +199,7 @@ class ManajemenSeminarModel
             $stmtSidang->execute([
                 ':pendaftaran_sidang_id' => $pendaftaranSidangId,
                 ':kelompok_id'           => $kelompokId,
-                ':mahasiswa_id'          => (int) $app['mahasiswa_id'],
+                ':mahasiswa_id'          => $sidangMahasiswaId,
                 ':versi_kriteria_id'     => (int) $versiId,
                 ':periode_akademik_id'   => (int) $periodeId,
                 ':tanggal'               => $data['tanggal'],
@@ -227,11 +225,13 @@ class ManajemenSeminarModel
                 "INSERT INTO peserta_sidang (sidang_id, kelompok_id, mahasiswa_id)
                  VALUES (:sidang_id, :kelompok_id, :mahasiswa_id)"
             );
-            $stmtPeserta->execute([
-                ':sidang_id'   => $sidangId,
-                ':kelompok_id' => $kelompokId,
-                ':mahasiswa_id' => (int) $app['mahasiswa_id'],
-            ]);
+            foreach ($pesertaIds as $pesertaMahasiswaId) {
+                $stmtPeserta->execute([
+                    ':sidang_id'    => $sidangId,
+                    ':kelompok_id'  => $pesertaMahasiswaId === $mainMahasiswaId ? $kelompokId : null,
+                    ':mahasiswa_id' => $pesertaMahasiswaId,
+                ]);
+            }
 
             $stmtUpdatePds = $this->db->prepare(
                 "UPDATE pendaftaran_sidang SET status = 'dijadwalkan' WHERE id = :id"
@@ -246,6 +246,75 @@ class ManajemenSeminarModel
             }
             throw $e;
         }
+    }
+
+    private function resolvePendaftaranSidang(array $pesertaIds, string $jenisSidang): array
+    {
+        $in = implode(',', array_fill(0, count($pesertaIds), '?'));
+        $params = array_merge([$jenisSidang], $pesertaIds);
+
+        $stmt = $this->db->prepare(
+            "SELECT pds.id, p.kelompok_id, pds.mahasiswa_id
+               FROM pendaftaran_sidang pds
+               JOIN pendaftaran p ON p.id = pds.pendaftaran_id
+              WHERE pds.jenis_sidang = ?
+                AND pds.mahasiswa_id IN ($in)
+                AND pds.status = 'diajukan'
+                AND p.status = 'diterima'
+                AND NOT EXISTS (SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id)
+              ORDER BY pds.id ASC
+              LIMIT 1"
+        );
+        $stmt->execute($params);
+        $existing = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($existing) {
+            return $existing;
+        }
+
+        $stmtPendaftaran = $this->db->prepare(
+            "SELECT p.id AS pendaftaran_id, p.kelompok_id, ak.mahasiswa_id
+               FROM pendaftaran p
+               JOIN anggota_kelompok ak ON ak.kelompok_id = p.kelompok_id AND ak.status_konfirmasi = 'disetujui'
+              WHERE p.status = 'diterima'
+                AND ak.mahasiswa_id IN ($in)
+              ORDER BY p.id DESC
+              LIMIT 1"
+        );
+        $stmtPendaftaran->execute($pesertaIds);
+        $pendaftaran = $stmtPendaftaran->fetch(PDO::FETCH_ASSOC);
+        if (!$pendaftaran) {
+            throw new RuntimeException('Minimal satu peserta harus memiliki pendaftaran topik yang sudah diterima.');
+        }
+
+        $stmtAttempt = $this->db->prepare(
+            "SELECT COALESCE(MAX(percobaan_ke), 0) + 1
+               FROM pendaftaran_sidang
+              WHERE pendaftaran_id = ? AND mahasiswa_id = ? AND jenis_sidang = ?"
+        );
+        $stmtAttempt->execute([
+            (int) $pendaftaran['pendaftaran_id'],
+            (int) $pendaftaran['mahasiswa_id'],
+            $jenisSidang,
+        ]);
+        $percobaan = (int) $stmtAttempt->fetchColumn();
+
+        $stmtInsertPds = $this->db->prepare(
+            "INSERT INTO pendaftaran_sidang (pendaftaran_id, kelompok_id, mahasiswa_id, jenis_sidang, percobaan_ke, status)
+             VALUES (?, ?, ?, ?, ?, 'dijadwalkan')"
+        );
+        $stmtInsertPds->execute([
+            (int) $pendaftaran['pendaftaran_id'],
+            (int) $pendaftaran['kelompok_id'],
+            (int) $pendaftaran['mahasiswa_id'],
+            $jenisSidang,
+            $percobaan,
+        ]);
+
+        return [
+            'id'           => (int) $this->db->lastInsertId(),
+            'kelompok_id'  => (int) $pendaftaran['kelompok_id'],
+            'mahasiswa_id' => (int) $pendaftaran['mahasiswa_id'],
+        ];
     }
 
     public function updateSeminar($id, array $data)
@@ -317,7 +386,92 @@ class ManajemenSeminarModel
                 }
             }
 
+            if (array_key_exists('mahasiswa_ids', $data)) {
+                $desiredIds = array_values(array_unique(array_filter(
+                    array_map('intval', $data['mahasiswa_ids']),
+                    static fn($mid) => $mid > 0
+                )));
+
+                if ($desiredIds === []) {
+                    $this->db->rollBack();
+                    $this->deleteSeminar($sidangId);
+                    return 'deleted';
+                }
+
+                $stmtExistingPeserta = $this->db->prepare(
+                    "SELECT id, mahasiswa_id FROM peserta_sidang WHERE sidang_id = :sidang_id"
+                );
+                $stmtExistingPeserta->execute([':sidang_id' => $sidangId]);
+                $existingPeserta = [];
+                foreach ($stmtExistingPeserta->fetchAll(PDO::FETCH_ASSOC) as $pr) {
+                    $existingPeserta[(int) $pr['mahasiswa_id']] = (int) $pr['id'];
+                }
+                if ($desiredIds !== []) {
+                    $pesertaBaru = array_values(array_diff($desiredIds, array_keys($existingPeserta)));
+                    $this->assertPesertaMemilikiPengajuanAktif($pesertaBaru, 'proposal');
+                    $this->assertPengujiBukanPembimbingPeserta($desiredIds, array_values($pengujiMap));
+                }
+
+                $stmtDelPeserta = $this->db->prepare(
+                    "DELETE FROM peserta_sidang
+                      WHERE id = :id
+                        AND id NOT IN (SELECT peserta_sidang_id FROM penilaian_sidang WHERE sidang_id = :sidang_id)"
+                );
+                foreach ($existingPeserta as $mhsId => $psId) {
+                    if (!in_array($mhsId, $desiredIds, true)) {
+                        $stmtDelPeserta->execute([':id' => $psId, ':sidang_id' => $sidangId]);
+                    }
+                }
+
+                $stmtInsPeserta = $this->db->prepare(
+                    "INSERT INTO peserta_sidang (sidang_id, kelompok_id, mahasiswa_id)
+                     VALUES (:sidang_id, NULL, :mahasiswa_id)"
+                );
+                foreach ($desiredIds as $mhsId) {
+                    if (!isset($existingPeserta[$mhsId])) {
+                        $stmtInsPeserta->execute([':sidang_id' => $sidangId, ':mahasiswa_id' => $mhsId]);
+                    }
+                }
+            }
+
             $this->db->commit();
+            return 'updated';
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    public function deleteSeminar($id)
+    {
+        $sidangId = (int) $id;
+        $this->db->beginTransaction();
+        try {
+            $stmtExists = $this->db->prepare(
+                "SELECT id, pendaftaran_sidang_id, waktu_finalisasi
+                   FROM sidang
+                  WHERE id = ? AND jenis_sidang = 'proposal'
+                  FOR UPDATE"
+            );
+            $stmtExists->execute([$sidangId]);
+            $existing = $stmtExists->fetch(PDO::FETCH_ASSOC);
+            if ($existing === false) {
+                throw new RuntimeException('Jadwal seminar proposal tidak ditemukan.');
+            }
+            if ($existing['waktu_finalisasi'] !== null) {
+                throw new RuntimeException('Seminar sudah difinalisasi dan tidak dapat dihapus.');
+            }
+
+            $this->db->prepare("DELETE FROM penguji_sidang WHERE sidang_id = ?")->execute([$sidangId]);
+            $this->db->prepare("DELETE FROM peserta_sidang WHERE sidang_id = ?")->execute([$sidangId]);
+            $this->db->prepare("DELETE FROM sidang WHERE id = ?")->execute([$sidangId]);
+            $this->db->prepare("UPDATE pendaftaran_sidang SET status = 'diajukan' WHERE id = ?")
+                ->execute([(int) $existing['pendaftaran_sidang_id']]);
+
+            $this->db->commit();
+            return true;
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -330,6 +484,80 @@ class ManajemenSeminarModel
     {
         $stmt = $this->db->query("SELECT id, nama, nip FROM dosen ORDER BY nama ASC");
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function getMahasiswaList()
+    {
+        $stmt = $this->db->query(
+            "SELECT DISTINCT m.id AS mahasiswa_id, m.nama, m.nim,
+                    COALESCE(pr.nama, '') AS program_studi,
+                    COALESCE(kls.nama, '') AS kelas,
+                    (SELECT bm.dosen_id
+                       FROM bimbingan_mahasiswa bm
+                      WHERE bm.mahasiswa_id = m.id AND bm.status = 'aktif'
+                   ORDER BY bm.id DESC LIMIT 1) AS pembimbing_id
+               FROM pendaftaran_sidang pds
+               JOIN pendaftaran p ON p.id = pds.pendaftaran_id AND p.status = 'diterima'
+               JOIN mahasiswa m ON m.id = pds.mahasiswa_id
+               JOIN akun a ON a.id = m.akun_id AND a.status = 'aktif'
+               LEFT JOIN program_studi pr ON pr.id = m.program_studi_id
+               LEFT JOIN kelas kls ON kls.id = m.kelas_id
+              WHERE pds.jenis_sidang = 'proposal'
+                AND pds.status = 'diajukan'
+                AND NOT EXISTS (
+                    SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id
+                )
+              ORDER BY m.nama ASC"
+        );
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function assertPesertaMemilikiPengajuanAktif(array $mahasiswaIds, string $jenisSidang): void
+    {
+        $mahasiswaIds = array_values(array_unique(array_filter(array_map('intval', $mahasiswaIds))));
+        if ($mahasiswaIds === []) {
+            return;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($mahasiswaIds), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT DISTINCT pds.mahasiswa_id
+               FROM pendaftaran_sidang pds
+               JOIN pendaftaran p ON p.id = pds.pendaftaran_id
+              WHERE pds.jenis_sidang = ?
+                AND pds.status = 'diajukan'
+                AND p.status = 'diterima'
+                AND pds.mahasiswa_id IN ($placeholders)
+                AND NOT EXISTS (
+                    SELECT 1 FROM sidang s WHERE s.pendaftaran_sidang_id = pds.id
+                )"
+        );
+        $stmt->execute(array_merge([$jenisSidang], $mahasiswaIds));
+        $eligibleIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+        if (count($eligibleIds) !== count($mahasiswaIds)) {
+            throw new RuntimeException('Pilih hanya mahasiswa dengan pengajuan seminar yang diterima dan belum dijadwalkan.');
+        }
+    }
+
+    private function assertPengujiBukanPembimbingPeserta(array $mahasiswaIds, array $pengujiIds): void
+    {
+        $mahasiswaIds = array_values(array_unique(array_filter(array_map('intval', $mahasiswaIds))));
+        $pengujiIds = array_values(array_unique(array_filter(array_map('intval', $pengujiIds))));
+        if ($mahasiswaIds === [] || $pengujiIds === []) {
+            return;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($mahasiswaIds), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT DISTINCT dosen_id
+               FROM bimbingan_mahasiswa
+              WHERE status = 'aktif' AND mahasiswa_id IN ($placeholders)"
+        );
+        $stmt->execute($mahasiswaIds);
+        $pembimbingIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+        if (array_intersect($pembimbingIds, $pengujiIds)) {
+            throw new RuntimeException('Dosen pembimbing peserta seminar tidak dapat menjadi dosen penguji.');
+        }
     }
 
     public function getEventsByMonth($bulan)
@@ -614,6 +842,7 @@ class ManajemenSeminarModel
         $pembahasanIds = array_filter(array_column($rows, 'pembahasan_id'));
         $anggotaByGroup = $this->getAnggotaByGroups($groupIds);
         $referensiByPembahasan = $this->getReferensiByPembahasan($pembahasanIds);
+        $pesertaBySidang = $this->getParticipantsBySidangIds(array_column($rows, 'id'));
 
         foreach ($rows as &$row) {
             $row['topik_dosen'] = $row['bidang'];
@@ -627,11 +856,52 @@ class ManajemenSeminarModel
                 }
             ));
             $row['referensi'] = $referensiByPembahasan[$row['pembahasan_id']] ?? [];
+            $row['peserta'] = $pesertaBySidang[(int) $row['id']] ?? [];
             unset($row['dosen_nama'], $row['dosen_nip']);
         }
         unset($row);
 
         return $rows;
+    }
+
+    private function getParticipantsBySidangIds(array $sidangIds)
+    {
+        $sidangIds = array_values(array_unique(array_filter(array_map('intval', $sidangIds))));
+        if (!$sidangIds) {
+            return [];
+        }
+
+        $in = implode(',', array_fill(0, count($sidangIds), '?'));
+        $stmt = $this->db->prepare(
+            "SELECT ps.sidang_id, m.id AS mahasiswa_id, m.nama, m.nim,
+                    COALESCE(pr.nama, '') AS program_studi,
+                    COALESCE(kls.nama, '') AS kelas,
+                    (SELECT bm.dosen_id
+                       FROM bimbingan_mahasiswa bm
+                      WHERE bm.mahasiswa_id = m.id AND bm.status = 'aktif'
+                   ORDER BY bm.id DESC LIMIT 1) AS pembimbing_id
+               FROM peserta_sidang ps
+               JOIN mahasiswa m ON m.id = ps.mahasiswa_id
+               LEFT JOIN program_studi pr ON pr.id = m.program_studi_id
+               LEFT JOIN kelas kls ON kls.id = m.kelas_id
+              WHERE ps.sidang_id IN ($in)
+           ORDER BY ps.id ASC, m.nama ASC"
+        );
+        $stmt->execute($sidangIds);
+
+        $participants = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $participant) {
+            $participants[(int) $participant['sidang_id']][] = [
+                'mahasiswa_id' => (int) $participant['mahasiswa_id'],
+                'nama' => $participant['nama'],
+                'nim' => $participant['nim'],
+                'program_studi' => $participant['program_studi'],
+                'kelas' => $participant['kelas'],
+                'pembimbing_id' => (int) ($participant['pembimbing_id'] ?? 0),
+            ];
+        }
+
+        return $participants;
     }
 
     private function getAnggotaByGroups(array $groupIds)

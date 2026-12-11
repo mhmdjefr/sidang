@@ -21,6 +21,7 @@ CREATE DATABASE pbl_sidang;
 ```
 
 Adjust the credentials in `config/database.php` if they differ from the default (root / no password / localhost).
+If `config/database.local.php` exists, it overrides these defaults for that machine; keep the local file and its credentials out of Git.
 
 > **Which terminal?** Run every `composer ...` command in the same environment that runs your app. With XAMPP on Windows, use a Windows terminal (PowerShell / CMD) with `C:\xampp\php` in your PATH. A WSL terminal uses a different PHP (usually without `pdo_mysql`) and cannot reach XAMPP's MySQL through `localhost`, so commands that touch the database (like `composer makeMVC` and `composer seed`) fail there. See [Troubleshooting](#troubleshooting).
 

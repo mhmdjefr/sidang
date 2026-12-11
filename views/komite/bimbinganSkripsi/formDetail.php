@@ -20,7 +20,7 @@ $achievement = trim((string) ($session['capaian'] ?? ''));
 
 <div class="modal fade" id="<?= $escape($sessionModalId) ?>" tabindex="-1"
      aria-labelledby="<?= $escape($sessionModalId) ?>Label" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg rounded-4">
             <div class="modal-header align-items-start border-bottom">
                 <div class="border-start border-4 border-primary ps-2">
@@ -34,37 +34,41 @@ $achievement = trim((string) ($session['capaian'] ?? ''));
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
 
-            <div class="modal-body bg-light">
-                <section class="bg-white border rounded-3 p-3 mb-3" aria-label="Tempat dan waktu bimbingan">
-                    <h6 class="fw-bold text-primary mb-2">Tempat dan Waktu</h6>
-                    <div class="row g-2">
+            <div class="modal-body bg-light scroll-thin d-flex flex-column gap-4">
+                <section class="card border bg-white shadow-sm rounded-3 p-4" aria-label="Tempat dan waktu bimbingan">
+                    <h6 class="fw-bold mb-3" style="color: var(--primary);">Tempat dan Waktu</h6>
+                    <div class="row g-3">
                         <div class="col-12 col-md-6">
-                            <div class="border rounded-3 bg-light p-2 h-100">
-                                <p class="small fw-semibold mb-1"><?= $escape($sessionDate) ?></p>
-                                <p class="small text-secondary mb-0"><?= $escape($sessionTime) ?></p>
-                            </div>
+                            <label class="form-label fw-semibold small mb-1">Tempat (Lokasi Ruangan)</label>
+                            <div class="form-control bg-light"><?= $escape($sessionPlace) ?></div>
                         </div>
                         <div class="col-12 col-md-6">
-                            <div class="border rounded-3 bg-light p-2 h-100 d-flex align-items-center">
-                                <p class="small fw-semibold mb-0"><?= $escape($sessionPlace) ?></p>
+                            <label class="form-label fw-semibold small mb-1">Tanggal &amp; Waktu Sidang</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <div class="form-control bg-light text-center"><?= $escape($sessionDate) ?></div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-control bg-light text-center"><?= $escape($sessionTime) ?></div>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <section class="bg-white border rounded-3 p-3" aria-label="Hasil bimbingan skripsi">
-                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-2">Hasil Bimbingan Skripsi</h6>
+                <section class="card border bg-white shadow-sm rounded-3 p-4" aria-label="Hasil bimbingan skripsi">
+                    <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">Hasil Bimbingan Skripsi</h6>
 
                     <div class="mb-3">
-                        <small class="d-block text-secondary mb-1">Uraian Bimbingan &amp; Catatan Diskusi</small>
-                        <div class="bg-light border rounded-3 p-2 small">
+                        <label class="form-label fw-semibold small mb-1">Uraian Bimbingan &amp; Catatan Diskusi</label>
+                        <div class="form-control bg-light small" style="min-height: 5.25rem;">
                             <?= nl2br($escape($discussion !== '' ? $discussion : 'Belum ada uraian bimbingan atau catatan diskusi.')) ?>
                         </div>
                     </div>
 
                     <div>
-                        <small class="d-block text-secondary mb-1">Rencana pencapaian</small>
-                        <div class="bg-light border rounded-3 p-2 small">
+                        <label class="form-label fw-semibold small mb-1">Rencana Pencapaian</label>
+                        <div class="form-control bg-light small" style="min-height: 5.25rem;">
                             <?= nl2br($escape($achievement !== '' ? $achievement : 'Belum ada rencana pencapaian.')) ?>
                         </div>
                     </div>

@@ -5,10 +5,10 @@ $label = 'Jadwal Seminar Proposal';
 $modalId = $modalFormId ?? ($modalId ?? 'modalForm');
 $slug    = $slug ?? '';
 
-// Data sumber jadwal mengikuti pengajuan yang memang tersimpan di database.
-$applications = $applications ?? [];
-$dosenList = $dosenList ?? [];
-$selectedApplicationId = !empty($selectedApplicationId) ? (string) $selectedApplicationId : '';
+// Data sumber jadwal mengikuti peserta yang dipilih.
+$dosenList     = $dosenList ?? [];
+$mahasiswaList = $mahasiswaList ?? [];
+
 $escape = static function ($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
@@ -22,30 +22,36 @@ foreach ($dosenList as $lecturer) {
     $dosenById[(string) $lecturer['id']] = $lecturerLabel;
 }
 
-$selectedPembimbing = '';
-$selectedApplicationLabel = '';
-foreach ($applications as $application) {
-    if ((string) $application['id'] === $selectedApplicationId) {
-        $selectedPembimbing = $dosenById[(string) ($application['pembimbing_id'] ?? '')] ?? '';
-        $selectedApplicationLabel = $application['mahasiswa'] . ' (' . $application['nim'] . ') - '
-            . ucfirst($application['jenis_sidang'] ?? 'proposal');
-        break;
-    }
-}
-
-$applicationChoices = function () use ($applications, $escape) {
+$studentChoices = function () use ($mahasiswaList, $escape) {
     $html = '';
-    foreach ($applications as $application) {
-        $label = $application['mahasiswa'] . ' (' . $application['nim'] . ') - '
-            . ucfirst($application['jenis_sidang'] ?? 'proposal');
-        $search = $label . ' ' . ($application['nim'] ?? '');
-        $html .= '<button type="button" class="list-group-item list-group-item-action text-start js-application-choice"'
-            . ' role="option" aria-selected="false" data-application-id="' . (int) $application['id'] . '"'
-            . ' data-label="' . $escape($label) . '" data-search="' . $escape($search) . '"'
-            . ' data-pembimbing-id="' . (int) ($application['pembimbing_id'] ?? 0) . '">'
-            . '<span class="d-block fw-medium">' . $escape($application['mahasiswa']) . '</span>'
-            . '<small class="d-block text-secondary">NIM: ' . $escape($application['nim'] ?? '')
-            . ' &bull; ' . $escape(ucfirst($application['jenis_sidang'] ?? 'proposal')) . '</small>'
+    foreach ($mahasiswaList as $mhs) {
+        $mhsId = (int) ($mhs['mahasiswa_id'] ?? 0);
+        $nama  = (string) ($mhs['nama'] ?? '');
+        $nim   = (string) ($mhs['nim'] ?? '');
+        $prodi = (string) ($mhs['program_studi'] ?? '');
+        $kelas = (string) ($mhs['kelas'] ?? '');
+        $label = $nama . ' (NIM: ' . $nim . ')';
+        $search = $label . ' ' . $prodi . ' ' . $kelas;
+        $studentJson = json_encode([
+            'mahasiswa_id'  => $mhsId,
+            'nama'          => $nama,
+            'nim'           => $nim,
+            'program_studi' => $prodi,
+            'kelas'         => $kelas,
+            'pembimbing_id' => (int) ($mhs['pembimbing_id'] ?? 0),
+        ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT);
+        $meta = trim($prodi . ($prodi !== '' && $kelas !== '' ? ' • ' : '') . $kelas);
+        $html .= '<button type="button" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between gap-2 text-start js-student-choice"'
+            . ' role="option" aria-selected="false"'
+            . ' data-student-id="' . $mhsId . '"'
+            . ' data-label="' . $escape($label) . '"'
+            . ' data-search="' . $escape($search) . '"'
+            . ' data-student="' . $escape($studentJson ?: '{}') . '">'
+            . '<span class="min-w-0">'
+            . '<span class="d-block fw-semibold">' . $escape($label) . '</span>'
+            . ($meta !== '' ? '<small class="d-block text-secondary">' . $escape($meta) . '</small>' : '')
+            . '</span>'
+            . '<i class="bi bi-plus-lg text-primary flex-shrink-0" aria-hidden="true"></i>'
             . '</button>';
     }
     return $html;
@@ -64,8 +70,8 @@ $dosenOptions = function () use ($dosenList, $escape) {
 $dosenDropdownOptions = function () use ($dosenList, $escape) {
     $html = '';
     foreach ($dosenList as $lecturer) {
-        $nama = (string) $lecturer['nama'];
-        $nip = (string) ($lecturer['nip'] ?? '');
+        $nama  = (string) $lecturer['nama'];
+        $nip   = (string) ($lecturer['nip'] ?? '');
         $label = $nama . ($nip !== '' ? ' (NIP: ' . $nip . ')' : '');
         $html .= '<button type="button" class="list-group-item list-group-item-action text-start js-dosen-option"'
             . ' role="option" aria-selected="false" data-dosen-id="' . (int) $lecturer['id'] . '"'
@@ -76,8 +82,6 @@ $dosenDropdownOptions = function () use ($dosenList, $escape) {
     }
     return $html;
 };
-
-$badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; font-weight: 600; padding: 4px 10px; border-radius: 6px;';
 ?>
 
 <!-- Modal Bootstrap: satu modal untuk Tambah, Edit, dan Detail -->
@@ -111,123 +115,106 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
                     <!-- fieldset disabled (diatur script) = semua input terkunci di mode Detail -->
                     <fieldset class="js-fieldset">
 
-                        <!-- ---------- Kartu 1: Informasi Pelaksanaan / Pengajuan & Jadwal ---------- -->
-                        <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
-                            <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
-                                <h6 class="fw-bold mb-0 js-edit-only" style="color: var(--primary);">Pengajuan dan Jadwal Seminar</h6>
-                                <h6 class="fw-bold mb-0 js-detail-only d-none" style="color: var(--primary);">Peserta Seminar</h6>
-                                <span class="js-edit-only" style="<?= $badgeStyle ?>">Tahap 1 dari 2</span>
-                            </div>
+                        <!-- ---------- Kartu 1: Mahasiswa (Tambah Peserta Individu) ---------- -->
+                        <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3 js-edit-only">
+                            <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Mahasiswa</h6>
 
-                            <div class="mb-3 js-edit-only">
-                                <label class="form-label fw-semibold small" style="color: var(--primary);" for="field-pendaftaran-sidang-search">
-                                    Pengajuan Seminar <span class="text-danger">*</span>
+                            <div>
+                                <label class="form-label fw-semibold small" style="color: var(--primary);" for="field-seminar-student-search">
+                                    Tambah Peserta (Individu) <span class="text-danger">*</span>
                                 </label>
-                                <div class="position-relative js-application-wrapper js-edit-only">
-                                    <input type="text" id="field-pendaftaran-sidang-search"
-                                           class="form-control js-application-search pe-5"
-                                           value="<?= htmlspecialchars($selectedApplicationLabel, ENT_QUOTES, 'UTF-8') ?>"
-                                           placeholder="Cari nama mahasiswa atau NIM..."
-                                           autocomplete="off" role="combobox" aria-expanded="false" required>
+                                <div class="position-relative js-student-wrapper">
+                                    <input type="text" id="field-seminar-student-search"
+                                           class="form-control form-control-custom bg-detail js-student-search pe-5"
+                                           placeholder="Cari nama mahasiswa atau NIM untuk ditambahkan..."
+                                           autocomplete="off" role="combobox" aria-expanded="false">
                                     <span class="position-absolute end-0 top-50 translate-middle-y me-3 pe-none text-secondary">
                                         <i class="bi bi-chevron-down js-combobox-arrow"></i>
                                     </span>
-                                    <div class="list-group position-absolute top-100 start-0 w-100 shadow-sm d-none js-application-options"
+                                    <div class="list-group position-absolute top-100 start-0 w-100 shadow-sm d-none js-student-options"
                                          role="listbox" style="z-index: 1060; max-height: 16rem; overflow-y: auto;">
-                                        <?= $applicationChoices() ?>
-                                        <div class="list-group-item small text-secondary d-none js-application-empty">Tidak ada pengajuan yang cocok.</div>
+                                        <?= $studentChoices() ?>
+                                        <div class="list-group-item small text-secondary d-none js-student-empty">Tidak ada mahasiswa yang cocok.</div>
                                     </div>
                                 </div>
-                                <input type="hidden" id="field-pendaftaran-sidang-value"
-                                       name="pendaftaran_sidang_id" class="js-edit-only js-application-select"
-                                       value="<?= (int) $selectedApplicationId ?>">
-                                <div class="form-text js-edit-only" style="font-size: .72rem;">Daftar ini diambil dari pengajuan yang belum memiliki jadwal.</div>
                             </div>
+                        </div>
 
-                            <div id="detail-peserta" class="d-flex flex-column gap-2 js-detail-only d-none"></div>
+                        <!-- ---------- Kartu 2: Peserta Seminar ---------- -->
+                        <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
+                            <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Peserta Seminar</h6>
 
-                            <!-- Mode Tambah: Lokasi, Tanggal, Jam Mulai, Jam Selesai -->
+                            <div class="js-selected-students">
+                                <div class="small text-secondary py-1 js-no-students">Belum ada peserta seminar.</div>
+                            </div>
+                        </div>
+
+                        <!-- ---------- Kartu 3: Informasi Pelaksanaan Seminar Proposal ---------- -->
+                        <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
+                            <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Informasi Pelaksanaan Seminar Proposal</h6>
+
+                            <!-- Mode Tambah & Edit -->
                             <div class="row g-3 js-edit-only">
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" for="field-lokasi">
+                                    <label class="form-label fw-semibold small" style="color: var(--primary);" for="field-lokasi">
                                         Tempat (Tautan Pertemuan) <span class="text-danger">*</span>
                                     </label>
-                                    <input type="text" id="field-lokasi" name="lokasi" class="form-control bg-detail form-control-custom" maxlength="150" required>
-                                    <div class="form-text" style="font-size: .72rem;">Pastikan ruangan tidak berbenturan jadwal lain.</div>
+                                    <input type="text" id="field-lokasi" name="lokasi"
+                                           class="form-control bg-detail form-control-custom"
+                                           placeholder="https://meet.google.com/..." maxlength="150" required>
+                                    <div class="form-text" style="font-size: .72rem;">Masukkan tautan pertemuan seminar online.</div>
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" for="field-tanggal">
+                                    <label class="form-label fw-semibold small" style="color: var(--primary);" for="field-tanggal">
                                         Tanggal Seminar <span class="text-danger">*</span>
                                     </label>
                                     <input type="date" id="field-tanggal" name="tanggal" class="form-control bg-detail form-control-custom" required>
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" for="field-jam-mulai">
+                                    <label class="form-label fw-semibold small" style="color: var(--primary);" for="field-jam-mulai">
                                         Jam Mulai <span class="text-danger">*</span>
                                     </label>
                                     <input type="time" id="field-jam-mulai" name="jam_mulai" class="form-control bg-detail form-control-custom" required>
                                 </div>
 
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" for="field-jam-selesai">
+                                    <label class="form-label fw-semibold small" style="color: var(--primary);" for="field-jam-selesai">
                                         Jam Selesai <span class="text-danger">*</span>
                                     </label>
                                     <input type="time" id="field-jam-selesai" name="jam_selesai" class="form-control bg-detail form-control-custom" required>
                                 </div>
                             </div>
-                        </div>
 
-                        <div class="card border bg-white shadow-sm rounded-3 p-4 mb-3 js-detail-only d-none">
-                            <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Informasi Pelaksanaan Sempro</h6>
-                            <div class="row g-3">
+                            <!-- Mode Detail -->
+                            <div class="row g-3 js-detail-only d-none">
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold small" style="color: var(--primary);">Tempat (Tautan Pertemuan)</label>
                                     <input type="text" id="detail-lokasi" class="form-control bg-detail form-control-custom" readonly>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" style="color: var(--primary);">Tanggal &amp; Waktu Sidang</label>
-                                    <div class="row g-2">
-                                        <div class="col-6">
-                                            <input type="text" id="detail-tanggal" class="form-control bg-detail form-control-custom text-center" readonly>
-                                        </div>
-                                        <div class="col-6">
-                                            <input type="text" id="detail-waktu" class="form-control bg-detail form-control-custom text-center" readonly>
-                                        </div>
-                                    </div>
+                                    <label class="form-label fw-semibold small" style="color: var(--primary);">Tanggal Seminar</label>
+                                    <input type="text" id="detail-tanggal" class="form-control bg-detail form-control-custom" readonly>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" style="color: var(--primary);">Jam Mulai</label>
+                                    <input type="text" id="detail-waktu" class="form-control bg-detail form-control-custom" readonly>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small" style="color: var(--primary);">Jam Selesai</label>
+                                    <input type="text" id="detail-jam-selesai" class="form-control bg-detail form-control-custom" readonly>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- ---------- Kartu Dewan Penguji ---------- -->
+                        <!-- ---------- Kartu 4: Dewan Penguji ---------- -->
                         <div class="card border bg-white shadow-sm rounded-3 p-4">
-                            <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
-                                <h6 class="fw-bold mb-0 js-edit-only" style="color: var(--primary);">Dewan Penguji</h6>
-                                <h6 class="fw-bold mb-0 js-detail-only d-none" style="color: var(--primary);">Dewan Penguji</h6>
-                                <span class="js-edit-only" style="<?= $badgeStyle ?>">Tahap 2 dari 2</span>
-                            </div>
-
-                            <div class="mb-3 js-edit-only">
-                                <label class="form-label fw-semibold small" style="color: var(--primary);" for="field-pembimbing-add">
-                                    Dosen Pembimbing <span class="text-danger">*</span>
-                                </label>
-                                <div class="position-relative">
-                                    <input type="text" id="field-pembimbing-add"
-                                           class="form-control bg-detail form-control-custom pe-5"
-                                           value="<?= htmlspecialchars($selectedPembimbing, ENT_QUOTES, 'UTF-8') ?>"
-                                           placeholder="Otomatis dari pengajuan seminar..."
-                                           role="combobox" aria-expanded="false" aria-readonly="true" readonly>
-                                    <span class="position-absolute end-0 top-50 translate-middle-y me-3 pe-none text-secondary">
-                                        <i class="bi bi-chevron-down"></i>
-                                    </span>
-                                </div>
-                                <div class="form-text" style="font-size: .72rem;">Dosen pembimbing diambil otomatis dari pengajuan mahasiswa.</div>
-                            </div>
+                            <h6 class="fw-bold pb-2 mb-3 border-bottom" style="color: var(--primary);">Dewan Penguji</h6>
 
                             <div class="mb-3 js-edit-only">
                                 <label class="form-label fw-semibold small" style="color: var(--primary);" for="field-penguji1-search">
-                                    Dosen Penguji 1 (Ketua Penguji) <span class="text-danger js-edit-only">*</span>
+                                    Dosen Penguji 1 (Ketua Penguji) <span class="text-danger">*</span>
                                 </label>
                                 <div class="position-relative js-examiner-wrapper">
                                     <input type="text" id="field-penguji1-search"
@@ -246,13 +233,12 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
                                 <select id="field-penguji1" name="penguji1" class="d-none js-penguji" tabindex="-1" aria-hidden="true">
                                     <?= $dosenOptions() ?>
                                 </select>
-                                <div class="form-text js-edit-only" style="font-size: .72rem;">Bertanggung jawab memimpin jalannya seminar.</div>
+                                <div class="form-text" style="font-size: .72rem;">Bertanggung jawab memimpin jalannya sesi seminar.</div>
                             </div>
 
-                            <!-- Mode Tambah: Penguji 2 & 3 bersebelahan -->
                             <div class="row g-3 js-edit-only">
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" for="field-penguji2-search">
+                                    <label class="form-label fw-semibold small" style="color: var(--primary);" for="field-penguji2-search">
                                         Dosen Penguji 2 <span class="text-danger">*</span>
                                     </label>
                                     <div class="position-relative js-examiner-wrapper">
@@ -274,7 +260,7 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
                                     </select>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" for="field-penguji3-search">
+                                    <label class="form-label fw-semibold small" style="color: var(--primary);" for="field-penguji3-search">
                                         Dosen Penguji 3 <span class="text-danger">*</span>
                                     </label>
                                     <div class="position-relative js-examiner-wrapper">
@@ -302,13 +288,15 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
                                     <label class="form-label fw-semibold small" style="color: var(--primary);">Dosen Penguji 1 (Ketua Penguji)</label>
                                     <input type="text" id="detail-penguji1" class="form-control bg-detail form-control-custom" readonly>
                                 </div>
-                                <div class="mb-3">
-                                    <label class="form-label fw-semibold small" style="color: var(--primary);">Dosen Penguji 2</label>
-                                    <input type="text" id="detail-penguji2" class="form-control bg-detail form-control-custom" readonly>
-                                </div>
-                                <div>
-                                    <label class="form-label fw-semibold small" style="color: var(--primary);">Dosen Penguji 3</label>
-                                    <input type="text" id="detail-penguji3" class="form-control bg-detail form-control-custom" readonly>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small" style="color: var(--primary);">Dosen Penguji 2</label>
+                                        <input type="text" id="detail-penguji2" class="form-control bg-detail form-control-custom" readonly>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small" style="color: var(--primary);">Dosen Penguji 3</label>
+                                        <input type="text" id="detail-penguji3" class="form-control bg-detail form-control-custom" readonly>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -316,7 +304,7 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
                     </fieldset>
                 </div>
 
-                <!-- FOOTER MODAL (hanya tampil di mode Tambah) -->
+                <!-- FOOTER MODAL (tetap seperti adanya) -->
                 <div class="modal-footer px-4 py-2 bg-white border-top d-flex justify-content-between align-items-center js-edit-only">
                     <div class="text-muted small">
                         <i class="bi bi-info-circle me-1"></i> ( <span class="text-danger">*</span> ) Bidang bertanda bintang wajib diisi lengkap.
@@ -340,360 +328,301 @@ $badgeStyle = 'background: #e8f0fa; color: var(--primary); font-size: .7rem; fon
     </div>
 </div>
 
-
-<!-- Combobox pengajuan dan dosen untuk penjadwalan seminar. -->
+<!-- Combobox pengajuan, peserta individu, dan dosen untuk penjadwalan seminar. -->
 <script>
     (function () {
         var modalEl = document.getElementById('<?= $modalId ?>');
         if (!modalEl) return;
 
-        var applicationValue = modalEl.querySelector('.js-application-select');
-        var applicationInput = modalEl.querySelector('.js-application-search');
-        var applicationChoices = Array.prototype.slice.call(modalEl.querySelectorAll('.js-application-choice'));
-        var advisorInput = modalEl.querySelector('#field-pembimbing-add');
-        var advisorLabels = <?= json_encode($dosenById, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
-        var penguji = Array.prototype.slice.call(modalEl.querySelectorAll('.js-penguji'));
-        var examinerSearchInputs = Array.prototype.slice.call(modalEl.querySelectorAll('.js-penguji-search'));
-        var combos = [];
-        var editingApplication = null;
+        var form              = modalEl.querySelector('.js-form');
+        var studentWrap       = modalEl.querySelector('.js-student-wrapper');
+        var studentSearch     = modalEl.querySelector('.js-student-search');
+        var studentList       = modalEl.querySelector('.js-student-options');
+        var studentEmpty      = modalEl.querySelector('.js-student-empty');
+        var studentItems      = Array.prototype.slice.call(modalEl.querySelectorAll('.js-student-choice'));
+        var selectedBox       = modalEl.querySelector('.js-selected-students');
+        var emptyStudentsMsg  = modalEl.querySelector('.js-no-students');
 
-        function createCombobox(wrapper, input, options, empty, choices, choiceSelector, select, valueAttribute, onInput, onChoose) {
-            var arrow = wrapper.querySelector('.js-combobox-arrow');
-            var combo = {
-                wrapper: wrapper,
-                input: input,
-                options: options,
-                empty: empty,
-                choices: choices,
-                select: select,
-                toggle: function (open) {
-                    options.classList.toggle('d-none', !open);
-                    if (arrow) arrow.classList.toggle('is-open', open);
-                    input.setAttribute('aria-expanded', open ? 'true' : 'false');
-                },
-                filter: function (open) {
-                    var query = input.value.trim().toLocaleLowerCase();
-                    var matches = 0;
-                    choices.forEach(function (choice) {
-                        var available = choice.getAttribute('aria-disabled') !== 'true';
-                        var searchableText = choice.dataset.search || choice.textContent;
-                        var visible = available && searchableText.toLocaleLowerCase().indexOf(query) !== -1;
-                        choice.classList.toggle('d-none', !visible);
-                        if (visible) matches++;
-                    });
-                    if (empty) empty.classList.toggle('d-none', matches > 0);
-                    if (typeof open === 'boolean') combo.toggle(open);
-                },
-                markSelected: function () {
-                    choices.forEach(function (choice) {
-                        var selected = choice.dataset[valueAttribute] === select.value;
-                        choice.classList.toggle('active', selected);
-                        choice.setAttribute('aria-selected', selected ? 'true' : 'false');
-                    });
-                },
-                restore: function () {
-                    var option = select.options
-                        ? select.options[select.selectedIndex]
-                        : choices.filter(function (choice) {
-                            return choice.dataset[valueAttribute] === select.value;
-                        })[0];
-                    input.value = select.value && option
-                        ? (option.dataset.label || option.textContent.trim())
-                        : '';
-                    input.setCustomValidity('');
-                    combo.filter(false);
+        var selects           = Array.prototype.slice.call(modalEl.querySelectorAll('.js-penguji'));
+        var currentMode       = 'add';
+        var initialParticipants = <?= json_encode(
+            array_values($selectedParticipants ?? []),
+            JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+        ) ?>;
+        var useInitialParticipants = initialParticipants.length > 0;
+
+        function escapeHtml(text) {
+            return String(text || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function setArrow(wrapper, open) {
+            var arrow = wrapper ? wrapper.querySelector('.js-combobox-arrow') : null;
+            if (!arrow) return;
+            arrow.classList.toggle('bi-chevron-down', !open);
+            arrow.classList.toggle('bi-chevron-up', open);
+        }
+
+        function syncSelectedStudentChoices() {
+            var activeIds = {};
+            selectedBox.querySelectorAll('.js-selected-student').forEach(function (item) {
+                activeIds[String(item.dataset.selectedStudentId)] = true;
+            });
+
+            studentItems.forEach(function (choice) {
+                var id = String(choice.dataset.studentId || '');
+                var already = !!activeIds[id];
+                choice.disabled = already;
+                choice.classList.toggle('disabled', already);
+            });
+
+            var rows = selectedBox.querySelectorAll('.js-selected-student');
+            if (emptyStudentsMsg) {
+                emptyStudentsMsg.classList.toggle('d-none', rows.length > 0);
+            }
+            rows.forEach(function (rowEl) {
+                var removeBtn = rowEl.querySelector('.js-remove-student');
+                if (removeBtn) {
+                    removeBtn.classList.toggle('d-none', currentMode === 'detail');
                 }
-            };
+            });
+            syncExaminers();
+        }
 
-            input.addEventListener('click', function () {
-                if (input.readOnly || input.disabled) {
-                    combo.toggle(false);
+        function clearSelectedStudents() {
+            selectedBox.querySelectorAll('.js-selected-student').forEach(function (el) {
+                el.remove();
+            });
+            syncSelectedStudentChoices();
+        }
+
+        function addSelectedStudent(student) {
+            if (!student) return;
+            var id = parseInt(student.mahasiswa_id || student.id || 0, 10);
+            if (!id) return;
+            if (selectedBox.querySelector('.js-selected-student[data-selected-student-id="' + id + '"]')) {
+                return;
+            }
+
+            var metaParts = ['NIM ' + (student.nim || '-')];
+            if (student.program_studi) metaParts.push(student.program_studi);
+            if (student.kelas) metaParts.push(student.kelas);
+
+            var rowEl = document.createElement('div');
+            rowEl.className = 'd-flex align-items-center gap-3 border-bottom py-2 js-selected-student';
+            rowEl.dataset.selectedStudentId = String(id);
+            rowEl.dataset.pembimbingId = String(student.pembimbing_id || 0);
+            rowEl.innerHTML =
+                '<input type="hidden" name="mahasiswa_ids[]" value="' + id + '">' +
+                '<div class="flex-grow-1 min-w-0">' +
+                    '<div class="fw-semibold">' + escapeHtml(student.nama || '-') + '</div>' +
+                    '<div class="small text-secondary">' + escapeHtml(metaParts.join(' • ')) + '</div>' +
+                '</div>' +
+                '<button type="button" class="btn btn-link text-danger p-1 js-remove-student flex-shrink-0" title="Hapus peserta" aria-label="Hapus peserta">' +
+                    '<i class="bi bi-x-lg"></i>' +
+                '</button>';
+
+            rowEl.querySelector('.js-remove-student').addEventListener('click', function () {
+                rowEl.remove();
+                syncSelectedStudentChoices();
+            });
+
+            selectedBox.appendChild(rowEl);
+            syncSelectedStudentChoices();
+        }
+
+        function setParticipants(list) {
+            clearSelectedStudents();
+            (list || []).forEach(function (student) {
+                addSelectedStudent(student);
+            });
+        }
+
+        function openStudents(open) {
+            if (!studentList || !studentSearch) return;
+            studentList.classList.toggle('d-none', !open);
+            studentSearch.setAttribute('aria-expanded', open ? 'true' : 'false');
+            setArrow(studentWrap, open);
+        }
+
+        function filterStudents(showAll) {
+            if (!studentSearch || !studentEmpty) return;
+            var query = showAll ? '' : studentSearch.value.trim().toLowerCase();
+            var matches = 0;
+            studentItems.forEach(function (item) {
+                var text = (item.dataset.search || '').toLowerCase();
+                var matched = query === '' || text.indexOf(query) !== -1;
+                item.classList.toggle('d-none', !matched);
+                if (matched) matches++;
+            });
+            studentEmpty.classList.toggle('d-none', matches > 0);
+        }
+
+        function syncExaminers() {
+            var pembimbingIds = Array.prototype.map.call(
+                selectedBox.querySelectorAll('.js-selected-student'),
+                function (row) { return String(row.dataset.pembimbingId || ''); }
+            ).filter(Boolean);
+            selects.forEach(function (select) {
+                if (pembimbingIds.indexOf(select.value) !== -1) select.value = '';
+            });
+
+            var chosen = selects.map(function (s) { return s.value; }).filter(Boolean);
+            selects.forEach(function (select) {
+                Array.prototype.forEach.call(select.options, function (option) {
+                    if (!option.value) return;
+                    var usedElsewhere = option.value !== select.value && chosen.indexOf(option.value) !== -1;
+                    option.disabled = usedElsewhere || pembimbingIds.indexOf(option.value) !== -1;
+                });
+                syncExaminerSearch(select);
+            });
+        }
+
+        function syncExaminerSearch(select) {
+            var searchInput = modalEl.querySelector('.js-penguji-search[data-select-id="' + select.id + '"]');
+            if (!searchInput) return;
+            var opt = select.options[select.selectedIndex];
+            searchInput.value = (opt && opt.value) ? opt.text : '';
+            searchInput.setCustomValidity('');
+        }
+
+        if (studentSearch) {
+            studentSearch.addEventListener('focus', function () {
+                filterStudents(true);
+                openStudents(true);
+            });
+            studentSearch.addEventListener('input', function () {
+                filterStudents(false);
+                openStudents(true);
+            });
+            studentItems.forEach(function (item) {
+                item.addEventListener('click', function () {
+                    if (item.disabled) return;
+                    try {
+                        addSelectedStudent(JSON.parse(item.dataset.student || '{}'));
+                    } catch (e) {}
+                    studentSearch.value = '';
+                    openStudents(false);
+                });
+            });
+        }
+
+        modalEl.querySelectorAll('.js-examiner-wrapper').forEach(function (wrapper) {
+            var searchInput = wrapper.querySelector('.js-penguji-search');
+            var optionsBox  = wrapper.querySelector('.js-examiner-options');
+            var emptyItem   = wrapper.querySelector('.js-examiner-empty');
+            var optionBtns  = Array.prototype.slice.call(wrapper.querySelectorAll('.js-dosen-option'));
+            var select      = document.getElementById(searchInput.dataset.selectId);
+
+            function openList(open) {
+                optionsBox.classList.toggle('d-none', !open);
+                searchInput.setAttribute('aria-expanded', open ? 'true' : 'false');
+                setArrow(wrapper, open);
+            }
+
+            function filterList(showAll) {
+                var query = showAll ? '' : searchInput.value.trim().toLowerCase();
+                var matches = 0;
+                optionBtns.forEach(function (btn) {
+                    var id = btn.dataset.dosenId;
+                    var selOpt = Array.prototype.find.call(select.options, function (o) { return o.value === id; });
+                    var disabled = !selOpt || selOpt.disabled;
+                    btn.disabled = disabled;
+                    btn.classList.toggle('disabled', disabled);
+                    var matched = query === '' || (btn.dataset.search || '').toLowerCase().indexOf(query) !== -1;
+                    btn.classList.toggle('d-none', !matched);
+                    if (matched) matches++;
+                });
+                emptyItem.classList.toggle('d-none', matches > 0);
+            }
+
+            searchInput.addEventListener('focus', function () {
+                filterList(true);
+                openList(true);
+            });
+            searchInput.addEventListener('input', function () {
+                select.value = '';
+                filterList(false);
+                openList(true);
+                syncExaminers();
+            });
+            optionBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    if (btn.disabled) return;
+                    select.value = btn.dataset.dosenId;
+                    openList(false);
+                    syncExaminers();
+                });
+            });
+            document.addEventListener('click', function (e) {
+                if (!wrapper.contains(e.target)) openList(false);
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            if (studentWrap && !studentWrap.contains(e.target)) openStudents(false);
+        });
+
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                var count = selectedBox.querySelectorAll('.js-selected-student').length;
+                if (count === 0) {
+                    if (currentMode === 'edit') {
+                        if (!confirm('Semua peserta telah dihapus. Menyimpan perubahan ini akan menghapus jadwal seminar ini. Lanjutkan?')) {
+                            e.preventDefault();
+                        }
+                        return;
+                    }
+                    e.preventDefault();
+                    if (studentSearch) {
+                        studentSearch.setCustomValidity('Minimal 1 peserta seminar harus dipilih.');
+                        studentSearch.reportValidity();
+                    }
                     return;
                 }
-                var open = options.classList.contains('d-none');
-                combo.filter(open);
-            });
-            input.addEventListener('input', function () {
-                if (input.readOnly || input.disabled) return;
-                onInput(combo);
-                combo.filter(true);
-            });
-            input.addEventListener('keydown', function (event) {
-                if (event.key === 'Escape') {
-                    combo.toggle(false);
-                } else if (event.key === 'Enter' && !options.classList.contains('d-none')) {
-                    event.preventDefault();
-                    var firstChoice = choices.filter(function (choice) {
-                        return !choice.classList.contains('d-none');
-                    })[0];
-                    if (firstChoice) onChoose(combo, firstChoice);
-                }
-            });
-            options.addEventListener('click', function (event) {
-                var choice = event.target.closest(choiceSelector);
-                if (choice && options.contains(choice) && choice.getAttribute('aria-disabled') !== 'true') {
-                    onChoose(combo, choice);
-                }
-            });
-
-            combos.push(combo);
-            return combo;
-        }
-
-        var applicationCombo = createCombobox(
-            modalEl.querySelector('.js-application-wrapper'),
-            applicationInput,
-            modalEl.querySelector('.js-application-options'),
-            modalEl.querySelector('.js-application-empty'),
-            applicationChoices,
-            '.js-application-choice',
-            applicationValue,
-            'applicationId',
-            function (combo) {
-                applicationValue.value = '';
-                combo.input.setCustomValidity(combo.input.value.trim()
-                    ? 'Pilih pengajuan dari rekomendasi yang tersedia.'
-                    : '');
-                refreshScheduleFields();
-            },
-            function (combo, choice) {
-                applicationValue.value = choice.dataset.applicationId;
-                combo.input.value = choice.dataset.label;
-                combo.input.setCustomValidity('');
-                combo.markSelected();
-                applicationValue.dispatchEvent(new Event('change', { bubbles: true }));
-                combo.toggle(false);
-            }
-        );
-
-        var examinerCombos = examinerSearchInputs.map(function (input) {
-            var select = modalEl.querySelector('#' + input.dataset.selectId);
-            var wrapper = input.closest('.js-examiner-wrapper');
-            return createCombobox(
-                wrapper,
-                input,
-                wrapper.querySelector('.js-examiner-options'),
-                wrapper.querySelector('.js-examiner-empty'),
-                Array.prototype.slice.call(wrapper.querySelectorAll('.js-dosen-option')),
-                '.js-dosen-option',
-                select,
-                'dosenId',
-                function (combo) {
-                    combo.select.value = '';
-                    combo.input.setCustomValidity(combo.input.value.trim()
-                        ? 'Pilih dosen dari rekomendasi yang tersedia.'
-                        : '');
-                    refreshExaminers();
-                },
-                function (combo, choice) {
-                    combo.select.value = choice.dataset.dosenId;
-                    combo.input.value = choice.dataset.label;
-                    combo.input.setCustomValidity('');
-                    combo.markSelected();
-                    refreshExaminers();
-                    combo.toggle(false);
-                }
-            );
-        });
-
-        function getSelectedApplication() {
-            if (editingApplication && editingApplication.id === applicationValue.value) {
-                return editingApplication;
-            }
-            return applicationChoices.filter(function (choice) {
-                return choice.dataset.applicationId === applicationValue.value;
-            }).map(function (choice) {
-                return {
-                    id: choice.dataset.applicationId,
-                    pembimbingId: choice.dataset.pembimbingId,
-                    advisorLabel: advisorLabels[choice.dataset.pembimbingId] || ''
-                };
-            })[0] || null;
-        }
-
-        function refreshExaminers() {
-            var selectedApplication = getSelectedApplication();
-            var pembimbingId = selectedApplication ? selectedApplication.pembimbingId : '';
-            penguji.forEach(function (select) {
-                Array.prototype.forEach.call(select.options, function (option) {
-                    if (option.value === '') return;
-                    option.disabled = option.value === pembimbingId || penguji.some(function (other) {
-                        return other !== select && other.value === option.value;
-                    });
-                });
-                if (select.selectedOptions.length && select.selectedOptions[0].disabled) {
-                    select.value = '';
-                    var relatedInput = modalEl.querySelector('[data-select-id="' + select.id + '"]');
-                    if (relatedInput) {
-                        relatedInput.value = '';
-                        relatedInput.setCustomValidity('');
+                for (var i = 0; i < selects.length; i++) {
+                    if (!selects[i].value) {
+                        e.preventDefault();
+                        var si = modalEl.querySelector('.js-penguji-search[data-select-id="' + selects[i].id + '"]');
+                        if (si) {
+                            si.setCustomValidity('Pilih dosen penguji dari daftar.');
+                            si.reportValidity();
+                        }
+                        return;
                     }
                 }
-
-                var combo = examinerCombos.filter(function (item) {
-                    return item.select === select;
-                })[0];
-                if (combo) {
-                    combo.choices.forEach(function (choice) {
-                        var matchingOption = Array.prototype.filter.call(select.options, function (option) {
-                            return option.value === choice.dataset.dosenId;
-                        })[0];
-                        var unavailable = !matchingOption || matchingOption.disabled;
-                        choice.setAttribute('aria-disabled', unavailable ? 'true' : 'false');
-                        choice.classList.toggle('disabled', unavailable);
-                    });
-                    combo.markSelected();
-                    combo.filter();
-                }
             });
         }
-
-        function refreshScheduleFields() {
-            var selectedApplication = getSelectedApplication();
-            if (advisorInput) advisorInput.value = selectedApplication ? selectedApplication.advisorLabel : '';
-            applicationCombo.markSelected();
-            refreshExaminers();
-        }
-
-        function syncApplicationSelection() {
-            var choice = applicationChoices.filter(function (item) {
-                return item.dataset.applicationId === applicationValue.value;
-            })[0];
-            applicationInput.value = applicationValue.value && choice
-                ? choice.dataset.label
-                : '';
-            applicationInput.setCustomValidity('');
-            refreshScheduleFields();
-        }
-
-        applicationValue.addEventListener('change', syncApplicationSelection);
-        penguji.forEach(function (select) { select.addEventListener('change', refreshExaminers); });
 
         modalEl.addEventListener('form:filled', function (event) {
-            var mode = event.detail ? event.detail.mode : 'add';
-            var row = event.detail ? event.detail.row : null;
-            editingApplication = null;
-            var participantContainer = modalEl.querySelector('#detail-peserta');
-            if (participantContainer) {
-                participantContainer.textContent = '';
-                var participants = row && Array.isArray(row.peserta) ? row.peserta : [];
-                if (!participants.length && row && row.mahasiswa) {
-                    participants = [{
-                        nama: row.mahasiswa,
-                        nim: row.nim || '',
-                        program_studi: row.prodi || '',
-                        kelas: row.kelas || ''
-                    }];
+            var detail = event.detail || {};
+            currentMode = detail.mode || 'add';
+            var row = detail.row || null;
+
+            if (currentMode === 'add') {
+                if (studentSearch) studentSearch.value = '';
+                clearSelectedStudents();
+                if (useInitialParticipants) {
+                    setParticipants(initialParticipants);
+                    useInitialParticipants = false;
                 }
+                syncExaminers();
+            } else if (row) {
+                setParticipants(row.peserta || []);
+                syncExaminers();
 
-                if (mode === 'detail') {
-                    participants.forEach(function (participant, index) {
-                        var card = document.createElement('div');
-                        card.className = 'border rounded-3 p-3';
-                        card.style.borderColor = 'var(--color-border)';
-
-                        var identity = document.createElement('div');
-                        identity.className = 'd-flex align-items-center gap-2 mb-2';
-
-                        var number = document.createElement('span');
-                        number.className = 'd-inline-flex align-items-center justify-content-center rounded-circle text-white small flex-shrink-0';
-                        number.style.cssText = 'width: 28px; height: 28px; background: var(--primary);';
-                        number.textContent = String(index + 1);
-
-                        var nameBlock = document.createElement('div');
-                        var name = document.createElement('div');
-                        name.className = 'fw-semibold small';
-                        name.textContent = participant.nama || '-';
-                        var nim = document.createElement('small');
-                        nim.className = 'd-block text-muted';
-                        nim.textContent = 'NIM: ' + (participant.nim || '-');
-                        nameBlock.append(name, nim);
-                        identity.append(number, nameBlock);
-
-                        var fields = document.createElement('div');
-                        fields.className = 'row g-2';
-                        [
-                            ['Program Studi', participant.program_studi],
-                            ['Kelas', participant.kelas]
-                        ].forEach(function (field) {
-                            var column = document.createElement('div');
-                            column.className = 'col-md-6';
-
-                            var label = document.createElement('label');
-                            label.className = 'form-label small mb-1';
-                            label.textContent = field[0];
-
-                            var value = document.createElement('input');
-                            value.type = 'text';
-                            value.className = 'form-control form-control-sm bg-detail form-control-custom';
-                            value.readOnly = true;
-                            value.value = field[1] || '-';
-
-                            column.append(label, value);
-                            fields.appendChild(column);
-                        });
-
-                        card.append(identity, fields);
-                        participantContainer.appendChild(card);
-                    });
+                if (currentMode === 'detail') {
+                    var setVal = function (sel, val) {
+                        var el = modalEl.querySelector(sel);
+                        if (el) el.value = val;
+                    };
+                    setVal('#detail-jam-selesai', row.jam_selesai ? row.jam_selesai + ' WIB' : '-');
                 }
             }
-
-            applicationInput.readOnly = mode === 'edit';
-            applicationInput.setAttribute('aria-readonly', mode === 'edit' ? 'true' : 'false');
-
-            if (mode === 'edit' && row) {
-                var applicationId = String(row.pendaftaran_sidang_id || applicationValue.value);
-                var jenisSidang = String(row.jenis_sidang || 'proposal');
-                var applicationLabel = (row.mahasiswa || '') + ' (' + (row.nim || '') + ') - '
-                    + jenisSidang.charAt(0).toUpperCase() + jenisSidang.slice(1);
-                var advisorLabel = row.pembimbing || '';
-                if (row.pembimbing_nip) advisorLabel += ' (NIP: ' + row.pembimbing_nip + ')';
-                if (!advisorLabel && row.pembimbing_id) {
-                    advisorLabel = advisorLabels[String(row.pembimbing_id)] || '';
-                }
-                editingApplication = {
-                    id: applicationId,
-                    label: applicationLabel,
-                    pembimbingId: String(row.pembimbing_id || ''),
-                    advisorLabel: advisorLabel
-                };
-                applicationValue.value = applicationId;
-                applicationInput.value = applicationLabel;
-            } else {
-                var applicationChoice = applicationChoices.filter(function (choice) {
-                    return choice.dataset.applicationId === applicationValue.value;
-                })[0];
-                applicationInput.value = applicationValue.value && applicationChoice
-                    ? applicationChoice.dataset.label
-                    : '';
-            }
-            applicationInput.setCustomValidity('');
-            applicationCombo.markSelected();
-            examinerSearchInputs.forEach(function (input) {
-                var select = modalEl.querySelector('#' + input.dataset.selectId);
-                var option = select.options[select.selectedIndex];
-                input.value = select.value && option ? option.textContent.trim() : '';
-                input.setCustomValidity('');
-            });
-            examinerCombos.forEach(function (combo) { combo.markSelected(); });
-            refreshScheduleFields();
         });
-
-        document.addEventListener('click', function (event) {
-            combos.forEach(function (combo) {
-                if (!combo.wrapper.contains(event.target)) {
-                    combo.toggle(false);
-                    if (combo === applicationCombo && editingApplication) {
-                        combo.input.value = editingApplication.label;
-                        combo.input.setCustomValidity('');
-                    } else {
-                        combo.restore();
-                    }
-                }
-            });
-        });
-
-        refreshScheduleFields();
     })();
 </script>

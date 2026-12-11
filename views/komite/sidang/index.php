@@ -44,6 +44,8 @@ $searchPlaceholder = 'Cari nama mahasiswa, nim, atau dosen...';
 $itemLabel         = 'sidang';
 $modalFormId       = 'modalForm' . $modalName;
 $applications      = $applications ?? [];
+$ruanganList       = $ruanganList ?? [];
+$mahasiswaList     = $mahasiswaList ?? [];
 $selectedApplicationId = !empty($selectedApplicationId) ? (string) $selectedApplicationId : '';
 
 // ====================================================================
@@ -183,7 +185,6 @@ if (is_file($formFile)) {
                 <div class="d-flex justify-content-end pt-4 pb-3">
                     <button type="button" class="btn btn-sidang px-3 d-flex align-items-center gap-2"
                             style="border-radius: 8px; font-size: 14px;"
-                            <?= empty($applications) ? 'disabled title="Belum ada pengajuan yang dapat dijadwalkan."' : '' ?>
                             data-mode="add" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
                         <i class="bi bi-plus-lg"></i> Tambah Data
                     </button>
@@ -201,7 +202,6 @@ if (is_file($formFile)) {
                             <p class="mt-3 mb-3 text-muted">Belum ada <?= htmlspecialchars($itemLabel) ?>.</p>
                             <button type="button" class="btn btn-sidang btn-sm px-3"
                                     style="border-radius: 8px; font-size: 14px;"
-                                    <?= empty($applications) ? 'disabled title="Belum ada pengajuan yang dapat dijadwalkan."' : '' ?>
                                     data-mode="add" data-bs-toggle="modal" data-bs-target="#<?= $modalFormId ?>">
                                 <i class="bi bi-plus-lg"></i> Tambah Data
                             </button>
@@ -239,6 +239,7 @@ if (is_file($formFile)) {
                                         'peserta' => $row['peserta'] ?? [],
                                         'waktu_finalisasi' => $row['waktu_finalisasi'] ?? null,
                                         'lokasi' => $row['tempat'] ?? '',
+                                        'ruangan_id' => $row['ruangan_id'] ?? '',
                                         'tanggal' => $row['tanggal_value'] ?? '',
                                         'jam_mulai' => $row['waktu'] ?? '',
                                         'jam_selesai' => $row['jam_selesai'] ?? '',

@@ -33,8 +33,7 @@ $slug    = $slug ?? 'komite/gedung';
                 <div class="modal-body px-4 py-2 bg-light scroll-thin">
                     <fieldset class="js-fieldset">
 
-                        <div class="card border bg-white shadow-sm rounded-3 p-4">
-                            <h6 class="fw-bold mb-3" style="color: var(--primary);">Data <?= htmlspecialchars($label) ?></h6>
+                        <div class="card border bg-white shadow-sm rounded-3 p-4">                            
 
                             <div class="row g-3 mb-3">
                                 <div class="col-md-4">
@@ -60,16 +59,16 @@ $slug    = $slug ?? 'komite/gedung';
                                     Status <span class="text-danger js-edit-only">*</span>
                                 </label>
                                 <div class="row g-3">
-                                    <div class="col-6">
+                                    <div class="col-6 js-status-choice">
                                         <input type="radio" class="btn-check" name="status" id="statusAktifGedung" value="aktif" checked>
-                                        <label class="status-option" for="statusAktifGedung">
+                                        <label class="status-option bg-detail form-control-custom" for="statusAktifGedung">
                                             <span class="radio-dot"></span>
                                             <i class="bi bi-circle-fill text-success" style="font-size: .6rem;"></i> Aktif
                                         </label>
                                     </div>
-                                    <div class="col-6">
+                                    <div class="col-6 js-status-choice">
                                         <input type="radio" class="btn-check" name="status" id="statusNonaktifGedung" value="nonaktif">
-                                        <label class="status-option" for="statusNonaktifGedung">
+                                        <label class="status-option bg-detail form-control-custom" for="statusNonaktifGedung">
                                             <span class="radio-dot"></span>
                                             <i class="bi bi-circle-fill text-danger" style="font-size: .6rem;"></i> Nonaktif
                                         </label>

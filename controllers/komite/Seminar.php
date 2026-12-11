@@ -41,6 +41,22 @@ class Seminar
             $month = date('Y-m');
         }
 
+        $selectedApplicationId = (int) ($_GET['pendaftaran_sidang_id'] ?? 0);
+        $selectedApplication = $selectedApplicationId > 0
+            ? $this->model->getPengajuanSeminarById($selectedApplicationId)
+            : null;
+        $selectedParticipants = [];
+        if ($selectedApplication !== null) {
+            $selectedParticipants[] = [
+                'mahasiswa_id' => (int) $selectedApplication['mahasiswa_id'],
+                'nama' => $selectedApplication['mahasiswa'],
+                'nim' => $selectedApplication['nim'],
+                'program_studi' => $selectedApplication['prodi'] ?? '',
+                'kelas' => $selectedApplication['kelas'] ?? '',
+                'pembimbing_id' => (int) ($selectedApplication['pembimbing_id'] ?? 0),
+            ];
+        }
+
         $this->load->view('views/komite/seminar/index.php', [
             'slug' => 'komite/seminar',
             'rows' => $rows,
@@ -54,7 +70,9 @@ class Seminar
             'formatTanggal' => fn($date) => $this->formatTanggal($date),
             'applications' => $this->model->getAllPengajuanSeminar('', 'tanggal_asc', 100, 0),
             'dosenList' => $this->model->getDosenList(),
-            'selectedApplicationId' => (int) ($_GET['pendaftaran_sidang_id'] ?? 0),
+            'mahasiswaList' => $this->model->getMahasiswaList(),
+            'selectedApplicationId' => $selectedApplicationId,
+            'selectedParticipants' => $selectedParticipants,
             'events' => $this->model->getEventsByMonth($month),
             'upcoming' => $this->model->getUpcoming(),
             'periode' => $this->model->getPeriode(),
@@ -64,15 +82,9 @@ class Seminar
 
     public function store()
     {
-        $data = $this->collectInput();
+        $data = $this->collectInput(true);
         if ($data === null) {
             $this->flash('danger', 'Data jadwal seminar belum lengkap atau tidak valid.');
-            $this->redirect();
-        }
-
-        $application = $this->model->getPengajuanSeminarById($data['pendaftaran_sidang_id']);
-        if ($application === null) {
-            $this->flash('danger', 'Pengajuan seminar tidak ditemukan, belum diterima, atau sudah dijadwalkan.');
             $this->redirect();
         }
 
@@ -101,15 +113,19 @@ class Seminar
             return;
         }
 
-        $data = $this->collectInput();
-        if ($data === null || (int) $data['pendaftaran_sidang_id'] !== (int) $existing['pendaftaran_sidang_id']) {
+        $data = $this->collectInput(false);
+        if ($data === null) {
             $this->flash('danger', 'Data jadwal seminar belum lengkap atau tidak valid.');
             $this->redirect();
         }
 
         try {
-            $this->model->updateSeminar((int) $id, $data);
-            $this->flash('success', 'Jadwal seminar berhasil diperbarui.');
+            $result = $this->model->updateSeminar((int) $id, $data);
+            if ($result === 'deleted') {
+                $this->flash('success', 'Jadwal seminar berhasil dihapus karena seluruh peserta dihapus.');
+            } else {
+                $this->flash('success', 'Jadwal seminar berhasil diperbarui.');
+            }
         } catch (Throwable $e) {
             $this->flash('danger', 'Gagal memperbarui jadwal seminar: ' . $e->getMessage());
         }
@@ -117,10 +133,24 @@ class Seminar
         $this->redirect();
     }
 
-    private function collectInput()
+    private function collectInput(bool $requireParticipants = true)
     {
+        $rawPeserta = $_POST['mahasiswa_ids'] ?? [];
+        $pesertaIds = [];
+        if (is_array($rawPeserta)) {
+            foreach ($rawPeserta as $pid) {
+                if (ctype_digit((string) $pid) && (int) $pid > 0) {
+                    $pesertaIds[] = (int) $pid;
+                }
+            }
+        }
+        $pesertaIds = array_values(array_unique($pesertaIds));
+
+        if (!$requireParticipants && $pesertaIds === []) {
+            return ['mahasiswa_ids' => []];
+        }
+
         $data = [
-            'pendaftaran_sidang_id' => trim((string) ($_POST['pendaftaran_sidang_id'] ?? '')),
             'lokasi' => trim((string) ($_POST['lokasi'] ?? '')),
             'tanggal' => trim((string) ($_POST['tanggal'] ?? '')),
             'jam_mulai' => trim((string) ($_POST['jam_mulai'] ?? '')),
@@ -136,7 +166,11 @@ class Seminar
             }
         }
 
-        foreach (['pendaftaran_sidang_id', 'penguji1', 'penguji2', 'penguji3'] as $idField) {
+        if ($requireParticipants && $pesertaIds === []) {
+            return null;
+        }
+
+        foreach (['penguji1', 'penguji2', 'penguji3'] as $idField) {
             if (!ctype_digit($data[$idField]) || (int) $data[$idField] < 1) {
                 return null;
             }
@@ -157,6 +191,8 @@ class Seminar
         if (strtotime($data['jam_selesai']) <= strtotime($data['jam_mulai'])) {
             return null;
         }
+
+        $data['mahasiswa_ids'] = $pesertaIds;
 
         return $data;
     }

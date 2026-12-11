@@ -44,13 +44,12 @@ class TopikDosen
         $namaTopik = isset($_POST['nama_topik']) && is_string($_POST['nama_topik'])
             ? trim($_POST['nama_topik'])
             : '';
-        $titles = isset($_POST['judul']) && is_array($_POST['judul']) ? $_POST['judul'] : [];
 
         try {
-            $this->model->createProposal($dosenId, $namaTopik, $titles);
+            $this->model->createProposal($dosenId, $namaTopik);
             $_SESSION['flash'] = [
                 'type' => 'success',
-                'message' => 'Usulan topik dan judul berhasil dikirim ke komite untuk approval.',
+                'message' => 'Usulan topik berhasil dikirim ke komite untuk approval.',
             ];
         } catch (Throwable $e) {
             $_SESSION['flash'] = [

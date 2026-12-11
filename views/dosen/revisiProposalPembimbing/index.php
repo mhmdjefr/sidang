@@ -119,9 +119,9 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                                             </td>
                                             <td class="py-3">
                                                 <?php if ($isSelesai): ?>
-                                                    <span class="badge bg-success-subtle text-success fw-semibold px-3 py-2 rounded-2">Selesai</span>
+                                                    <span class="badge rounded-pill badge-selesai fw-semibold">Selesai</span>
                                                 <?php else: ?>
-                                                    <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Berjalan</span>
+                                                    <span class="badge rounded-pill badge-berlangsung fw-semibold">Berjalan</span>
                                                 <?php endif; ?>
                                             </td>
                                             <td class="py-3">

@@ -158,7 +158,7 @@ $renderReferensi = static function ($refs) use ($jenisReferensi) {
     $id = htmlspecialchars((string) $item['mahasiswa_id'], ENT_QUOTES, 'UTF-8');
     $detailId = $modalId . '-Detail-' . $id;
     $refs = $item['referensi'] ?? [];
-    $judul = $item['topik_usulan'] ?? $item['judul'] ?? '';
+    $judul = $item['topik_usulan'] ?? '';
     $isKelompok = ($item['tipe'] ?? 'individu') === 'kelompok';
     ?>
     <div class="modal fade" id="<?= $detailId ?>" tabindex="-1" aria-labelledby="<?= $detailId ?>Label" aria-hidden="true">

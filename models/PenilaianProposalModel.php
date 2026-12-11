@@ -74,7 +74,7 @@ class PenilaianProposalModel
                JOIN pendaftaran_sidang pds ON pds.id = s.pendaftaran_sidang_id
                JOIN mahasiswa m ON m.id = ps.mahasiswa_id
                JOIN program_studi prodi ON prodi.id = m.program_studi_id
-               JOIN kelompok k ON k.id = ps.kelompok_id
+               LEFT JOIN kelompok k ON k.id = ps.kelompok_id
                LEFT JOIN kelas ON kelas.id = m.kelas_id
                LEFT JOIN pendaftaran_pembahasan pph
                       ON pph.pendaftaran_id = pds.pendaftaran_id

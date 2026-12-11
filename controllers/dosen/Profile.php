@@ -20,7 +20,7 @@ class Profile
             throw new RuntimeException('Data profil dosen tidak ditemukan.');
         }
 
-        $this->load->view('views/profile/index.php', [
+        $this->load->view('views/dosen/profile/index.php', [
             'profile' => $profile,
             'profile_type' => 'dosen',
         ]);

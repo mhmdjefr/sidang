@@ -7,6 +7,27 @@ require_once __DIR__ . '/../../layout/header.php';
 $e = static function ($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 };
+$statusBadgeClass = static function ($status) {
+    $status = strtolower(trim((string) $status));
+
+    if (in_array($status, ['selesai', 'selesai & lulus'], true)) {
+        return 'badge-selesai';
+    }
+    if ($status === 'berlangsung') {
+        return 'badge-berlangsung';
+    }
+    if (in_array($status, ['tersedia', 'aktif', 'diterima', 'disetujui'], true)) {
+        return 'badge-aktif';
+    }
+    if (in_array($status, ['dibatalkan', 'ditolak', 'kuota penuh', 'tidak lulus'], true)) {
+        return 'badge-nonaktif';
+    }
+    if (in_array($status, ['terjadwal', 'dijadwalkan', 'menunggu', 'menunggu review', 'perlu perbaikan', 'revisi'], true)) {
+        return 'badge-terjadwal';
+    }
+
+    return 'badge-berjalan';
+};
 $oldSlots = $oldSlots ?? [];
 $stats = $stats ?? ['total_slot' => 0, 'slot_tersedia' => 0, 'total_pemesanan' => 0];
 $previousMonth = $previousMonth ?? date('Y-m');
@@ -14,9 +35,10 @@ $monthLabel = $monthLabel ?? date('F Y');
 $nextMonth = $nextMonth ?? date('Y-m');
 $calendarDays = $calendarDays ?? [];
 $hariIni = $hariIni ?? date('d/m/Y');
-$upcoming = $upcoming ?? [];
+$upcomingItems = $upcomingItems ?? [];
 $minDate = $minDate ?? date('Y-m-d');
 $modalSlots = $modalSlots ?? [];
+$sidangModalEvents = $sidangModalEvents ?? [];
 $flash = $flash ?? null;
 $academicPeriodLabel = $academicPeriodLabel ?? 'Periode akademik aktif belum ditetapkan';
 $dateLabel = static function ($date) {
@@ -65,10 +87,22 @@ $initialSlotsJson = json_encode(
     .jb-event { display:block;width:100%;text-align:left;border:1px solid var(--color-secondary,#E8F1FA);border-left:3px solid var(--primary,#004684);border-radius:8px;padding:.32rem .4rem;margin:.22rem 0;background:var(--color-secondary,#E8F1FA);color:var(--primary,#004684);font-size:12px;line-height:1.25;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
     .jb-event.proposal { border-left-color:var(--color-tertiary,#00A6A6);background:#E8F8F7;color:#087F8C; }
     .jb-event.skripsi { border-left-color:#F59E0B;background:#FFF7E8;color:#B45309; }
-    .jb-event.penuh { border-color:var(--danger,#DC3545);background:var(--bg-input,#F8FAFC);color:var(--danger,#DC3545); }
-    .jb-event.dibatalkan { border-color:var(--danger,#DC3545);background:var(--bg-input,#F8FAFC);color:var(--danger,#DC3545); }
-    .jb-category { width:auto;min-width:165px;height:34px;border:1px solid var(--color-border,#E2E8F0);border-radius:8px;color:var(--color-text,#1E293B);font-size:12px; }
-    .jb-upcoming { padding:1rem; }
+    .jb-event.sidang { border-left-color:var(--primary,#004684);background:#EAF3FD;color:var(--primary,#004684); }
+    .jb-event.penuh,.jb-event.dibatalkan { border-color:#FCA5A5;background:#FEE2E2;color:#B91C1C; }
+    .jb-category-dropdown { max-width:100%;position:relative;width:165px; }
+    .jb-category-toggle { align-items:center;background-color:#fff;background-image:none;border-color:var(--primary,#004684);border-radius:8px;color:var(--color-text,#1E293B);display:flex;font-size:12px;gap:.4rem;height:34px;min-height:34px;padding:.25rem .5rem;text-align:left;width:100%; }
+    .jb-category-toggle:focus { border-color:var(--primary,#004684);box-shadow:0 0 0 .2rem rgba(0,70,132,.18); }
+    .jb-category-toggle > i:first-child { color:var(--primary,#004684);font-size:14px; }
+    .jb-category-toggle > i:last-child { color:var(--color-text,#1E293B);font-size:10px; }
+    .jb-category-label { flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+    .jb-category-menu { border:1px solid var(--color-border,#E2E8F0);border-radius:10px;box-shadow:0 12px 30px rgba(15,23,42,.16);margin-top:.35rem!important;max-width:calc(100vw - 24px);min-width:220px;overflow:hidden;padding:.4rem 0;width:100%; }
+    .jb-category-menu .dropdown-header { color:var(--color-text-desc,#64748B);font-size:11px;font-weight:700;letter-spacing:.04em;padding:.5rem .75rem .6rem; }
+    .jb-category-option { align-items:center;color:#334155;display:flex;font-size:12px;justify-content:space-between;padding:.6rem .75rem;white-space:normal; }
+    .jb-category-option .bi-check-lg { color:var(--primary,#004684);font-size:15px;visibility:hidden; }
+    .jb-category-option.is-selected { background:var(--color-secondary,#E8F1FA);color:var(--primary,#004684);font-weight:600; }
+    .jb-category-option.is-selected .bi-check-lg { visibility:visible; }
+    .jb-upcoming { display:flex;flex-direction:column;max-height:min(70vh,650px);min-height:0;padding:1rem; }
+    .jb-upcoming-list { flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:3px; }
     .jb-overline { color:var(--color-text-desc,#64748B);font-size:12px;font-weight:700;margin-bottom:.25rem; }
     .jb-upcoming h2 { margin:0 0 .75rem; }
     .jb-upcoming-item { padding:.85rem 0;border-bottom:1px solid var(--color-border,#E2E8F0); }
@@ -106,6 +140,7 @@ $initialSlotsJson = json_encode(
     .jb-date-cell.selected { background:#EAF3FD;border-color:#004684;color:#004684;font-weight:700; }
     .jb-date-cell:disabled { color:#CBD5E1;cursor:not-allowed; }
     .jb-date-cell.selected:disabled { background:#EAF3FD;color:#004684; }
+    .jb-date-help { color:#64748B;font-size:10px;line-height:1.45;margin:8px 0 0; }
     .jb-slot-panel h6,.jb-quota-title { color:#004684;font-size:11px;font-weight:700;letter-spacing:.035em;margin:0 0 8px; }
     .jb-slot-list { display:flex;flex-direction:column;gap:7px;max-height:230px;min-height:140px;overflow-y:auto;padding-right:2px; }
     .jb-slot-empty { align-items:center;background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:8px;color:#64748B;display:flex;font-size:11px;justify-content:center;min-height:140px;padding:12px;text-align:center; }
@@ -153,7 +188,10 @@ $initialSlotsJson = json_encode(
     .jb-page .btn-outline-primary { border-color:var(--primary,#004684);color:var(--primary,#004684); }
     .jb-page .btn-outline-primary:hover { background:var(--primary,#004684);color:#fff; }
     .jb-page .btn { border-radius:8px; }
-    @media(max-width:900px) { .jb-layout { grid-template-columns:1fr; } }
+    @media(max-width:900px) {
+        .jb-layout { grid-template-columns:1fr; }
+        .jb-upcoming { max-height:55vh; }
+    }
     @media(max-width:650px) {
         .jb-stats { grid-template-columns:1fr;gap:.65rem; }
         .jb-day { min-height:78px;padding:.25rem; }
@@ -162,9 +200,10 @@ $initialSlotsJson = json_encode(
         .jb-period { align-self:flex-start; }
         .jb-toolbar { align-items:flex-start;flex-direction:column; }
         .jb-calendar-controls { width:100%;justify-content:space-between; }
-        .jb-category { flex:1 1 auto; }
+        .jb-category-dropdown { flex:0 0 165px;width:165px; }
         .jb-modal-grid { grid-template-columns:1fr; }
         .jb-slot-list { max-height:190px; }
+        .jb-upcoming { max-height:50vh; }
     }
 </style>
 
@@ -172,7 +211,7 @@ $initialSlotsJson = json_encode(
     <div class="jb-heading">
         <div class="d-flex flex-column gap-1">
             <h3 class="mb-0 fw-bold">Jadwal Pembimbing</h3>
-            <p class="small m-0" style="color: var(--color-text-desc);">Atur slot bimbingan dan pantau mahasiswa yang telah memesan jadwal.</p>
+            <p class="small m-0" style="color: var(--color-text-desc);">Atur slot bimbingan, pantau pemesanan, dan lihat sidang saat menjadi pembimbing.</p>
         </div>
         <span class="jb-period"><?= $e($academicPeriodLabel) ?></span>
     </div>
@@ -223,18 +262,46 @@ $initialSlotsJson = json_encode(
     <div class="jb-layout">
         <section class="jb-card jb-calendar">
             <div class="jb-calendar-head">
-                <h2>Kalender Bimbingan</h2>
+                <h2>Kalender Bimbingan &amp; Sidang</h2>
                 <div class="jb-calendar-controls">
                     <div class="jb-month-control">
                         <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $previousMonth) ?>" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
                         <strong><?= $e($monthLabel) ?></strong>
                         <a href="<?= $e(BASE_URL . '/' . $slug . '?month=' . $nextMonth) ?>" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
                     </div>
-                    <select class="form-select jb-category" id="jbCategoryFilter" aria-label="Pilih kategori jadwal">
-                        <option value="all">Pilih Kategori</option>
-                        <option value="proposal">Bimbingan Proposal</option>
-                        <option value="skripsi">Bimbingan Skripsi</option>
-                    </select>
+                    <div class="dropdown jb-category-dropdown">
+                        <input type="hidden" id="jbCategoryFilter" value="all">
+                        <button type="button" class="form-select jb-category-toggle" id="jbCategoryButton"
+                                data-bs-toggle="dropdown" data-bs-auto-close="true" aria-expanded="false"
+                                aria-controls="jbCategoryMenu">
+                            <i class="bi bi-filter-left" aria-hidden="true"></i>
+                            <span class="jb-category-label">Pilih Kategori</span>
+                            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu jb-category-menu" id="jbCategoryMenu" aria-labelledby="jbCategoryButton">
+                            <li><h6 class="dropdown-header">CARI JADWAL BERDASARKAN</h6></li>
+                            <li>
+                                <button type="button" class="dropdown-item jb-category-option is-selected" data-value="all" aria-pressed="true">
+                                    <span>Semua</span><i class="bi bi-check-lg" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item jb-category-option" data-value="proposal" aria-pressed="false">
+                                    <span>Bimbingan Proposal</span><i class="bi bi-check-lg" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item jb-category-option" data-value="skripsi" aria-pressed="false">
+                                    <span>Bimbingan Skripsi</span><i class="bi bi-check-lg" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item jb-category-option" data-value="sidang" aria-pressed="false">
+                                    <span>Sidang sebagai Pembimbing</span><i class="bi bi-check-lg" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
             <div class="jb-weekdays">
@@ -275,6 +342,16 @@ $initialSlotsJson = json_encode(
                                 </button>
                             <?php endif; ?>
                         <?php endforeach; ?>
+                        <?php foreach ($day['sidang_events'] as $event): ?>
+                            <button type="button"
+                                class="jb-event sidang <?= $e($event['jenis_class']) ?> <?= $event['status'] === 'dibatalkan' ? 'dibatalkan' : '' ?>"
+                                data-stage="sidang"
+                                data-bs-toggle="modal"
+                                data-bs-target="#sidangDetail<?= (int) $event['id'] ?>"
+                                title="<?= $e($event['jam_mulai'] . ' · ' . $event['jenis_label'] . ' · ' . implode(', ', array_column($event['peserta'], 'nama'))) ?>">
+                                <?= $e($event['jam_mulai']) ?> · <?= $e($event['jenis_label']) ?>
+                            </button>
+                        <?php endforeach; ?>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -282,37 +359,51 @@ $initialSlotsJson = json_encode(
 
         <aside class="jb-card jb-upcoming">
             <h2>Jadwal Terdekat</h2>
-            <div class="jb-muted mb-2"><?= $e($hariIni) ?></div>
-            <?php if (!$upcoming): ?>
-                <div class="jb-empty">Belum ada jadwal bimbingan mendatang.</div>
-            <?php else: ?>
-                <?php foreach ($upcoming as $slot): ?>
-                    <div class="jb-upcoming-item">
-                        <strong><?= $e($dateLabel($slot['tanggal'])) ?> · <?= $e($slot['jam_mulai']) ?>–<?= $e($slot['jam_selesai']) ?></strong>
-                        <?php
-                        $upcomingBookings = array_values(array_filter(
-                            $slot['pemesanan'],
-                            static fn($booking) => !in_array($booking['status'], ['ditolak', 'dibatalkan'], true)
-                        ));
-                        ?>
-                        <?php if ($upcomingBookings): ?>
-                            <?php foreach ($upcomingBookings as $booking): ?>
+            <div class="jb-upcoming-list">
+                <?php if (!$upcomingItems): ?>
+                    <div class="jb-empty">Belum ada jadwal bimbingan atau sidang mendatang.</div>
+                <?php else: ?>
+                    <?php foreach ($upcomingItems as $upcomingItem): ?>
+                        <?php $item = $upcomingItem['data']; ?>
+                        <div class="jb-upcoming-item">
+                            <strong><?= $e($dateLabel($item['tanggal'])) ?> · <?= $e($item['jam_mulai']) ?>–<?= $e($item['jam_selesai']) ?></strong>
+                            <?php if ($upcomingItem['type'] === 'sidang'): ?>
+                                <?php $participantNames = implode(', ', array_column($item['peserta'], 'nama')); ?>
                                 <div class="jb-booking">
-                                    <span class="jb-booking-stage <?= $e($booking['tahap']) ?>"><?= $e($booking['tahap_label']) ?></span>
-                                    <strong><?= $e($booking['nama']) ?></strong>
-                                    <small>NIM: <?= $e($booking['nim']) ?> · <?= $e($booking['program_studi']) ?><?= $booking['kelas'] !== '' ? ' · ' . $e($booking['kelas']) : '' ?></small>
+                                    <span class="jb-booking-stage"><?= $e($item['jenis_label']) ?> · Pembimbing</span>
+                                    <strong><?= $e($participantNames ?: 'Peserta belum tersedia') ?></strong>
                                 </div>
-                            <?php endforeach; ?>
-                        <?php else: ?>
-                            <p><?= $e($slot['tempat'] ?: 'Lokasi belum ditentukan') ?></p>
-                            <p><?= (int) $slot['jumlah_terisi'] ?> dari <?= (int) $slot['kuota'] ?> mahasiswa · <?= $e($slot['status_label']) ?></p>
-                        <?php endif; ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#detailSlot<?= (int) $slot['id'] ?>">
-                            Lihat detail
-                        </button>
-                    </div>
-                <?php endforeach; ?>
-            <?php endif; ?>
+                                <p><?= $e($item['lokasi'] ?: 'Lokasi belum ditentukan') ?> · <span class="badge rounded-pill fw-semibold <?= $e($statusBadgeClass($item['status_label'])) ?>"><?= $e($item['status_label']) ?></span></p>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#sidangDetail<?= (int) $item['id'] ?>">
+                                    Lihat detail
+                                </button>
+                            <?php else: ?>
+                                <?php
+                                $upcomingBookings = array_values(array_filter(
+                                    $item['pemesanan'],
+                                    static fn($booking) => !in_array($booking['status'], ['ditolak', 'dibatalkan'], true)
+                                ));
+                                ?>
+                                <?php if ($upcomingBookings): ?>
+                                    <?php foreach ($upcomingBookings as $booking): ?>
+                                        <div class="jb-booking">
+                                            <span class="jb-booking-stage <?= $e($booking['tahap']) ?>"><?= $e($booking['tahap_label']) ?></span>
+                                            <strong><?= $e($booking['nama']) ?></strong>
+                                            <small>NIM: <?= $e($booking['nim']) ?> · <?= $e($booking['program_studi']) ?><?= $booking['kelas'] !== '' ? ' · ' . $e($booking['kelas']) : '' ?></small>
+                                        </div>
+                                    <?php endforeach; ?>
+                                <?php else: ?>
+                                    <p><?= $e($item['tempat'] ?: 'Lokasi belum ditentukan') ?></p>
+                                    <p><?= (int) $item['jumlah_terisi'] ?> dari <?= (int) $item['kuota'] ?> mahasiswa · <span class="badge rounded-pill fw-semibold <?= $e($statusBadgeClass($item['status_label'])) ?>"><?= $e($item['status_label']) ?></span></p>
+                                <?php endif; ?>
+                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#detailSlot<?= (int) $item['id'] ?>">
+                                    Lihat detail
+                                </button>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
         </aside>
     </div>
 </main>
@@ -344,6 +435,7 @@ $initialSlotsJson = json_encode(
                                 <?php endforeach; ?>
                             </div>
                             <div class="jb-date-grid" id="slotCalendarGrid" data-min-date="<?= $e($minDate) ?>"></div>
+                            <p class="jb-date-help">Pilih tanggal yang sama lagi untuk menambah slot. Gunakan × untuk menghapus satu slot.</p>
                         </section>
                         <section class="jb-slot-panel">
                             <h6>TANGGAL &amp; WAKTU BIMBINGAN (WIB)</h6>
@@ -381,7 +473,7 @@ $initialSlotsJson = json_encode(
             <strong data-slot-date-label></strong>
             <div class="d-flex align-items-center gap-1">
                 <span class="jb-slot-weekday" data-slot-weekday></span>
-                <button type="button" class="jb-slot-remove" data-remove-slot aria-label="Hapus tanggal"><i class="bi bi-x-lg"></i></button>
+                <button type="button" class="jb-slot-remove" data-remove-slot aria-label="Hapus slot"><i class="bi bi-x-lg"></i></button>
             </div>
         </div>
         <div class="jb-slot-time-grid">
@@ -408,43 +500,120 @@ $initialSlotsJson = json_encode(
 </template>
 
 <?php foreach ($modalSlots as $slot): ?>
-    <div class="modal fade jb-modal" id="detailSlot<?= (int) $slot['id'] ?>" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-scrollable">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <div>
-                        <h5 class="modal-title jb-modal-title">Detail Jadwal Bimbingan</h5>
-                        <div class="jb-muted"><?= $e($dateLabel($slot['tanggal'])) ?> · <?= $e($slot['jam_mulai']) ?>–<?= $e($slot['jam_selesai']) ?></div>
+    <?php
+    $detailTitle = 'Detail Jadwal Bimbingan';
+    if ((int) ($slot['jumlah_proposal'] ?? 0) > 0 && (int) ($slot['jumlah_skripsi'] ?? 0) === 0) {
+        $detailTitle = 'Detail Bimbingan Proposal';
+    } elseif ((int) ($slot['jumlah_skripsi'] ?? 0) > 0 && (int) ($slot['jumlah_proposal'] ?? 0) === 0) {
+        $detailTitle = 'Detail Bimbingan Skripsi';
+    }
+    ?>
+    <div class="modal fade" id="detailSlot<?= (int) $slot['id'] ?>" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
+                <div class="modal-header px-4 py-3 border-bottom">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary-subtle text-primary p-2">
+                        <i class="bi bi-calendar-check fs-5" aria-hidden="true"></i>
+                    </span>
+                    <div class="flex-grow-1">
+                        <h5 class="modal-title fw-bold text-primary mb-0"><?= $e($detailTitle) ?></h5>
+                        <small class="text-muted"><?= $e($dateLabel($slot['tanggal'])) ?> · <?= $e($slot['jam_mulai']) ?>–<?= $e($slot['jam_selesai']) ?></small>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
-                <div class="modal-body">
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6"><strong>Lokasi</strong><div><?= $e($slot['tempat'] ?: 'Belum ditentukan') ?></div></div>
-                        <div class="col-md-6"><strong>Status</strong><div><?= $e($slot['status_label']) ?></div></div>
-                        <div class="col-md-6"><strong>Kuota</strong><div><?= (int) $slot['jumlah_terisi'] ?> terisi dari <?= (int) $slot['kuota'] ?> (sisa <?= (int) $slot['sisa_kuota'] ?>)</div></div>
-                        <div class="col-md-6"><strong>Ringkasan tahap</strong><div>Proposal: <?= (int) $slot['jumlah_proposal'] ?> · Skripsi: <?= (int) $slot['jumlah_skripsi'] ?></div></div>
+                <div class="modal-body px-4 py-3">
+                    <section class="mb-4">
+                        <h6 class="form-label fw-bold small text-uppercase text-primary">Tanggal &amp; Waktu Bimbingan (WIB)</h6>
+                        <div class="border rounded-3 p-3 row g-3 align-items-center">
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center gap-2 fw-semibold">
+                                    <i class="bi bi-calendar-event text-primary" aria-hidden="true"></i>
+                                    <?= $e($dateLabel($slot['tanggal'])) ?>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted mb-1">Jam Mulai</label>
+                                <div class="form-control form-control-sm bg-light"><?= $e($slot['jam_mulai']) ?></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted mb-1">Jam Selesai</label>
+                                <div class="form-control form-control-sm bg-light"><?= $e($slot['jam_selesai']) ?></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted mb-1">Lokasi</label>
+                            <div class="form-control form-control-sm bg-light"><?= $e($slot['tempat'] ?: 'Belum ditentukan') ?></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted mb-1">Status Jadwal</label>
+                            <div class="form-control form-control-sm bg-light d-flex align-items-center"><span class="badge rounded-pill fw-semibold <?= $e($statusBadgeClass($slot['status_label'])) ?>"><?= $e($slot['status_label']) ?></span></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted mb-1">Kuota</label>
+                            <div class="form-control form-control-sm bg-light">
+                                <?= (int) $slot['jumlah_terisi'] ?> terisi dari <?= (int) $slot['kuota'] ?> (sisa <?= (int) $slot['sisa_kuota'] ?>)
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-muted mb-1">Ringkasan Tahap</label>
+                            <div class="form-control form-control-sm bg-light">
+                                Proposal: <?= (int) $slot['jumlah_proposal'] ?> · Skripsi: <?= (int) $slot['jumlah_skripsi'] ?>
+                            </div>
+                        </div>
                     </div>
-                    <h6 class="fw-bold">Mahasiswa terdaftar</h6>
+
+                    <h6 class="form-label fw-bold small text-uppercase text-primary border-bottom pb-2 mb-3">Mahasiswa Terdaftar</h6>
                     <?php if (!$slot['pemesanan']): ?>
-                        <div class="jb-empty">Belum ada mahasiswa yang memesan slot ini.</div>
+                        <div class="border rounded-3 bg-light p-3 text-muted">Belum ada mahasiswa yang memesan slot ini.</div>
                     <?php else: ?>
-                        <?php foreach ($slot['pemesanan'] as $booking): ?>
-                            <div class="jb-booking">
-                                <strong><?= $e($booking['nama'] ?: 'Mahasiswa') ?> <span class="text-muted fw-normal">· <?= $e($booking['nim'] ?: '-') ?></span></strong>
-                                <small><?= $e($booking['tahap_label']) ?> · <?= $e($booking['status_label']) ?></small>
-                                <?php if (!empty($booking['program_studi']) || !empty($booking['kelas'])): ?>
-                                    <div class="small text-muted"><?= $e($booking['program_studi'] ?? '') ?><?= !empty($booking['kelas']) ? ' · ' . $e($booking['kelas']) : '' ?></div>
-                                <?php endif; ?>
+                        <?php foreach ($slot['pemesanan'] as $bookingIndex => $booking): ?>
+                            <div class="border rounded-3 p-3 mb-2">
+                                <div class="d-flex align-items-center gap-2 mb-3">
+                                    <span class="badge rounded-circle bg-primary"><?= $bookingIndex + 1 ?></span>
+                                    <div>
+                                        <div class="fw-semibold"><?= $e($booking['nama'] ?: 'Mahasiswa') ?></div>
+                                        <small class="text-muted">NIM: <?= $e($booking['nim'] ?: '-') ?></small>
+                                    </div>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted mb-1">Email</label>
+                                        <div class="form-control form-control-sm bg-light text-break"><?= $e($booking['email'] ?: 'Belum tersedia') ?></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted mb-1">No. Telepon / WhatsApp</label>
+                                        <div class="form-control form-control-sm bg-light"><?= $e($booking['telepon'] ?: 'Belum tersedia') ?></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted mb-1">Program Studi</label>
+                                        <div class="form-control form-control-sm bg-light"><?= $e($booking['program_studi'] ?: '-') ?></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted mb-1">Kelas</label>
+                                        <div class="form-control form-control-sm bg-light"><?= $e($booking['kelas'] ?: '-') ?></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted mb-1">Tahap Bimbingan</label>
+                                        <div class="form-control form-control-sm bg-light"><?= $e($booking['tahap_label']) ?></div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small text-muted mb-1">Status</label>
+                                        <div class="form-control form-control-sm bg-light d-flex align-items-center"><span class="badge rounded-pill fw-semibold <?= $e($statusBadgeClass($booking['status_label'])) ?>"><?= $e($booking['status_label']) ?></span></div>
+                                    </div>
+                                </div>
                             </div>
                         <?php endforeach; ?>
                     <?php endif; ?>
                 </div>
-                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button></div>
             </div>
         </div>
     </div>
 <?php endforeach; ?>
+
+<?php require __DIR__ . '/../partials/sidangDetailModals.php'; ?>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -463,6 +632,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const minDate = calendarGrid.dataset.minDate;
     const selectedSlots = new Map();
     const initialSlots = JSON.parse(container.dataset.initialSlots || '[]');
+    let nextSlotId = 0;
     let quota = 4;
     let unassignedDraft = null;
     let calendarView;
@@ -481,6 +651,54 @@ document.addEventListener('DOMContentLoaded', function () {
             + String(date.getMonth() + 1).padStart(2, '0') + '-'
             + String(date.getDate()).padStart(2, '0');
     };
+    const newSlotId = function () {
+        return 'slot-' + nextSlotId++;
+    };
+    const slotsForDate = function (date) {
+        return Array.from(selectedSlots.values()).filter(function (slot) {
+            return slot.tanggal === date;
+        });
+    };
+    const timeToMinutes = function (value) {
+        const match = String(value || '').match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+        return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+    };
+    const formatTime = function (minutes) {
+        return String(Math.floor(minutes / 60)).padStart(2, '0')
+            + ':' + String(minutes % 60).padStart(2, '0');
+    };
+    const defaultTimesForDate = function (date) {
+        const sameDaySlots = slotsForDate(date);
+        if (sameDaySlots.length === 0) return { jam_mulai: '10:00', jam_selesai: '12:00' };
+
+        const occupied = sameDaySlots.map(function (slot) {
+            return {
+                start: timeToMinutes(slot.jam_mulai),
+                end: timeToMinutes(slot.jam_selesai),
+            };
+        }).filter(function (slot) {
+            return slot.start !== null && slot.end !== null && slot.start < slot.end;
+        });
+        const latestEnd = occupied.reduce(function (latest, slot) {
+            return Math.max(latest, slot.end);
+        }, 8 * 60);
+        const candidates = [];
+        for (let start = latestEnd + 30; start + 120 <= 1439; start += 30) {
+            candidates.push(start);
+        }
+        for (let start = 8 * 60; start < latestEnd + 30 && start + 120 <= 1439; start += 30) {
+            candidates.push(start);
+        }
+
+        const start = candidates.find(function (candidate) {
+            return occupied.every(function (slot) {
+                return candidate + 120 <= slot.start || candidate >= slot.end;
+            });
+        });
+        return start === undefined
+            ? { jam_mulai: '10:00', jam_selesai: '12:00' }
+            : { jam_mulai: formatTime(start), jam_selesai: formatTime(start + 120) };
+    };
     const selectedDate = initialSlots.find(function (slot) {
         return parseDate(slot.tanggal) !== null;
     });
@@ -491,7 +709,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     initialSlots.forEach(function (slot) {
         if (parseDate(slot.tanggal)) {
-            selectedSlots.set(slot.tanggal, {
+            selectedSlots.set(newSlotId(), {
                 tanggal: slot.tanggal,
                 jam_mulai: slot.jam_mulai || '10:00',
                 jam_selesai: slot.jam_selesai || '12:00',
@@ -652,8 +870,8 @@ document.addEventListener('DOMContentLoaded', function () {
             row.querySelectorAll('[data-field]').forEach(function (input) {
                 fields[input.dataset.field] = input.value;
             });
-            if (fields.tanggal) {
-                selectedSlots.set(fields.tanggal, fields);
+            if (fields.tanggal && row.dataset.slotKey) {
+                selectedSlots.set(row.dataset.slotKey, fields);
             }
         });
     };
@@ -670,12 +888,17 @@ document.addEventListener('DOMContentLoaded', function () {
         closeTimePicker();
         container.replaceChildren();
 
-        Array.from(selectedSlots.values())
-            .sort(function (a, b) { return a.tanggal.localeCompare(b.tanggal); })
-            .forEach(function (slot) {
+        Array.from(selectedSlots.entries())
+            .sort(function (a, b) {
+                return a[1].tanggal.localeCompare(b[1].tanggal)
+                    || (a[1].jam_mulai || '').localeCompare(b[1].jam_mulai || '');
+            })
+            .forEach(function (entry) {
+                const slotId = entry[0];
+                const slot = entry[1];
                 const row = template.content.firstElementChild.cloneNode(true);
                 const date = parseDate(slot.tanggal);
-                row.dataset.date = slot.tanggal;
+                row.dataset.slotKey = slotId;
                 row.querySelector('[data-slot-date-label]').textContent = date
                     ? date.getDate() + ' ' + monthNames[date.getMonth()] + ' ' + date.getFullYear()
                     : slot.tanggal;
@@ -708,16 +931,18 @@ document.addEventListener('DOMContentLoaded', function () {
         for (let index = 0; index < 42; index++) {
             const date = new Date(calendarStart.getFullYear(), calendarStart.getMonth(), calendarStart.getDate() + index);
             const key = dateKey(date);
+            const dateSlots = slotsForDate(key);
             const cell = document.createElement('button');
             cell.type = 'button';
             cell.className = 'jb-date-cell';
             cell.textContent = String(date.getDate());
             cell.dataset.selectDate = key;
-            cell.setAttribute('aria-label', weekdayNames[date.getDay()] + ', ' + date.getDate() + ' ' + monthNames[date.getMonth()]);
-            cell.setAttribute('aria-pressed', selectedSlots.has(key) ? 'true' : 'false');
+            cell.setAttribute('aria-label', 'Tambah slot bimbingan pada '
+                + weekdayNames[date.getDay()] + ', ' + date.getDate() + ' ' + monthNames[date.getMonth()]
+                + (dateSlots.length ? '; ' + dateSlots.length + ' slot sudah dipilih' : ''));
             if (date.getMonth() !== calendarView.getMonth()) cell.classList.add('outside');
             if (key === minDate) cell.classList.add('today');
-            if (selectedSlots.has(key)) cell.classList.add('selected');
+            if (dateSlots.length) cell.classList.add('selected');
             if (minDateValue && date < minDateValue) cell.disabled = true;
             fragment.appendChild(cell);
         }
@@ -738,21 +963,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
         syncSlotsFromForm();
         const key = button.dataset.selectDate;
-        if (selectedSlots.has(key)) {
-            selectedSlots.delete(key);
-        } else {
-            const draft = selectedSlots.size === 0 && unassignedDraft ? unassignedDraft : {};
-            selectedSlots.set(key, {
-                tanggal: key,
-                jam_mulai: draft.jam_mulai || '10:00',
-                jam_selesai: draft.jam_selesai || '12:00',
-                tempat: draft.tempat || '',
-                kuota: quota,
-            });
-            unassignedDraft = null;
-            const date = parseDate(key);
-            calendarView = new Date(date.getFullYear(), date.getMonth(), 1);
-        }
+        const draft = selectedSlots.size === 0 && unassignedDraft ? unassignedDraft : {};
+        const defaults = defaultTimesForDate(key);
+        selectedSlots.set(newSlotId(), {
+            tanggal: key,
+            jam_mulai: draft.jam_mulai || defaults.jam_mulai,
+            jam_selesai: draft.jam_selesai || defaults.jam_selesai,
+            tempat: draft.tempat || '',
+            kuota: quota,
+        });
+        unassignedDraft = null;
+        const date = parseDate(key);
+        calendarView = new Date(date.getFullYear(), date.getMonth(), 1);
 
         formError.classList.add('d-none');
         renderSlots();
@@ -778,7 +1000,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const removeButton = event.target.closest('[data-remove-slot]');
         if (removeButton) {
             syncSlotsFromForm();
-            selectedSlots.delete(removeButton.closest('[data-slot-row]').dataset.date);
+            selectedSlots.delete(removeButton.closest('[data-slot-row]').dataset.slotKey);
             renderSlots();
             renderCalendar();
         }
@@ -803,16 +1025,54 @@ document.addEventListener('DOMContentLoaded', function () {
             event.preventDefault();
             formError.textContent = 'Pilih setidaknya satu tanggal bimbingan.';
             formError.classList.remove('d-none');
+            return;
         }
+
+        const slotsByDate = new Map();
+        selectedSlots.forEach(function (slot) {
+            const start = timeToMinutes(slot.jam_mulai);
+            const end = timeToMinutes(slot.jam_selesai);
+            if (start === null || end === null || start >= end) return;
+            if (!slotsByDate.has(slot.tanggal)) slotsByDate.set(slot.tanggal, []);
+            slotsByDate.get(slot.tanggal).push({ start: start, end: end });
+        });
+        for (const slots of slotsByDate.values()) {
+            slots.sort(function (a, b) { return a.start - b.start; });
+            for (let index = 1; index < slots.length; index++) {
+                if (slots[index].start < slots[index - 1].end) {
+                    event.preventDefault();
+                    formError.textContent = 'Jadwal pada tanggal yang sama tidak boleh memiliki waktu yang bertabrakan.';
+                    formError.classList.remove('d-none');
+                    return;
+                }
+            }
+        }
+        formError.classList.add('d-none');
     });
 
     const categoryFilter = document.getElementById('jbCategoryFilter');
     if (categoryFilter) {
-        categoryFilter.addEventListener('change', function () {
+        const categoryOptions = document.querySelectorAll('.jb-category-option');
+        const categoryLabel = document.querySelector('.jb-category-label');
+        const applyCategoryFilter = function (category) {
+            categoryFilter.value = category;
+            categoryOptions.forEach(function (option) {
+                const isSelected = option.dataset.value === category;
+                option.classList.toggle('is-selected', isSelected);
+                option.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                if (isSelected) categoryLabel.textContent = option.querySelector('span').textContent.trim();
+            });
+
             document.querySelectorAll('.jb-event[data-stage]').forEach(function (item) {
-                item.classList.toggle('d-none', categoryFilter.value !== 'all'
+                item.classList.toggle('d-none', category !== 'all'
                     && item.dataset.stage !== 'all'
-                    && item.dataset.stage !== categoryFilter.value);
+                    && item.dataset.stage !== category);
+            });
+        };
+
+        categoryOptions.forEach(function (option) {
+            option.addEventListener('click', function () {
+                applyCategoryFilter(option.dataset.value);
             });
         });
     }

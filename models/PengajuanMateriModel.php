@@ -490,16 +490,22 @@ class PengajuanMateriModel
         $isKelompok = count($invitedIds) > 0;
 
         $topikUsulanId = (int) ($data['topik_usulan_id'] ?? 0);
-        $judulUsulanId = (int) ($data['judul_usulan_id'] ?? 0);
+        $judul = isset($data['judul']) && is_string($data['judul'])
+            ? trim($data['judul'])
+            : '';
+        $judulLength = function_exists('mb_strlen') ? mb_strlen($judul, 'UTF-8') : strlen($judul);
+        if ($judul === '' || $judulLength > 255) {
+            throw new InvalidArgumentException('Judul penelitian wajib diisi dan maksimal 255 karakter.');
+        }
 
         $this->db->beginTransaction();
         try {
-            $selection = $topikDosenModel->getApprovedSelection($topikUsulanId, $judulUsulanId, true);
+            $selection = $topikDosenModel->getApprovedSelection($topikUsulanId, true);
             if ($selection === null) {
-                throw new RuntimeException('Topik atau judul sudah tidak tersedia. Silakan pilih usulan yang masih disetujui.');
+                throw new RuntimeException('Topik sudah tidak tersedia. Silakan pilih topik yang masih disetujui.');
             }
             $resolvedTopikId = (int) $selection['topik_id'];
-            $resolvedJudul = (string) $selection['judul'];
+            $resolvedJudul = $judul;
 
             // Lepaskan keanggotaan lama pada periode yang sama jika pendaftarannya berstatus ditolak/dibatalkan (Ajukan Ulang)
             $allMemberIds = array_merge([$mahasiswaId], $invitedIds);

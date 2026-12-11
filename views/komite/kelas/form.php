@@ -34,29 +34,27 @@ $prodiOptions = $prodiOptions ?? [];
                 <div class="modal-body px-4 py-2 bg-light scroll-thin">
                     <fieldset class="js-fieldset">
 
-                        <div class="card border bg-white shadow-sm rounded-3 p-4">
-                            <h6 class="fw-bold mb-3" style="color: var(--primary);">Data <?= htmlspecialchars($label) ?></h6>
+                        <div class="card border bg-white shadow-sm rounded-3 p-4">                            
 
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" for="field-program_studi_id">
-                                        Program Studi <span class="text-danger js-edit-only">*</span>
-                                    </label>
-                                    <select id="field-program_studi_id" name="program_studi_id" class="form-select bg-detail form-control-custom" required>
-                                        <option value="">Pilih program studi...</option>
-                                        <?php foreach ($prodiOptions as $idProdi => $namaProdi): ?>
-                                            <option value="<?= htmlspecialchars((string) $idProdi) ?>"><?= htmlspecialchars($namaProdi) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label fw-semibold small" for="field-nama">
-                                        Nama Kelas <span class="text-danger js-edit-only">*</span>
-                                    </label>
-                                    <input type="text" id="field-nama" name="nama" maxlength="30"
-                                           class="form-control bg-detail form-control-custom"
-                                           placeholder="Contoh: Reguler A" required>
-                                </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small" for="field-program_studi_id">
+                                    Program Studi <span class="text-danger js-edit-only">*</span>
+                                </label>
+                                <select id="field-program_studi_id" name="program_studi_id" class="form-select bg-detail form-control-custom" required>
+                                    <option value="">Pilih program studi...</option>
+                                    <?php foreach ($prodiOptions as $idProdi => $namaProdi): ?>
+                                        <option value="<?= htmlspecialchars((string) $idProdi) ?>"><?= htmlspecialchars($namaProdi) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="form-label fw-semibold small" for="field-nama">
+                                    Nama Kelas <span class="text-danger js-edit-only">*</span>
+                                </label>
+                                <input type="text" id="field-nama" name="nama" maxlength="30"
+                                       class="form-control bg-detail form-control-custom"
+                                       placeholder="Contoh: Reguler A" required>
                             </div>
                         </div>
 

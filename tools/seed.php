@@ -10,7 +10,7 @@ $root = dirname(__DIR__);
 
 $name = $argv[1] ?? 'DatabaseSeeder';
 
-if (!preg_match('/^[A-Za-z]+$/', $name)) {
+if (!preg_match('/^[A-Za-z][A-Za-z0-9]*$/', $name)) {
     fwrite(STDERR, "Usage: composer seed [Name]\n");
     fwrite(STDERR, "Example: composer seed            (runs DatabaseSeeder)\n");
     fwrite(STDERR, "         composer seed Categories (runs CategoriesSeeder only)\n");
