@@ -89,7 +89,7 @@ if (count($segments) === 1 && preg_match('/^[a-z]+$/', $segments[0])
 
 // Default controller
 $noIdActions = ['create', 'store', 'login', 'logout', 'change-password', 'export', 'template', 'import', 'generateAkun', 'generate-akun', 'preview', 'submit', 'responUndangan', 'respon-undangan'];
-$page = $segments[0] ?: 'auth';
+$page = $segments[0] ?: 'landing';
 
 if (!isset($segments[1]) || $segments[1] === '') {
     $id = null;
