@@ -50,10 +50,17 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
         $pesertaTerpilih = $assessment['peserta_terpilih'];
         $peranPenguji = $sidang['peran_penguji'] ?? '';
         $isKetua = $peranPenguji === 'ketua_penguji';
+        $canConfirmAttendance = in_array($peranPenguji, ['ketua_penguji', 'anggota_1', 'anggota_2'], true);
         $sidangSudahFinal = !empty($sidang['waktu_finalisasi'])
             || ($pesertaTerpilih && $pesertaTerpilih['nilai_akhir'] !== null);
         $penilaianTerkunci = !empty($pesertaTerpilih['penilaian_terkunci']);
         $sudahFinal = $sidangSudahFinal || $penilaianTerkunci;
+        $statusKehadiran = $pesertaTerpilih['status_kehadiran'] ?? 'belum_dikonfirmasi';
+        $belumHadir = $statusKehadiran !== 'hadir';
+        $nilaiPeran = is_array($pesertaTerpilih['nilai_peran'] ?? null)
+            ? $pesertaTerpilih['nilai_peran']
+            : [];
+        $adaNilai = (bool) array_filter($nilaiPeran, static fn($nilai) => $nilai !== null);
         ?>
 
         <?php if (!$peserta): ?>
@@ -121,6 +128,47 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                         </div>
                     </div>
                 </div>
+
+                <?php if ($belumHadir): ?>
+                    <div class="alert <?= $statusKehadiran === 'tidak_hadir' ? 'alert-danger' : 'alert-warning' ?> d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0" role="alert">
+                        <div>
+                            Skor hanya dapat disimpan setelah kehadiran peserta dikonfirmasi hadir.
+                            Status saat ini: <strong><?= $e(str_replace('_', ' ', $statusKehadiran)) ?></strong>.
+                        </div>
+                        <?php if (!$sudahFinal && $canConfirmAttendance): ?>
+                            <form action="<?= $e(BASE_URL . '/' . $slug . '/store') ?>" method="POST" class="d-flex align-items-center gap-2 mb-0">
+                                <input type="hidden" name="aksi" value="kehadiran">
+                                <input type="hidden" name="sidang_id" value="<?= (int) $sidang['id'] ?>">
+                                <input type="hidden" name="peserta_sidang_id" value="<?= (int) $pesertaTerpilih['peserta_sidang_id'] ?>">
+                                <button type="submit" name="status_kehadiran" value="hadir" class="btn btn-success btn-sm">
+                                    <i class="bi bi-check-circle me-1" aria-hidden="true"></i>Konfirmasi Hadir
+                                </button>
+                                <?php if ($statusKehadiran !== 'tidak_hadir'): ?>
+                                    <button type="submit" name="status_kehadiran" value="tidak_hadir" class="btn btn-outline-danger btn-sm">
+                                        <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Tidak Hadir
+                                    </button>
+                                <?php endif; ?>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0" role="alert">
+                        <div>
+                            <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>
+                            Kehadiran peserta: <strong>Hadir</strong>.
+                        </div>
+                        <?php if (!$sudahFinal && !$adaNilai && $canConfirmAttendance): ?>
+                            <form action="<?= $e(BASE_URL . '/' . $slug . '/store') ?>" method="POST" class="mb-0">
+                                <input type="hidden" name="aksi" value="kehadiran">
+                                <input type="hidden" name="sidang_id" value="<?= (int) $sidang['id'] ?>">
+                                <input type="hidden" name="peserta_sidang_id" value="<?= (int) $pesertaTerpilih['peserta_sidang_id'] ?>">
+                                <button type="submit" name="status_kehadiran" value="tidak_hadir" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Ubah ke Tidak Hadir
+                                </button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
 
                 <?php if ($sidangSudahFinal): ?>
                     <div class="alert alert-secondary mb-0" role="alert">
@@ -266,7 +314,6 @@ require_once __DIR__ . '/' . $up . '/layout/header.php';
                             <i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Kembali
                         </a>
                         <?php if (!$sudahFinal): ?>
-                            <?php $belumHadir = ($pesertaTerpilih['status_kehadiran'] ?? '') !== 'hadir'; ?>
                             <?php if ($isKetua): ?>
                                 <button type="submit" class="btn btn-sidang">
                                     <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Kirim &amp; Kunci Nilai
