@@ -13,6 +13,7 @@ $activePage = $activePage ?? 'beranda';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
   <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/landing.css">
 </head>
 <body>
@@ -23,7 +24,7 @@ $activePage = $activePage ?? 'beranda';
         <span>Jurusan Teknik Informatika dan Komputer</span>
       </div>
     </div>
-    <nav class="navigation header-inner" aria-label="Navigasi utama">
+    <nav class="navbar navigation header-inner" aria-label="Navigasi utama">
       <a class="brand" href="<?= $baseUrl ?>/" aria-label="SIDANG, beranda">
         <img class="brand-logo" src="<?= $baseUrl ?>/assets/img/logoTIK.png" alt="">
         <span class="brand-copy">
@@ -35,7 +36,7 @@ $activePage = $activePage ?? 'beranda';
         <a class="nav-link<?= $activePage === 'beranda' ? ' active' : '' ?>" href="<?= $baseUrl ?>/"<?= $activePage === 'beranda' ? ' aria-current="page"' : '' ?>>Beranda</a>
         <a class="nav-link<?= $activePage === 'tentang' ? ' active' : '' ?>" href="<?= $baseUrl ?>/tentang"<?= $activePage === 'tentang' ? ' aria-current="page"' : '' ?>>Tentang</a>
         <a class="nav-link<?= $activePage === 'fitur' ? ' active' : '' ?>" href="<?= $baseUrl ?>/fitur"<?= $activePage === 'fitur' ? ' aria-current="page"' : '' ?>>Fitur</a>
-        <a class="button button-primary button-small" href="<?= $baseUrl ?>/auth">Masuk <span aria-hidden="true">→</span></a>
+        <a class="btn btn-primary button button-primary button-small" href="<?= $baseUrl ?>/auth">Masuk <span aria-hidden="true">→</span></a>
       </div>
     </nav>
   </header>

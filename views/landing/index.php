@@ -13,7 +13,7 @@ require __DIR__ . '/partials/header.php';
             <span class="hero-kicker"><span></span> POLITEKNIK NEGERI JAKARTA</span>
             <h1>Every milestone<br>deserves a <em>clearer path.</em></h1>
             <p>SIDANG membantu setiap orang yang terlibat tetap memahami langkah berikutnya dalam perjalanan seminar proposal dan skripsi.</p>
-            <a class="button button-light" href="<?= $baseUrl ?>/auth">Masuk ke SIDANG <span aria-hidden="true">→</span></a>
+            <a class="btn button button-light" href="<?= $baseUrl ?>/auth">Masuk ke SIDANG <span aria-hidden="true">→</span></a>
           </div>
         </article>
         <article class="hero-slide" aria-hidden="true">
@@ -23,7 +23,7 @@ require __DIR__ . '/partials/header.php';
             <span class="hero-kicker"><span></span> BERSAMA DALAM PROSES</span>
             <h1>Progress is better<br>when it is <em>shared.</em></h1>
             <p>Dari mahasiswa hingga komite, informasi yang sama membantu percakapan dimulai dari pemahaman yang sama.</p>
-            <a class="button button-light" href="<?= $baseUrl ?>/tentang">Kenali latar belakangnya <span aria-hidden="true">→</span></a>
+            <a class="btn button button-light" href="<?= $baseUrl ?>/tentang">Kenali latar belakangnya <span aria-hidden="true">→</span></a>
           </div>
         </article>
         <article class="hero-slide" aria-hidden="true">
@@ -33,7 +33,7 @@ require __DIR__ . '/partials/header.php';
             <span class="hero-kicker"><span></span> RUANG UNTUK FOKUS</span>
             <h1>Clarity makes room<br>for better <em>work.</em></h1>
             <p>Biarkan informasi proses tersusun rapi, agar perhatian dapat kembali pada persiapan, bimbingan, dan karya terbaikmu.</p>
-            <a class="button button-light" href="<?= $baseUrl ?>/fitur">Lihat dukungan yang tersedia <span aria-hidden="true">→</span></a>
+            <a class="btn button button-light" href="<?= $baseUrl ?>/fitur">Lihat dukungan yang tersedia <span aria-hidden="true">→</span></a>
           </div>
         </article>
       </div>
@@ -70,17 +70,17 @@ require __DIR__ . '/partials/header.php';
           <p>Bukan untuk menggantikan percakapan atau keputusan akademik, tetapi untuk membuat informasi yang menyertainya lebih mudah dijangkau.</p>
         </div>
         <div class="value-grid">
-          <article class="value-card">
+          <article class="card card-border value-card">
             <span>01</span>
             <h3>Lebih mudah menyiapkan diri</h3>
             <p>Informasi proses, jadwal, dan tindak lanjut berada pada tempat yang sama sehingga mahasiswa dapat mempersiapkan langkah berikutnya dengan lebih jelas.</p>
           </article>
-          <article class="value-card">
+          <article class="card card-border value-card">
             <span>02</span>
             <h3>Koordinasi yang lebih terbuka</h3>
             <p>Mahasiswa, dosen, dan komite melihat informasi sesuai tanggung jawabnya, sehingga komunikasi dapat berangkat dari data yang sama.</p>
           </article>
-          <article class="value-card">
+          <article class="card card-border value-card">
             <span>03</span>
             <h3>Riwayat yang lebih rapi</h3>
             <p>Catatan penting dan hasil proses terdokumentasi untuk membantu pengguna kembali melihat apa yang telah dikerjakan.</p>
@@ -103,7 +103,7 @@ require __DIR__ . '/partials/header.php';
         </div>
         <div class="closing-inner">
           <div><span class="section-kicker">MULAI DI SINI</span><h2>Siap melanjutkan proses akademikmu?</h2></div>
-          <a class="button button-light" href="<?= $baseUrl ?>/auth">Masuk ke SIDANG <span aria-hidden="true">→</span></a>
+          <a class="btn button button-light" href="<?= $baseUrl ?>/auth">Masuk ke SIDANG <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
