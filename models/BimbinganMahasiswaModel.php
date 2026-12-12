@@ -421,8 +421,8 @@ class BimbinganMahasiswaModel
 
         $statusLabels = [
             'menunggu' => 'Menunggu Review',
-            'menunggu_konfirmasi_jadwal' => 'Menunggu Konfirmasi Jadwal',
             'dijadwalkan' => 'Terjadwal',
+            'terjadwal' => 'Terjadwal',
             'disetujui' => 'Disetujui',
             'ditolak' => 'Ditolak',
             'revisi' => 'Perlu Perbaikan',
@@ -437,7 +437,7 @@ class BimbinganMahasiswaModel
             $statusRaw = $hasLogbook
                 ? strtolower((string) $row['logbook_status'])
                 : ($bookingStatus === 'menunggu'
-                    ? 'menunggu_konfirmasi_jadwal'
+                    ? 'terjadwal'
                     : ($bookingStatus === 'selesai' ? 'logbook_belum_diisi' : $bookingStatus));
             $materi = trim((string) ($row['materi_pembahasan'] ?? ''));
             $capaian = trim((string) ($row['capaian'] ?? ''));
@@ -447,7 +447,7 @@ class BimbinganMahasiswaModel
             } elseif ($catatanDosen !== '') {
                 $ringkasan = $catatanDosen;
             } elseif (!$hasLogbook && $bookingStatus === 'menunggu') {
-                $ringkasan = 'Pengajuan sesi bimbingan menunggu konfirmasi jadwal. Logbook diisi setelah sesi berlangsung.';
+                $ringkasan = 'Sesi bimbingan sudah terdaftar. Isi logbook setelah bimbingan berlangsung.';
             } elseif (!$hasLogbook && $bookingStatus === 'selesai') {
                 $ringkasan = 'Sesi bimbingan selesai. Silakan isi logbook.';
             } elseif (!$hasLogbook) {

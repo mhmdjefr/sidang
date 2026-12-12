@@ -259,9 +259,7 @@ if (is_file($formFile)) {
 
                                     <?php if ($statusRaw === 'menunggu'): ?>
                                         <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Menunggu Review</span>
-                                    <?php elseif ($statusRaw === 'menunggu_konfirmasi_jadwal'): ?>
-                                        <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Menunggu Konfirmasi Jadwal</span>
-                                    <?php elseif ($statusRaw === 'dijadwalkan'): ?>
+                                    <?php elseif ($statusRaw === 'dijadwalkan' || $statusRaw === 'terjadwal'): ?>
                                         <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Terjadwal</span>
                                     <?php elseif ($statusRaw === 'logbook_belum_diisi'): ?>
                                         <span class="badge bg-secondary-subtle text-secondary fw-semibold px-3 py-2 rounded-2">Logbook Belum Diisi</span>

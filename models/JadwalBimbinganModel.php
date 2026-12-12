@@ -284,7 +284,7 @@ class JadwalBimbinganModel
     private function statusLabel($status)
     {
         $labels = [
-            'menunggu' => 'Menunggu',
+            'menunggu' => 'Terjadwal',
             'dijadwalkan' => 'Dijadwalkan',
             'selesai' => 'Selesai',
             'ditolak' => 'Ditolak',
