@@ -245,6 +245,8 @@ class SidangModel
                 $stmtPenguji->execute([$sidangId, $dosenId, $peranPenguji[$index]]);
             }
 
+            $this->syncPembimbingAssignments($sidangId);
+
             $stmtUpdatePendaftaran = $this->db->prepare(
                 "UPDATE pendaftaran_sidang SET status = 'dijadwalkan' WHERE id = ?"
             );
@@ -449,15 +451,64 @@ class SidangModel
 
         $placeholders = implode(',', array_fill(0, count($mahasiswaIds), '?'));
         $stmt = $this->db->prepare(
-            "SELECT DISTINCT dosen_id
-               FROM bimbingan_mahasiswa
-              WHERE LOWER(TRIM(status)) NOT IN ('', 'diajukan', 'selesai')
-                AND mahasiswa_id IN ($placeholders)"
+            "SELECT DISTINCT bm.dosen_id
+               FROM bimbingan_mahasiswa bm
+              WHERE LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
+                AND bm.id = (
+                    SELECT bm2.id
+                      FROM bimbingan_mahasiswa bm2
+                     WHERE bm2.mahasiswa_id = bm.mahasiswa_id
+                       AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
+                     ORDER BY bm2.id DESC
+                     LIMIT 1
+                )
+                AND bm.mahasiswa_id IN ($placeholders)"
         );
         $stmt->execute($mahasiswaIds);
         $pembimbingIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
         if (array_intersect($pembimbingIds, $pengujiIds)) {
             throw new RuntimeException('Dosen pembimbing peserta sidang tidak dapat menjadi dosen penguji.');
+        }
+    }
+
+    private function syncPembimbingAssignments(int $sidangId): void
+    {
+        $stmt = $this->db->prepare(
+            "SELECT DISTINCT bm.dosen_id
+               FROM peserta_sidang ps
+               JOIN bimbingan_mahasiswa bm ON bm.mahasiswa_id = ps.mahasiswa_id
+              WHERE ps.sidang_id = ?
+                AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
+                AND bm.id = (
+                    SELECT bm2.id
+                      FROM bimbingan_mahasiswa bm2
+                     WHERE bm2.mahasiswa_id = ps.mahasiswa_id
+                       AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
+                     ORDER BY bm2.id DESC
+                     LIMIT 1
+                )"
+        );
+        $stmt->execute([$sidangId]);
+        $pembimbingIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+
+        $stmtExisting = $this->db->prepare(
+            'SELECT id, peran_penguji
+               FROM penguji_sidang
+              WHERE sidang_id = ? AND dosen_id = ?
+              LIMIT 1'
+        );
+        $stmtInsert = $this->db->prepare(
+            "INSERT INTO penguji_sidang (sidang_id, dosen_id, peran_penguji)
+             VALUES (?, ?, 'pembimbing')"
+        );
+        foreach ($pembimbingIds as $pembimbingId) {
+            $stmtExisting->execute([$sidangId, $pembimbingId]);
+            $existing = $stmtExisting->fetch(PDO::FETCH_ASSOC);
+            if ($existing === false) {
+                $stmtInsert->execute([$sidangId, $pembimbingId]);
+            } elseif ($existing['peran_penguji'] !== 'pembimbing') {
+                throw new RuntimeException('Dosen pembimbing peserta sidang tidak dapat menjadi dosen penguji.');
+            }
         }
     }
 
@@ -613,6 +664,8 @@ class SidangModel
                     }
                 }
             }
+
+            $this->syncPembimbingAssignments((int) $id);
 
             $this->db->commit();
             return 'updated';
