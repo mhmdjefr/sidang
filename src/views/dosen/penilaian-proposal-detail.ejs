@@ -1,0 +1,200 @@
+<%- include('../partials/header') %>
+
+<div class="d-flex flex-column gap-3 assessment-page">
+    <% if (flash && flash.message) { %>
+        <div class="alert alert-<%= flash.type || 'success' %> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
+            <%= flash.message %>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+    <% } %>
+
+    <% if (!assessment) { %>
+        <div class="text-center p-5 border rounded bg-white">
+            <i class="bi bi-shield-lock text-muted fs-1" aria-hidden="true"></i>
+            <p class="mt-3 mb-0 text-secondary">Data sidang tidak ditemukan atau Anda bukan penguji sidang ini.</p>
+        </div>
+    <% } else { %>
+        <%
+        const sidang = assessment.sidang;
+        const pesertaTerpilih = assessment.peserta_terpilih;
+        const kriteria = assessment.kriteria;
+        const sudahFinal = Boolean(sidang.waktu_finalisasi);
+        const statusKehadiran = pesertaTerpilih.status_kehadiran || 'belum_dikonfirmasi';
+        %>
+
+        <section class="assessment-panel">
+            <div class="student-summary">
+                <h6 class="assessment-section-title">
+                    <i class="bi bi-person me-2" aria-hidden="true"></i>Data Mahasiswa
+                </h6>
+                <div class="student-info-grid">
+                    <div class="student-info-item">
+                        <span class="student-info-label">Nama Mahasiswa</span>
+                        <span class="student-info-value"><%= pesertaTerpilih.nama %></span>
+                    </div>
+                    <div class="student-info-item">
+                        <span class="student-info-label">NIM</span>
+                        <span class="student-info-value"><%= pesertaTerpilih.nim %></span>
+                    </div>
+                    <div class="student-info-item">
+                        <span class="student-info-label">Program Studi</span>
+                        <span class="student-info-value"><%= pesertaTerpilih.program_studi %></span>
+                    </div>
+                    <div class="student-info-item">
+                        <span class="student-info-label">Kelas</span>
+                        <span class="student-info-value"><%= pesertaTerpilih.kelas || '-' %></span>
+                    </div>
+                    <div class="student-info-item student-info-wide">
+                        <span class="student-info-label">Dosen Pembimbing</span>
+                        <span class="student-info-value"><%= pesertaTerpilih.dosen_pembimbing || '-' %></span>
+                    </div>
+                    <div class="student-info-item student-info-project">
+                        <span class="student-info-label">Topik / Judul</span>
+                        <span class="student-info-value"><%= pesertaTerpilih.judul || '-' %></span>
+                    </div>
+                </div>
+            </div>
+
+            <% if (statusKehadiran !== 'hadir') { %>
+                <div class="alert <%= statusKehadiran === 'tidak_hadir' ? 'alert-danger' : 'alert-warning' %> d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0" role="alert">
+                    <div>
+                        Skor hanya dapat disimpan setelah kehadiran peserta dikonfirmasi hadir.
+                        Status saat ini: <strong><%= statusKehadiran.replace(/_/g, ' ') %></strong>.
+                    </div>
+                    <% if (!sudahFinal) { %>
+                        <form action="/dosen/penilaian-proposal/store" method="POST" class="d-flex align-items-center gap-2 mb-0">
+                            <input type="hidden" name="aksi" value="kehadiran">
+                            <input type="hidden" name="sidang_id" value="<%= sidang.id %>">
+                            <button type="submit" name="status_kehadiran" value="hadir" class="btn btn-success btn-sm">
+                                <i class="bi bi-check-circle me-1" aria-hidden="true"></i>Konfirmasi Hadir
+                            </button>
+                            <% if (statusKehadiran !== 'tidak_hadir') { %>
+                                <button type="submit" name="status_kehadiran" value="tidak_hadir" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Tidak Hadir
+                                </button>
+                            <% } %>
+                        </form>
+                    <% } %>
+                </div>
+            <% } else { %>
+                <div class="alert alert-success d-flex flex-wrap align-items-center justify-content-between gap-2 mb-0" role="alert">
+                    <div>
+                        <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>
+                        Kehadiran peserta: <strong>Hadir</strong>.
+                    </div>
+                </div>
+            <% } %>
+
+            <% if (sudahFinal) { %>
+                <div class="alert alert-secondary mb-0" role="alert">
+                    Sidang sudah difinalisasi. Penilaian tidak dapat diubah.
+                </div>
+            <% } %>
+
+            <form class="js-assessment-form" action="/dosen/penilaian-proposal/store" method="POST">
+                <input type="hidden" name="sidang_id" value="<%= sidang.id %>">
+
+                <section class="assessment-sheet">
+                    <div class="assessment-sheet-heading">
+                        <h6 class="assessment-section-title mb-0">
+                            <i class="bi bi-clipboard2-check me-2" aria-hidden="true"></i>Lembar Penilaian Proposal
+                        </h6>
+                        <span class="assessment-format-note">Format Nilai: Skor 1 - 5 dikalikan bobot kriteria</span>
+                    </div>
+
+                    <div class="table-responsive assessment-table-wrap">
+                        <table class="table assessment-rubric align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="text-center">No</th>
+                                    <th scope="col">Kriteria</th>
+                                    <th scope="col">Indikator Penilaian</th>
+                                    <th scope="col" class="text-center">Bobot</th>
+                                    <th scope="col" class="text-center">Skor</th>
+                                    <th scope="col" class="text-center">Nilai</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% kriteria.forEach((item, index) => { %>
+                                    <%
+                                    const idKriteria = item.id;
+                                    const skor = pesertaTerpilih.nilai_kriteria[idKriteria] ?? '';
+                                    const nilaiKriteria = skor === '' ? null : Number(skor) * Number(item.bobot);
+                                    %>
+                                    <tr>
+                                        <td class="text-center"><%= index + 1 %></td>
+                                        <td class="assessment-criterion"><%= item.nama %></td>
+                                        <td class="assessment-indicators" style="white-space: pre-line;"><%= item.deskripsi || '—' %></td>
+                                        <td class="text-center"><%= item.bobot %></td>
+                                        <td>
+                                            <div class="assessment-score-options" role="group" aria-label="Skor untuk <%= item.nama %>">
+                                                <% [1, 2, 3, 4, 5].forEach((nilaiSkor) => { %>
+                                                    <% const inputId = 'nilai-' + idKriteria + '-' + nilaiSkor; %>
+                                                    <input class="btn-check js-assessment-score"
+                                                           type="radio"
+                                                           name="nilai[<%= idKriteria %>]"
+                                                           id="<%= inputId %>"
+                                                           value="<%= nilaiSkor %>"
+                                                           data-bobot="<%= item.bobot %>"
+                                                           <%= String(skor) === String(nilaiSkor) ? 'checked' : '' %>
+                                                           <%= sudahFinal || statusKehadiran !== 'hadir' ? 'disabled' : '' %>>
+                                                    <label class="btn btn-outline-primary btn-sm" for="<%= inputId %>"><%= nilaiSkor %></label>
+                                                <% }); %>
+                                            </div>
+                                        </td>
+                                        <td class="text-center fw-semibold">
+                                            <span class="js-weighted-score">
+                                                <%= nilaiKriteria === null ? '—' : nilaiKriteria %>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                            </tbody>
+                            <tfoot>
+                                <tr class="assessment-total-row">
+                                    <th colspan="5" scope="row">Nilai Total</th>
+                                    <td class="text-center js-assessment-total">
+                                        <%= pesertaTerpilih.nilai_akhir === null || pesertaTerpilih.nilai_akhir === undefined ? '—' : pesertaTerpilih.nilai_akhir %>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <p class="assessment-rubric-note mb-0">
+                        Nilai akhir dihitung dari jumlah (bobot × skor) setelah seluruh kriteria diisi.
+                    </p>
+                </section>
+
+                <section class="assessment-revisions">
+                    <h6 class="assessment-section-title">
+                        <i class="bi bi-clipboard2-check me-2" aria-hidden="true"></i>Lembar Revisi
+                    </h6>
+                    <div class="d-flex flex-column gap-3">
+                        <div>
+                            <label class="assessment-revision-label" for="catatan-revisi-1">Catatan Revisi Proposal</label>
+                            <textarea class="form-control input-sidang assessment-revision-input"
+                                      id="catatan-revisi-1"
+                                      name="catatan_revisi[1]"
+                                      rows="4"
+                                      <%= sudahFinal ? 'disabled' : '' %>><%= pesertaTerpilih.catatan_revisi[1] || '' %></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="assessment-actions">
+                    <a class="btn btn-sidang-outline" href="/dosen/penilaian-proposal">
+                        <i class="bi bi-chevron-left me-1" aria-hidden="true"></i>Kembali
+                    </a>
+                    <% if (!sudahFinal) { %>
+                        <button type="submit" class="btn btn-sidang"
+                                <%= statusKehadiran !== 'hadir' ? 'disabled' : '' %>>
+                            <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Simpan Penilaian
+                        </button>
+                    <% } %>
+                </div>
+            </form>
+        </section>
+    <% } %>
+</div>
+
+<%- include('../partials/footer') %>

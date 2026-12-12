@@ -1,0 +1,363 @@
+<%- include('../partials/header') %>
+<%- include('./sidang-form') %>
+
+<div class="d-flex flex-column gap-4">
+
+    <div class="d-flex flex-column gap-1">
+        <h3 class="mb-0 fw-bold">Manajemen Sidang</h3>
+        <p class="small m-0" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
+    </div>
+
+    <% if (flash && flash.message) { %>
+        <div class="alert alert-<%= flash.type || 'success' %> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
+            <%= flash.message %>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    <% } %>
+
+    <div id="content" class="main-content">
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-3">
+
+                <form action="/komite/sidang" method="GET"
+                      class="d-flex flex-wrap align-items-stretch gap-3 gap-lg-5 pb-3 border-bottom" role="search">
+
+                    <div class="flex-grow-1" style="min-width: 240px;">
+                        <div class="d-flex gap-2">
+                            <input type="text" name="q" class="form-control px-2 py-2 input-sidang ps-3"
+                                   style="border-radius: 8px; font-size: 14px;"
+                                   placeholder="Cari nama mahasiswa, nim, atau dosen..."
+                                   value="<%= search %>">
+
+                            <button type="submit"
+                                    class="btn btn-primary px-3 d-flex align-items-center gap-2 text-nowrap"
+                                    style="background-color: #0b4f8a; border-color: #0b4f8a; border-radius: 8px; font-size: 14px;">
+                                <i class="bi bi-search"></i> Cari
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="dropdown sort-dropdown d-flex" style="width: 220px; max-width: 100%;">
+                        <input type="hidden" name="sort" value="<%= sort %>">
+
+                        <button type="button" class="form-select w-100 text-start d-flex align-items-center gap-2"
+                                style="border-color: var(--primary); border-radius: 8px; font-size: 14px;"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-sort-down text-muted"></i>
+                            <span class="text-truncate"><%= currentLabel %></span>
+                        </button>
+
+                        <ul class="dropdown-menu w-100">
+                            <li><h6 class="dropdown-header">Urutkan berdasarkan</h6></li>
+                            <% Object.entries(sortOptions).forEach(([value, label]) => { %>
+                                <li>
+                                    <button type="button"
+                                            class="dropdown-item sort-item <%= sort === value ? 'is-selected' : '' %>"
+                                            data-value="<%= value %>">
+                                        <%= label %>
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                </li>
+                            <% }); %>
+                        </ul>
+                    </div>
+                </form>
+
+                <div class="d-flex justify-content-end pt-4 pb-3">
+                    <button type="button" class="btn btn-sidang px-3 d-flex align-items-center gap-2"
+                            style="border-radius: 8px; font-size: 14px;"
+                            data-mode="add" data-bs-toggle="modal" data-bs-target="#<%= modalFormId %>">
+                        <i class="bi bi-plus-lg"></i> Tambah Data
+                    </button>
+                </div>
+
+                <% if (!rows || rows.length === 0) { %>
+                    <div class="text-center p-5 border rounded">
+                        <i class="bi bi-inbox text-muted" style="font-size: 2.5rem;"></i>
+                        <% if (search !== '') { %>
+                            <p class="mt-3 mb-3 text-muted">Tidak ada sidang yang cocok dengan "<%= search %>".</p>
+                            <a href="/komite/sidang" class="btn btn-outline-secondary btn-sm">Hapus pencarian</a>
+                        <% } else { %>
+                            <p class="mt-3 mb-3 text-muted">Belum ada jadwal sidang.</p>
+                            <button type="button" class="btn btn-sidang btn-sm px-3"
+                                    style="border-radius: 8px; font-size: 14px;"
+                                    data-mode="add" data-bs-toggle="modal" data-bs-target="#<%= modalFormId %>">
+                                <i class="bi bi-plus-lg"></i> Tambah Data
+                            </button>
+                        <% } %>
+                    </div>
+                <% } else { %>
+                    <div class="border rounded overflow-hidden">
+                        <div class="table-responsive">
+                            <table class="table tbl-sidang table-hover align-middle mb-0">
+                                <thead>
+                                <tr>
+                                    <th class="py-2" style="width: 14%;">Tempat</th>
+                                    <th class="py-2" style="width: 13%;">Tanggal</th>
+                                    <th class="py-2" style="width: 14%;">Penguji 1</th>
+                                    <th class="py-2" style="width: 14%;">Penguji 2</th>
+                                    <th class="py-2" style="width: 14%;">Penguji 3</th>
+                                    <th class="py-2 text-center" style="width: 10%;">Detail</th>
+                                    <th class="py-2 text-center" style="width: 13%;">Aksi</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <% rows.forEach((row) => { %>
+                                    <tr data-row="<%= JSON.stringify(row.rowData) %>">
+                                        <td class="py-2 fw-semibold">
+                                            <div class="cell-ellipsis" title="<%= row.tempat %>"><%= row.tempat %></div>
+                                            <div class="cell-sub cell-ellipsis"><%= row.mahasiswa || '-' %></div>
+                                        </td>
+                                        <td class="py-2">
+                                            <div class="cell-ellipsis"><%= row.tanggal %></div>
+                                            <div class="cell-sub cell-ellipsis">Pukul <%= row.waktu %> WIB</div>
+                                        </td>
+                                        <td class="py-2"><div class="cell-ellipsis"><%= row.penguji1 %></div></td>
+                                        <td class="py-2"><div class="cell-ellipsis"><%= row.penguji2 %></div></td>
+                                        <td class="py-2"><div class="cell-ellipsis"><%= row.penguji3 %></div></td>
+                                        <td class="py-2 text-center">
+                                            <button type="button" class="btn btn-lihat btn-sm px-3"
+                                                    data-mode="detail" data-bs-toggle="modal" data-bs-target="#<%= modalFormId %>">
+                                                <i class="bi bi-eye-fill"></i> Lihat
+                                            </button>
+                                        </td>
+                                        <td class="py-2 text-center">
+                                            <% if (row.waktu_finalisasi) { %>
+                                                <span class="badge rounded-pill bg-secondary">Difinalisasi</span>
+                                            <% } else { %>
+                                                <button type="button" class="btn btn-sidang btn-sm px-2"
+                                                        title="Edit jadwal" aria-label="Edit jadwal"
+                                                        data-mode="edit" data-bs-toggle="modal" data-bs-target="#<%= modalFormId %>">Edit</button>
+                                            <% } %>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2" style="background: var(--bg-input);">
+                            <small style="color: var(--color-text-desc);">
+                                Menampilkan <strong class="text-dark"><%= from %> - <%= to %></strong>
+                                dari <strong class="text-dark"><%= total %></strong> sidang
+                            </small>
+
+                            <nav aria-label="Pagination">
+                                <ul class="pagination pagination-sm mb-0 gap-1">
+                                    <li class="page-item <%= currentPage <= 1 ? 'disabled' : '' ?>">
+                                        <a class="page-link rounded" style="color: var(--color-text);"
+                                           href="<%= pageUrl(Math.max(1, currentPage - 1)) %>">Sebelumnya</a>
+                                    </li>
+                                    <% for (let i = 1; i <= totalPages; i++) { %>
+                                        <li class="page-item">
+                                            <a class="page-link rounded <%= i === currentPage ? 'text-white' : '' %>"
+                                               style="<%= i === currentPage ? 'background: var(--primary); border-color: var(--primary);' : 'color: var(--color-text);' %>"
+                                               href="<%= pageUrl(i) %>"><%= i %></a>
+                                        </li>
+                                    <% } %>
+                                    <li class="page-item <%= currentPage >= totalPages ? 'disabled' : '' ?>">
+                                        <a class="page-link rounded" style="color: var(--color-text);"
+                                           href="<%= pageUrl(Math.min(totalPages, currentPage + 1)) %>">Selanjutnya</a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- ===================== KALENDER AKADEMIK ===================== -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-3">
+
+                <div class="d-flex flex-column gap-1 mb-3">
+                    <h5 class="mb-0 fw-bold" style="color: var(--primary); font-size: 1rem;">Kalender Akademik</h5>
+                    <p class="small m-0" style="color: var(--color-text-desc);">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12 col-lg-8">
+                        <div class="border rounded p-3">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <a href="<%= calUrl(calendar.prevMonth) %>" class="text-decoration-none" style="color: var(--primary);" aria-label="Bulan sebelumnya"><i class="bi bi-chevron-left"></i></a>
+                                    <span class="fw-bold"><%= calendar.judulBulan %></span>
+                                    <a href="<%= calUrl(calendar.nextMonth) %>" class="text-decoration-none" style="color: var(--primary);" aria-label="Bulan berikutnya"><i class="bi bi-chevron-right"></i></a>
+                                </div>
+                                <div class="d-flex flex-column small" style="font-size: 11px;">
+                                    <span><span class="dot proposal"></span> <strong>Seminar Proposal</strong> <span class="text-muted">(<%= periode.proposal %>)</span></span>
+                                    <span><span class="dot skripsi"></span> <strong>Sidang Skripsi</strong> <span class="text-muted">(<%= periode.skripsi %>)</span></span>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <div class="cal-grid" style="min-width: 520px;">
+                                    <% ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].forEach((h, i) => { %>
+                                        <div class="cal-head <%= i === 6 ? 'is-sun' : '' %>"><%= h %></div>
+                                    <% }); %>
+
+                                    <% calendar.cells.forEach((cell) => { %>
+                                        <div class="cal-cell <%= cell.classes %>">
+                                            <div class="cal-num">
+                                                <span><%= cell.day %></span>
+                                                <% if (cell.isToday) { %><span class="cal-today-badge">HARI INI</span><% } %>
+                                            </div>
+                                            <% cell.events.slice(0, 2).forEach((ev) => { %>
+                                                <span class="cal-ev <%= ev.jenis %>" title="<%= ev.jam %> <%= ev.nama %>">
+                                                    <%= ev.jam %> <%= ev.nama %>
+                                                </span>
+                                            <% }); %>
+                                            <% if (cell.events.length > 2) { %>
+                                                <span class="text-muted" style="font-size: 10px;">+<%= cell.events.length - 2 %> lainnya</span>
+                                            <% } %>
+                                        </div>
+                                    <% }); %>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-lg-4">
+                        <div class="border rounded p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <div class="text-uppercase text-muted" style="font-size: 10px; letter-spacing: .04em;">Jadwal Terdekat</div>
+                                    <div class="fw-bold"><%= tglNearestLabel %></div>
+                                </div>
+                                <span class="badge rounded-pill" style="background: var(--color-secondary); color: var(--primary); border: 1px solid #a9c5e6;">
+                                    <%= upcoming.length %> Agenda
+                                </span>
+                            </div>
+
+                            <% if (!upcoming || upcoming.length === 0) { %>
+                                <p class="text-muted small mb-0">Belum ada jadwal terdekat.</p>
+                            <% } %>
+
+                            <div class="d-flex flex-column gap-3">
+                                <% upcoming.forEach((u) => { %>
+                                    <div class="agenda-card" data-row="<%= JSON.stringify(u.rowData) %>">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <span class="small text-muted"><i class="bi bi-clock"></i> <%= u.jam %> WIB</span>
+                                            <span class="tag-jenis <%= u.jenis %>">
+                                                <%= u.jenis === 'proposal' ? 'Seminar Proposal' : 'Sidang Skripsi' %>
+                                            </span>
+                                        </div>
+                                        <div class="fw-bold"><%= u.nama %></div>
+                                        <div class="small text-muted mb-2">
+                                            NIM: <%= u.nim %> | <%= u.prodi %> | <%= u.kelas || '-' %>
+                                        </div>
+                                        <div class="small p-2 mb-2 rounded" style="background: #f6f8fa; font-style: italic;">
+                                            "<%= u.judul %>"
+                                        </div>
+                                        <div class="small mb-2"><i class="bi bi-geo-alt"></i> <%= u.ruang %></div>
+                                        <button type="button"
+                                                class="btn btn-sidang btn-sm w-100"
+                                                style="border-radius: 8px; font-size: 14px;"
+                                                data-mode="detail" data-bs-toggle="modal" data-bs-target="#<%= modalFormId %>">
+                                            Lihat Detail
+                                        </button>
+                                    </div>
+                                <% }); %>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    (function () {
+        document.querySelectorAll('.sort-dropdown').forEach(function (dropdown) {
+            var input = dropdown.querySelector('input[name="sort"]');
+            var label = dropdown.querySelector('button.form-select span');
+
+            dropdown.querySelectorAll('.sort-item').forEach(function (item) {
+                item.addEventListener('click', function () {
+                    input.value = item.dataset.value;
+                    label.textContent = item.textContent.trim();
+                    dropdown.querySelectorAll('.sort-item').forEach(function (i) { i.classList.remove('is-selected'); });
+                    item.classList.add('is-selected');
+                    dropdown.closest('form').submit();
+                });
+            });
+        });
+
+        var modalEl = document.getElementById('<%= modalFormId %>');
+        if (modalEl) {
+            modalEl.addEventListener('show.bs.modal', function (e) {
+                var btn      = e.relatedTarget;
+                var form     = modalEl.querySelector('.js-form');
+                var title    = modalEl.querySelector('.js-form-title');
+                var fieldset = modalEl.querySelector('.js-fieldset');
+                if (!form) return;
+
+                var mode     = (btn && btn.dataset.mode) || 'add';
+                var isDetail = mode === 'detail';
+                var isEdit   = mode === 'edit';
+                var row      = null;
+
+                form.reset();
+
+                if (mode === 'add') {
+                    form.action = '/komite/sidang/store';
+                } else {
+                    row = JSON.parse(btn.closest('[data-row]').dataset.row);
+
+                    Object.keys(row).forEach(function (key) {
+                        var val = (row[key] === null || row[key] === undefined ? '' : row[key]);
+                        form.querySelectorAll('[name="' + key + '"]').forEach(function (field) {
+                            if (key === 'peserta' || key === 'waktu_finalisasi') return;
+                            if (field.type === 'radio') field.checked = (field.value === String(val));
+                            else field.value = val;
+                        });
+                    });
+
+                    var setVal = function (id, val) {
+                        var el = modalEl.querySelector(id);
+                        if (el) el.value = val;
+                    };
+                    setVal('#detail-lokasi', row.lokasi || '-');
+                    setVal('#detail-tanggal', row.tanggal ? row.tanggal.split('-').reverse().join('/') : '-');
+                    setVal('#detail-waktu', row.jam_mulai ? (row.jam_mulai + ' WIB') : '-');
+                    setVal('#detail-jam-selesai', row.jam_selesai ? (row.jam_selesai + ' WIB') : '-');
+
+                    form.action = isEdit
+                        ? '/komite/sidang/' + encodeURIComponent(row.id) + '/update'
+                        : '';
+                }
+
+                if (title) {
+                    var key = isDetail ? 'titleDetail' : (isEdit ? 'titleEdit' : 'titleAdd');
+                    if (title.dataset[key]) title.textContent = title.dataset[key];
+                }
+
+                var submitText = modalEl.querySelector('.js-submit-text');
+                if (submitText) {
+                    var submitBtn = submitText.closest('button');
+                    submitText.textContent = isEdit ? submitBtn.dataset.textEdit : submitBtn.dataset.textAdd;
+                }
+
+                form.classList.toggle('form-detail', isDetail);
+                form.querySelectorAll('input, select, textarea').forEach(function (el) {
+                    if (el.hasAttribute('data-keep-disabled')) return;
+                    el.disabled = isDetail;
+                });
+                if (fieldset) fieldset.disabled = isDetail;
+
+                modalEl.querySelectorAll('.js-edit-only').forEach(function (el) { el.classList.toggle('d-none', isDetail); });
+                modalEl.querySelectorAll('.js-detail-only').forEach(function (el) { el.classList.toggle('d-none', !isDetail); });
+                modalEl.querySelectorAll('.bg-detail').forEach(function (el) { el.classList.toggle('form-detail', isDetail); });
+
+                modalEl.dispatchEvent(new CustomEvent('form:filled', { detail: { mode: mode, row: row } }));
+            });
+        }
+    })();
+</script>
+
+<%- include('../partials/footer') %>

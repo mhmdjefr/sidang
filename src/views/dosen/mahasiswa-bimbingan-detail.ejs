@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail Mahasiswa Bimbingan — SIDANG</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="d-flex vh-100 overflow-hidden" id="appShell">
+    <%- include('../partials/sidebar') %>
+    <div class="main flex-grow-1 d-flex flex-column">
+        <header class="navbar flex-shrink-0 py-0 bg-white border-bottom sticky-top px-3 px-lg-4 flex-nowrap" style="height: 56px;">
+            <div class="d-flex align-items-center gap-3">
+                <button type="button" class="btn btn-light btn-sm d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Menu">
+                    <i class="bi bi-list"></i>
+                </button>
+                <nav class="small" aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="/dosen/mahasiswa-bimbingan" class="text-body">Mahasiswa Bimbingan</a></li>
+                        <li class="breadcrumb-item active text-body" aria-current="page"><%= mahasiswa.nama %></li>
+                    </ol>
+                </nav>
+            </div>
+        </header>
+
+        <div class="flex-grow-1 overflow-auto p-4 content-wrapper">
+            <div class="d-flex flex-column gap-4" style="max-width: 900px; margin: 0 auto;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="mb-1 fw-bold"><%= mahasiswa.nama %></h3>
+                        <p class="text-secondary small mb-0">NIM: <%= mahasiswa.nim %> &bull; <%= mahasiswa.prodi_nama %> (<%# kelas %>)</p>
+                    </div>
+                    <a href="/dosen/mahasiswa-bimbingan" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left me-1"></i> Kembali
+                    </a>
+                </div>
+
+                <div class="card border-0 shadow-sm p-4 bg-white">
+                    <h5 class="fw-bold text-primary mb-3">Informasi Akademik &amp; Progres</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <div class="p-3 rounded bg-light border">
+                                <small class="text-muted fw-semibold">STATUS PROGRES</small>
+                                <div class="mt-1"><span class="badge rounded-pill fw-semibold" style="<%= statusMeta.badgeStyle %>"><%= mahasiswa.status_progres %></span></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="p-3 rounded bg-light border">
+                                <small class="text-muted fw-semibold">NILAI AKHIR</small>
+                                <div class="h5 fw-bold text-dark mt-1 mb-0"><%= mahasiswa.nilai_akhir !== null ? mahasiswa.nilai_akhir : 'Belum dinilai' %></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-dark mb-2">Topik &amp; Judul Skripsi</h6>
+                    <p class="p-3 rounded bg-light border text-secondary mb-4"><strong>&ldquo;<%= mahasiswa.judul_skripsi %>&rdquo;</strong></p>
+
+                    <h6 class="fw-bold text-dark mb-2">Sub Judul &amp; Studi Kasus</h6>
+                    <div class="p-3 rounded bg-light border mb-4">
+                        <p class="mb-2"><strong>Sub Judul:</strong> <%= mahasiswa.sub_judul || '—' %></p>
+                        <p class="mb-0"><strong>Studi Kasus:</strong> <%= mahasiswa.studi_kasus || '—' %></p>
+                    </div>
+
+                    <h6 class="fw-bold text-dark mb-2">Abstrak</h6>
+                    <p class="p-3 rounded bg-light border text-secondary mb-4"><%= mahasiswa.abstrak || 'Belum ada abstrak.' %></p>
+
+                    <h6 class="fw-bold text-dark mb-2">Referensi Pustaka</h6>
+                    <div class="p-3 rounded bg-light border">
+                        <% if (mahasiswa.referensi && (mahasiswa.referensi.nasional.length > 0 || mahasiswa.referensi.internasional.length > 0)) { %>
+                            <ul class="mb-0 ps-3 small text-secondary">
+                                <% mahasiswa.referensi.nasional.forEach(ref => { %>
+                                    <li>[Nasional] <%= ref.judul %> (<%= ref.url %>)</li>
+                                <% }); %>
+                                <% mahasiswa.referensi.internasional.forEach(ref => { %>
+                                    <li>[Internasional] <%= ref.judul %> (<%= ref.url %>)</li>
+                                <% }); %>
+                            </ul>
+                        <% } else { %>
+                            <span class="text-muted small">Belum ada referensi tercatat.</span>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

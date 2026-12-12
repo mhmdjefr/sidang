@@ -1,0 +1,207 @@
+<%- include('../partials/header') %>
+
+<div class="d-flex flex-column gap-4">
+    <% if (flash && flash.message) { %>
+        <div class="alert alert-<%= flash.type || 'success' %> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
+            <%= flash.message %>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    <% } %>
+
+    <div id="content" class="main-content">
+        <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+            <div class="d-flex flex-column gap-1">
+                <h3 class="mb-0 fw-bold">Dasbor Pembimbing</h3>
+                <p class="small m-0" style="color: var(--color-text-desc);">
+                    Ringkasan progres bimbingan mahasiswa dan jadwal bimbingan Anda.
+                </p>
+            </div>
+            <span class="badge px-3 py-2 fw-medium rounded-pill" style="background-color: var(--color-secondary); color: var(--primary); font-size: 0.8125rem;">
+                <%= tahunAjaran %>
+            </span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm p-4 h-100 bg-white">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-bold text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 0.04em; color: var(--primary);">
+                                MAHASISWA BIMBINGAN
+                            </div>
+                            <div class="fw-bold my-1" style="font-size: 2.25rem; line-height: 1.1; color: var(--color-text);">
+                                <%= stats.mahasiswa_bimbingan %>
+                            </div>
+                            <div class="small mt-1" style="font-size: 0.8rem; color: var(--color-text-desc);">
+                                <%= stats.lulus_skripsi %> mahasiswa berhasil lulus skripsi
+                            </div>
+                        </div>
+                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width: 44px; height: 44px; background-color: var(--color-secondary); color: var(--primary);">
+                            <i class="bi bi-person-workspace fs-5"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm p-4 h-100 bg-white">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-bold text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 0.04em; color: var(--primary);">
+                                MENUNGGU LOG BIMBINGAN
+                            </div>
+                            <div class="fw-bold my-1" style="font-size: 2.25rem; line-height: 1.1; color: var(--color-text);">
+                                <%= stats.menunggu_log %>
+                            </div>
+                            <div class="small mt-1" style="font-size: 0.8rem; color: var(--color-text-desc);">
+                                <%= stats.menunggu_log %> log menunggu persetujuan
+                            </div>
+                        </div>
+                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width: 44px; height: 44px; background-color: var(--color-secondary); color: var(--primary);">
+                            <i class="bi bi-clock fs-5"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm p-4 h-100 bg-white">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-bold text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 0.04em; color: var(--primary);">
+                                JADWAL BIMBINGAN MINGGU INI
+                            </div>
+                            <div class="fw-bold my-1" style="font-size: 2.25rem; line-height: 1.1; color: var(--color-text);">
+                                <%= stats.jadwal_minggu_ini %>
+                            </div>
+                            <div class="small mt-1" style="font-size: 0.8rem;">
+                                <a href="/dosen/jadwal-pembimbing" class="text-decoration-none fw-medium" style="color: var(--primary);">
+                                    Lihat jadwal bimbingan <i class="bi bi-chevron-right" style="font-size: 0.7rem;"></i>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                             style="width: 44px; height: 44px; background-color: var(--color-secondary); color: var(--primary);">
+                            <i class="bi bi-calendar-event fs-5"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm p-4 bg-white">
+            <h5 class="fw-bold mb-1" style="color: var(--color-text); font-size: 1.05rem;">
+                Progres Kelulusan Mahasiswa
+            </h5>
+            <div class="small mb-3" style="font-size: 0.8rem; color: var(--color-text-desc);">
+                Pemantauan mahasiswa pada siklus <%= tahunAjaran %>
+            </div>
+
+            <div class="row g-3">
+                <% progres.forEach((item) => { %>
+                    <div class="col-12 col-sm-6 col-xl-3">
+                        <div class="border rounded-3 p-3 h-100 bg-white" style="border-color: var(--color-border) !important;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-semibold" style="font-size: 0.8125rem; color: var(--color-text);"><%= item.title %></span>
+                                <span class="fw-bold" style="color: var(--success); font-size: 0.8125rem;"><%= item.percentage %>%</span>
+                            </div>
+                            <div class="progress" style="height: 6px; background-color: var(--color-border); border-radius: 999px;">
+                                <div class="progress-bar" role="progressbar"
+                                     style="width: <%= item.percentage %>%; background-color: var(--color-tertiary); border-radius: 999px;"
+                                     aria-valuenow="<%= item.percentage %>" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                            <div class="mt-2" style="font-size: 0.725rem; line-height: 1.35; color: var(--color-text-desc);"><%= item.description %></div>
+                        </div>
+                    </div>
+                <% }); %>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm p-4 bg-white">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 text-uppercase" style="color: var(--primary); font-size: 0.95rem; letter-spacing: 0.03em;">
+                    DAFTAR MAHASISWA &amp; SIDANG
+                </h5>
+                <a href="/dosen/mahasiswa-bimbingan" class="text-decoration-none fw-semibold small d-inline-flex align-items-center gap-1" style="color: var(--primary);">
+                    Lihat Detail <i class="bi bi-chevron-right" style="font-size: 0.75rem;"></i>
+                </a>
+            </div>
+
+            <div class="border rounded overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table tbl-sidang table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="py-2">Nama &amp; NIM</th>
+                                <th class="py-2">Prodi &amp; Kelas</th>
+                                <th class="py-2">Total Bimbingan</th>
+                                <th class="py-2 text-center">Detail</th>
+                                <th class="py-2 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (!mahasiswaList || mahasiswaList.length === 0) { %>
+                                <tr>
+                                    <td colspan="5" class="py-4 text-center" style="color: var(--color-text-desc);">
+                                        Belum ada mahasiswa bimbingan aktif.
+                                    </td>
+                                </tr>
+                            <% } else { %>
+                                <% mahasiswaList.forEach((m) => { %>
+                                    <tr>
+                                        <td class="py-2 fw-semibold">
+                                            <div class="cell-ellipsis" title="<%= m.nama %>"><%= m.nama %></div>
+                                            <div class="cell-sub cell-ellipsis">NIM: <%= m.nim %></div>
+                                        </td>
+                                        <td class="py-2"><%= m.prodi_kelas %></td>
+                                        <td class="py-2"><%= m.total_bimbingan %></td>
+                                        <td class="py-2 text-center">
+                                            <a href="/dosen/mahasiswa-bimbingan/<%= m.id %>" class="btn btn-lihat btn-sm px-3">
+                                                <i class="bi bi-eye-fill me-1" aria-hidden="true"></i> Lihat
+                                            </a>
+                                        </td>
+                                        <td class="py-2 text-center">
+                                            <a href="/dosen/bimbingan-proposal/<%= m.id %>" class="btn btn-sidang btn-sm px-3">
+                                                Logbook <i class="bi bi-chevron-right ms-1" aria-hidden="true"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                <% }); %>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2" style="background: var(--bg-input);">
+                    <small style="color: var(--color-text-desc);">
+                        Menampilkan <strong style="color: var(--color-text);"><%= from %> - <%= to %></strong>
+                        dari <strong style="color: var(--color-text);"><%= totalMahasiswa %></strong> mahasiswa
+                    </small>
+                    <nav aria-label="Pagination">
+                        <ul class="pagination pagination-sm mb-0 gap-1">
+                            <li class="page-item <%= currentPage <= 1 ? 'disabled' : '' ?>">
+                                <a class="page-link rounded" style="color: var(--color-text);"
+                                   href="/dosen/dasbor-pembimbing?page=<%= Math.max(1, currentPage - 1) %>">Sebelumnya</a>
+                            </li>
+                            <% for (let i = 1; i <= totalPages; i++) { %>
+                                <li class="page-item">
+                                    <a class="page-link rounded <%= i === currentPage ? 'text-white' : '' %>"
+                                       style="<%= i === currentPage ? 'background: var(--primary); border-color: var(--primary);' : 'color: var(--color-text);' %>"
+                                       href="/dosen/dasbor-pembimbing?page=<%= i %>"><%= i %></a>
+                                </li>
+                            <% } %>
+                            <li class="page-item <%= currentPage >= totalPages ? 'disabled' : '' ?>">
+                                <a class="page-link rounded" style="color: var(--color-text);"
+                                   href="/dosen/dasbor-pembimbing?page=<%= Math.min(totalPages, currentPage + 1) %>">Selanjutnya</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

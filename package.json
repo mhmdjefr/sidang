@@ -1,0 +1,19 @@
+{
+  "name": "sidang",
+  "version": "1.0.0",
+  "description": "SIDANG - Sistem Penilaian Sempro dan Skripsi Jurusan Teknik Informatika dan Komputer PNJ",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node --check server.js && node --check src/data/store.js && node --check src/config/menu.js",
+    "lint": "node --check server.js && node --check src/data/store.js && node --check src/config/menu.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1"
+  }
+}

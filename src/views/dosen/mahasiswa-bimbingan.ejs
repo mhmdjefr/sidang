@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Mahasiswa Bimbingan — SIDANG</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="d-flex vh-100 overflow-hidden" id="appShell">
+    <%- include('../partials/sidebar') %>
+    <div class="main flex-grow-1 d-flex flex-column">
+        <header class="navbar flex-shrink-0 py-0 bg-white border-bottom sticky-top px-3 px-lg-4 flex-nowrap" style="height: 56px;">
+            <div class="d-flex align-items-center gap-3">
+                <button type="button" class="btn btn-light btn-sm d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-label="Menu">
+                    <i class="bi bi-list"></i>
+                </button>
+                <nav class="small" aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="/dosen/dasbor-pembimbing" class="text-body"><i class="bi bi-house"></i></a></li>
+                        <li class="breadcrumb-item active text-body" aria-current="page">Mahasiswa Bimbingan</li>
+                    </ol>
+                </nav>
+            </div>
+            <div class="ms-auto d-flex align-items-center">
+                <div class="ps-4 border-start">
+                    <span class="small fw-medium"><%= userName %></span>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-grow-1 overflow-auto p-4 content-wrapper">
+            <div class="d-flex flex-column gap-4">
+                <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                    <div>
+                        <h3 class="mb-0 fw-bold">Mahasiswa Bimbingan</h3>
+                        <p class="small text-secondary mb-0">Ringkasan status, pencarian, dan detail mahasiswa bimbingan Anda.</p>
+                    </div>
+                </div>
+
+                <% if (flash && flash.message) { %>
+                    <div class="alert alert-<%= flash.type || 'success' %> alert-dismissible fade show" role="alert">
+                        <%= flash.message %>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+                    </div>
+                <% } %>
+
+                <div class="row g-3">
+                    <% Object.entries(statusCounts).forEach(([stName, cnt]) => { %>
+                        <div class="col-6 col-md-3">
+                            <div class="card border-0 shadow-sm p-3 bg-white">
+                                <div class="small text-muted fw-semibold text-uppercase" style="font-size: 0.7rem;"><%= stName %></div>
+                                <div class="h3 fw-bold text-dark mt-1 mb-0"><%= cnt %></div>
+                            </div>
+                        </div>
+                    <% }); %>
+                </div>
+
+                <div class="card border-0 shadow-sm p-4 bg-white">
+                    <form method="GET" action="/dosen/mahasiswa-bimbingan" class="row g-3 mb-4">
+                        <div class="col-md-5">
+                            <input type="text" name="q" class="form-control" placeholder="Cari nama, NIM, atau judul..." value="<%= search %>">
+                        </div>
+                        <div class="col-md-3">
+                            <select name="filter" class="form-select">
+                                <option value="">Semua Status</option>
+                                <% statuses.forEach(st => { %>
+                                    <option value="<%= st %>" <%= filter === st ? 'selected' : '' %>><%= st %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select name="sort" class="form-select">
+                                <option value="nama_asc" <%= sort === 'nama_asc' ? 'selected' : '' %>>Nama (A-Z)</option>
+                                <option value="nama_desc" <%= sort === 'nama_desc' ? 'selected' : '' %>>Nama (Z-A)</option>
+                                <option value="nim_asc" <%= sort === 'nim_asc' ? 'selected' : '' %>>NIM (Terendah)</option>
+                                <option value="nim_desc" <%= sort === 'nim_desc' ? 'selected' : '' %>>NIM (Tertinggi)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">Filter</button>
+                        </div>
+                    </form>
+
+                    <div class="border rounded overflow-hidden">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="py-3">Nama &amp; NIM</th>
+                                        <th class="py-3">Prodi &amp; Kelas</th>
+                                        <th class="py-3">Judul Skripsi</th>
+                                        <th class="py-3 text-center">Status</th>
+                                        <th class="py-3 text-center">Nilai Akhir</th>
+                                        <th class="py-3 text-center">Detail</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% if (!rows || rows.length === 0) { %>
+                                        <tr>
+                                            <td colspan="6" class="text-center py-4 text-muted">Tidak ada mahasiswa bimbingan yang ditemukan.</td>
+                                        </tr>
+                                    <% } else { %>
+                                        <% rows.forEach(m => { %>
+                                            <tr>
+                                                <td class="py-3 fw-semibold">
+                                                    <div><%= m.nama %></div>
+                                                    <div class="small text-muted">NIM: <%= m.nim %></div>
+                                                </td>
+                                                <td class="py-3"><%= m.prodi %> - <%= m.kelas %></td>
+                                                <td class="py-3"><div class="text-truncate" style="max-width: 280px;" title="<%= m.judul_skripsi %>"><%= m.judul_skripsi %></div></td>
+                                                <td class="py-3 text-center">
+                                                    <span class="badge rounded-pill fw-semibold" style="<%= m.statusMeta.badgeStyle %>"><%= m.status_progres %></span>
+                                                </td>
+                                                <td class="py-3 text-center fw-bold"><%= m.nilai_akhir !== null ? m.nilai_akhir : '—' %></td>
+                                                <td class="py-3 text-center">
+                                                    <a href="/dosen/mahasiswa-bimbingan/<%= m.id %>" class="btn btn-sm btn-outline-primary px-3">
+                                                        <i class="bi bi-eye me-1"></i> Detail
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        <% }); %>
+                                    <% } %>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

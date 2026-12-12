@@ -1,0 +1,189 @@
+<%- include('../partials/header') %>
+
+<style>
+    .rhp-page { color: #0f172a; width: 100%; }
+    .rhp-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+    .rhp-section-bar {
+        display: flex; align-items: center; gap: 0.5rem;
+        font-size: 0.95rem; font-weight: 700; color: #004684;
+    }
+    .rhp-accent-pill {
+        width: 3px; height: 16px; border-radius: 99px;
+        background-color: #004684; display: inline-block;
+    }
+    .rhp-status-banner {
+        border-radius: 10px; padding: 0.75rem 1rem;
+        text-align: center; font-size: 1.05rem; font-weight: 800; letter-spacing: 0.04em;
+    }
+    .rhp-table-wrap { border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; }
+    .rhp-table { margin-bottom: 0; font-size: 0.85rem; }
+    .rhp-table thead th {
+        background-color: #f1f7fd; color: #004684;
+        font-size: 0.75rem; font-weight: 700; letter-spacing: 0.03em;
+        text-transform: uppercase; border-bottom: 1px solid #e2e8f0;
+        padding: 0.85rem 1rem; white-space: nowrap;
+    }
+    .rhp-table tbody td {
+        padding: 1rem; vertical-align: middle; border-color: #f1f5f9; color: #334155;
+    }
+    .rhp-total-bar {
+        background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+        padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center;
+    }
+    .rhp-dewan-card {
+        background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+        padding: 1rem; text-align: center; height: 100%;
+        display: flex; flex-direction: column; justify-content: space-between; gap: 0.65rem;
+    }
+    .rhp-badge-valid {
+        background-color: #dcfce7; color: #15803d; border-radius: 6px;
+        padding: 0.3rem 0.65rem; font-size: 0.75rem; font-weight: 600; display: inline-block;
+    }
+    .rhp-badge-wait {
+        background-color: #f1f5f9; color: #64748b; border-radius: 6px;
+        padding: 0.3rem 0.65rem; font-size: 0.75rem; font-weight: 600; display: inline-block;
+    }
+</style>
+
+<div class="rhp-page d-flex flex-column gap-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+            <h3 class="fw-bold mb-1" style="font-size: 1.5rem; color: #0f172a; letter-spacing: -0.01em;">
+                Rekap Hasil Seminar Proposal
+            </h3>
+            <p class="text-muted mb-0" style="font-size: 0.875rem;">
+                Agenda Sidang Skripsi, Seminar Proposal, dan Konsultasi Bimbingan Dosen
+            </p>
+        </div>
+    </div>
+
+    <% if (!rekap) { %>
+        <div class="rhp-card p-4 p-md-5 text-center">
+            <div class="mb-3" style="color: #004684;">
+                <i class="bi bi-clipboard2-data fs-1"></i>
+            </div>
+            <h5 class="fw-bold text-dark mb-2">Hasil Seminar Proposal Belum Tersedia</h5>
+            <p class="text-muted small mb-3 mx-auto" style="max-width: 480px;">
+                Anda belum memiliki jadwal atau penilaian Seminar Proposal yang tercatat di sistem.
+                Silakan pantau jadwal pelaksanaan atau selesaikan bimbingan proposal terlebih dahulu.
+            </p>
+            <div class="d-flex justify-content-center gap-2">
+                <a href="/mahasiswa/bimbingan-proposal" class="btn btn-sm text-white rounded-3 px-3 fw-semibold" style="background-color: #004684;">
+                    Bimbingan Proposal
+                </a>
+            </div>
+        </div>
+    <% } else { %>
+        <div class="rhp-card p-3 p-md-4 d-flex flex-column gap-3">
+            <div>
+                <div class="rhp-section-bar mb-2">
+                    <span class="rhp-accent-pill"></span>
+                    <span>Status Proposal</span>
+                </div>
+                <div class="rhp-status-banner" style="<%= bannerStyle %>">
+                    <%= statusInfo.label %>
+                </div>
+            </div>
+
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-3" style="color: #004684; font-weight: 700; font-size: 0.9rem;">
+                    <i class="bi bi-clipboard-check"></i>
+                    <span>Penilaian Proposal Skripsi</span>
+                </div>
+
+                <div class="rhp-table-wrap table-responsive">
+                    <table class="table rhp-table align-middle">
+                        <thead>
+                            <tr>
+                                <th class="text-center" style="width: 56px;">NO</th>
+                                <th style="min-width: 200px;">KRITERIA</th>
+                                <th style="min-width: 240px;">INDIKATOR PENILAIAN</th>
+                                <th class="text-center" style="width: 100px;">BOBOT</th>
+                                <th class="text-center" style="width: 100px;">SKOR</th>
+                                <th class="text-center" style="width: 100px;">NILAI</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% rekap.kriteria.forEach((row, idx) => { %>
+                                <tr>
+                                    <td class="text-center text-muted fw-semibold"><%= idx + 1 %></td>
+                                    <td class="fw-semibold text-dark"><%= row.nama %></td>
+                                    <td class="text-muted" style="font-size: 0.8rem; line-height: 1.6; white-space: pre-line;"><%= row.deskripsi || '-' %></td>
+                                    <td class="text-center"><%= row.bobot %></td>
+                                    <td class="text-center fw-semibold text-dark"><%= row.skor !== null && row.skor !== undefined ? row.skor : '-' %></td>
+                                    <td class="text-center fw-bold text-dark"><%= row.nilai !== null && row.nilai !== undefined ? row.nilai : '-' %></td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="rhp-total-bar mt-3">
+                    <span class="fw-bold" style="color: #004684; font-size: 0.95rem; letter-spacing: 0.03em;">
+                        NILAI TOTAL
+                    </span>
+                    <span class="fw-bold text-dark" style="font-size: 1.25rem;">
+                        <%= rekap.has_any_score ? rekap.nilai_total : '-' %>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="rhp-card p-3 p-md-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="fw-bold" style="color: #004684; font-size: 0.9rem;">
+                    Dewan Penguji &amp; Pembimbing
+                </div>
+                <div class="text-muted" style="font-size: 0.78rem;">
+                    Depok, <%= tanggalFormatted %>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <% rekap.dewan.forEach((anggotaDewan) => { %>
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <div class="rhp-dewan-card">
+                            <div>
+                                <div class="text-muted mb-1" style="font-size: 0.75rem;"><%= anggotaDewan.role %></div>
+                                <div class="fw-bold text-dark" style="font-size: 0.85rem;"><%= anggotaDewan.nama %></div>
+                            </div>
+                            <div>
+                                <% if (anggotaDewan.validated) { %>
+                                    <span class="rhp-badge-valid">Tervalidasi Digital <i class="bi bi-check2"></i></span>
+                                <% } else { %>
+                                    <span class="rhp-badge-wait">Menunggu Validasi</span>
+                                <% } %>
+                            </div>
+                        </div>
+                    </div>
+                <% }); %>
+            </div>
+        </div>
+
+        <% if (rekap.catatan && rekap.catatan.length > 0) { %>
+            <div class="rhp-card p-3 p-md-4">
+                <div class="fw-bold mb-3" style="color: #004684; font-size: 0.9rem;">
+                    <i class="bi bi-chat-left-text me-1"></i> Catatan Dewan Penguji
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    <% rekap.catatan.forEach((cat) => { %>
+                        <div class="border rounded-3 p-3 bg-light">
+                            <div class="d-flex flex-wrap justify-content-between gap-1 mb-1">
+                                <span class="fw-semibold text-dark small"><%= cat.dosen_nama %></span>
+                                <span class="badge bg-white text-secondary border"><%= cat.kriteria_nama %></span>
+                            </div>
+                            <div class="text-muted small mb-0"><%= cat.catatan %></div>
+                        </div>
+                    <% }); %>
+                </div>
+            </div>
+        <% } %>
+    <% } %>
+</div>
+
+<%- include('../partials/footer') %>

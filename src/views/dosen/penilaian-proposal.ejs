@@ -1,0 +1,190 @@
+<%- include('../partials/header') %>
+
+<div class="d-flex flex-column gap-4">
+    <div class="d-flex flex-column gap-1">
+        <h3 class="mb-0 fw-bold">Penilaian Seminar Proposal</h3>
+        <p class="small m-0 text-secondary">Sistem SIDANG Jurusan Teknik Informatika dan Komputer PNJ</p>
+    </div>
+
+    <% if (flash && flash.message) { %>
+        <div class="alert alert-<%= flash.type || 'success' %> alert-dismissible fade show flash-notification js-flash-notification mb-0" role="alert">
+            <%= flash.message %>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+        </div>
+    <% } %>
+
+    <div id="content" class="main-content">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-3">
+                <form action="/dosen/penilaian-proposal" method="GET"
+                      class="d-flex flex-wrap align-items-stretch gap-3 pb-3 border-bottom" role="search">
+                    <div class="flex-grow-1">
+                        <input type="search" name="q" class="form-control input-sidang"
+                               placeholder="Cari nama mahasiswa, NIM, kelompok, atau lokasi..."
+                               aria-label="Cari nama mahasiswa, NIM, kelompok, atau lokasi"
+                               value="<%= search %>">
+                    </div>
+                    <select name="sort" class="form-select input-sidang w-auto" aria-label="Urutkan jadwal">
+                        <option value="">Urutkan</option>
+                        <option value="tanggal_asc" <%= sort === 'tanggal_asc' ? 'selected' : '' %>>Tanggal (Terdekat)</option>
+                        <option value="tanggal_desc" <%= sort === 'tanggal_desc' ? 'selected' : '' %>>Tanggal (Terjauh)</option>
+                    </select>
+                    <button type="submit" class="btn btn-sidang d-inline-flex align-items-center gap-2">
+                        <i class="bi bi-search" aria-hidden="true"></i> Cari
+                    </button>
+                </form>
+
+                <% if (!rows || rows.length === 0) { %>
+                    <div class="text-center p-5 border rounded mt-3">
+                        <i class="bi bi-inbox text-muted fs-1" aria-hidden="true"></i>
+                        <p class="mt-3 mb-0 text-secondary">
+                            <%= search !== '' ? 'Tidak ada jadwal yang cocok dengan pencarian.' : 'Belum ada jadwal seminar proposal untuk Anda.' ?>
+                        </p>
+                    </div>
+                <% } else { %>
+                    <div class="border rounded overflow-hidden mt-3">
+                        <div class="table-responsive">
+                            <table class="table tbl-sidang table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Tempat &amp; Peserta</th>
+                                        <th>Waktu</th>
+                                        <th>Status</th>
+                                        <th class="text-center">Detail</th>
+                                        <th class="text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% rows.forEach((row) => { %>
+                                        <tr>
+                                            <td class="py-3">
+                                                <div class="fw-semibold"><%= row.peserta[0]?.nama || '-' %> (<%= row.peserta[0]?.nim || '-' %>)</div>
+                                                <div class="cell-sub cell-ellipsis" title="<%= row.lokasi %>"><%= row.lokasi %></div>
+                                            </td>
+                                            <td class="py-3 fw-semibold">
+                                                <div class="cell-ellipsis"><%= row.hari_tanggal %></div>
+                                                <div class="cell-sub cell-ellipsis"><%= row.waktu %></div>
+                                            </td>
+                                            <td class="py-3">
+                                                <span class="badge badge-keg rounded-pill fw-semibold <%= row.status_class %>">
+                                                    <%= row.status_label %>
+                                                </span>
+                                            </td>
+                                            <td class="py-3 text-center">
+                                                <button type="button" class="btn btn-lihat btn-sm px-3"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#modalDetailProposal-<%= row.id %>">
+                                                    <i class="bi bi-eye me-1" aria-hidden="true"></i> Lihat
+                                                </button>
+                                            </td>
+                                            <td class="py-3 text-center">
+                                                <a class="btn btn-sidang btn-sm px-3" href="/dosen/penilaian-proposal/<%= row.id %>">
+                                                    Input Nilai
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    <% }); %>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 bg-light">
+                            <small class="text-secondary">
+                                Menampilkan <strong class="text-dark">1 - <%= rows.length %></strong>
+                                dari <strong class="text-dark"><%= rows.length %></strong> sidang
+                            </small>
+                        </div>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</div>
+
+<% rows.forEach((row) => { %>
+    <div class="modal fade" id="modalDetailProposal-<%= row.id %>" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-scroll-body">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header px-4 py-3 border-bottom">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="rounded-pill" style="width: 6px; height: 32px; background: var(--primary);"></span>
+                        <div>
+                            <h5 class="modal-title fw-bold text-primary mb-0">Data Seminar Proposal</h5>
+                            <p class="small text-secondary mb-0">Sistem SIDANG TIK PNJ</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+
+                <div class="modal-body bg-light scroll-thin">
+                    <section class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
+                        <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">Peserta Seminar</h6>
+                        <div class="d-flex flex-column gap-2">
+                            <% row.peserta.forEach((peserta, index) => { %>
+                                <div class="border rounded-3 p-3">
+                                    <div class="d-flex align-items-center gap-2 mb-3">
+                                        <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white fw-semibold flex-shrink-0"
+                                              style="width: 2rem; height: 2rem;"><%= index + 1 %></span>
+                                        <div class="min-w-0">
+                                            <div class="fw-semibold"><%= peserta.nama %></div>
+                                            <div class="small text-secondary">NIM: <%= peserta.nim %></div>
+                                        </div>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-md-6">
+                                            <div class="detail-label small fw-semibold mb-1">Program Studi</div>
+                                            <div class="detail-value form-detail"><%= peserta.program_studi %></div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="detail-label small fw-semibold mb-1">Kelas</div>
+                                            <div class="detail-value form-detail"><%= peserta.kelas %></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            <% }); %>
+                        </div>
+                    </section>
+
+                    <section class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
+                        <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">Informasi Pelaksanaan Sempro</h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="detail-label small fw-semibold mb-1">Tempat / Lokasi</div>
+                                <div class="detail-value form-detail"><%= row.lokasi %></div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="detail-label small fw-semibold mb-1">Tanggal Sidang</div>
+                                <div class="detail-value form-detail"><%= row.hari_tanggal %></div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="detail-label small fw-semibold mb-1">Waktu Sidang</div>
+                                <div class="detail-value form-detail"><%= row.waktu %></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card border bg-white shadow-sm rounded-3 p-4 mb-3">
+                        <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">Dewan Penguji</h6>
+                        <div class="d-flex flex-column gap-3">
+                            <% row.penguji.forEach((penguji) => { %>
+                                <div>
+                                    <div class="detail-label small fw-semibold mb-1"><%= penguji.label_peran %></div>
+                                    <div class="detail-value form-detail">
+                                        <%= penguji.nama %>
+                                        <% if (penguji.nip) { %><span class="text-secondary">(NIP: <%= penguji.nip %>)</span><% } %>
+                                    </div>
+                                </div>
+                            <% }); %>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="modal-footer px-4 py-2 bg-white border-top">
+                    <button type="button" class="btn btn-sidang-outline" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+<% }); %>
+
+<%- include('../partials/footer') %>

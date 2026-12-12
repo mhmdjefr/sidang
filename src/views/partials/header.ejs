@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= layoutConfig.appName %></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<div class="d-flex vh-100 overflow-hidden" id="appShell">
+
+    <%- include('./sidebar') %>
+
+    <!-- ===================== MAIN ===================== -->
+    <div class="main flex-grow-1 d-flex flex-column">
+
+        <!-- ===================== TOPBAR ===================== -->
+        <header class="navbar flex-shrink-0 py-0 bg-white border-bottom border-info-subtle sticky-top px-3 px-lg-4 flex-nowrap"
+                style="height: 56px;">
+
+            <!-- kiri: tombol menu (mobile) + breadcrumb -->
+            <div class="d-flex align-items-center gap-3">
+                <button type="button" class="btn btn-light btn-sm d-lg-none"
+                        data-bs-toggle="offcanvas" data-bs-target="#sidebar"
+                        aria-controls="sidebar" aria-label="Menu">
+                    <i class="bi bi-list"></i>
+                </button>
+
+                <nav class="small" aria-label="breadcrumb">
+                    <ol class="breadcrumb flex-nowrap mb-0">
+                        <li class="breadcrumb-item">
+                            <a href="<%= homeUrl %>" class="text-body" aria-label="Beranda">
+                                <i class="bi bi-house fs-6"></i>
+                            </a>
+                        </li>
+                        <% crumbs.forEach((c, i) => { %>
+                            <% if (i === crumbs.length - 1) { %>
+                                <li class="breadcrumb-item active text-body" aria-current="page"><%= c.label %></li>
+                            <% } else if (c.url) { %>
+                                <li class="breadcrumb-item">
+                                    <a href="<%= menuHref(c.url) %>" class="text-secondary text-decoration-none"><%= c.label %></a>
+                                </li>
+                            <% } else { %>
+                                <li class="breadcrumb-item text-secondary"><%= c.label %></li>
+                            <% } %>
+                        <% }); %>
+                    </ol>
+                </nav>
+            </div>
+
+            <!-- kanan: notifikasi + user -->
+            <div class="ms-auto d-flex align-items-center">
+                <button type="button" class="btn btn-link text-secondary p-2 me-3" aria-label="Notifikasi">
+                    <i class="bi bi-bell fs-5"></i>
+                </button>
+
+                <div class="ps-4 border-start">
+                    <% if (profileHref) { %>
+                    <a href="<%= profileHref %>" class="d-flex align-items-center gap-3 text-body text-decoration-none" aria-label="Buka profil">
+                        <span class="small fw-medium d-none d-sm-inline"><%= userName %></span>
+                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white fw-semibold flex-shrink-0"
+                              style="width: 35px; height: 35px; background-color: #0B4A8B; font-size: .8rem;"><%= initials %></span>
+                    </a>
+                    <% } else { %>
+                    <div class="d-flex align-items-center gap-3 text-body">
+                        <span class="small fw-medium d-none d-sm-inline"><%= userName %></span>
+                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center text-white fw-semibold flex-shrink-0"
+                              style="width: 35px; height: 35px; background-color: #0B4A8B; font-size: .8rem;"><%= initials %></span>
+                    </div>
+                    <% } %>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-grow-1 overflow-auto p-4 content-wrapper">
