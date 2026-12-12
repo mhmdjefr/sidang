@@ -274,17 +274,16 @@ class PengajuanSeminarDosenModel
                 $stmtPend = $this->db->prepare(
                     "SELECT p.id
                        FROM pendaftaran p
-                       JOIN anggota_kelompok ak
-                         ON ak.kelompok_id = p.kelompok_id
-                        AND ak.mahasiswa_id = :mahasiswa_id
-                        AND ak.status_konfirmasi = 'disetujui'
+                       JOIN pendaftaran_pembahasan pp
+                         ON pp.pendaftaran_id = p.id
+                        AND pp.mahasiswa_id = :mahasiswa_id
                       WHERE p.status = 'diterima'
                       ORDER BY p.id DESC LIMIT 1"
                 );
                 $stmtPend->execute([':mahasiswa_id' => (int) $mahasiswaId]);
                 $pendaftaranId = (int) $stmtPend->fetchColumn();
                 if ($pendaftaranId < 1) {
-                    throw new RuntimeException('Pendaftaran mahasiswa berstatus diterima tidak ditemukan.');
+                    throw new RuntimeException('Pendaftaran topik berstatus diterima untuk mahasiswa ini tidak ditemukan.');
                 }
 
                 $stmtCek = $this->db->prepare(

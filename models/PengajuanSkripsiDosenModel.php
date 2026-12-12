@@ -345,10 +345,9 @@ class PengajuanSkripsiDosenModel
                 $stmtPend = $this->db->prepare(
                     "SELECT p.id
                        FROM pendaftaran p
-                       JOIN anggota_kelompok ak
-                         ON ak.kelompok_id = p.kelompok_id
-                        AND ak.mahasiswa_id = :mahasiswa_id
-                        AND ak.status_konfirmasi = 'disetujui'
+                       JOIN pendaftaran_pembahasan pp
+                         ON pp.pendaftaran_id = p.id
+                        AND pp.mahasiswa_id = :mahasiswa_id
                       WHERE p.status = 'diterima'
                       ORDER BY p.id DESC
                       LIMIT 1"
@@ -356,7 +355,7 @@ class PengajuanSkripsiDosenModel
                 $stmtPend->execute([':mahasiswa_id' => (int) $mahasiswaId]);
                 $pendaftaran = $stmtPend->fetch(PDO::FETCH_ASSOC);
                 if ($pendaftaran === false) {
-                    throw new RuntimeException('Pendaftaran kelompok berstatus diterima tidak ditemukan.');
+                    throw new RuntimeException('Pendaftaran topik berstatus diterima untuk mahasiswa ini tidak ditemukan.');
                 }
                 $pendaftaranId = (int) $pendaftaran['id'];
 
