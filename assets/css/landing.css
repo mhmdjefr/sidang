@@ -182,6 +182,53 @@ a { color: inherit; }
 .footer-brand img { width: 25px; height: 25px; border-radius: 3px; background: var(--surface); object-fit: contain; }
 .footer-inner > span { color: rgba(255,255,255,.62); }
 
+/* A compact process preview balances the hero image and explains the product at a glance. */
+.hero-content { max-width: 1160px; }
+.hero-content h1 { max-width: 650px; text-wrap: balance; }
+.hero-content > p { max-width: 470px; }
+.hero-process-card {
+  position: absolute;
+  top: 50%;
+  right: max(32px, calc((100% - 1160px) / 2));
+  z-index: 2;
+  width: min(350px, calc(100% - 64px));
+  transform: translateY(-50%);
+  border: 1px solid rgba(255,255,255,.72);
+  border-radius: 16px;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 24px 70px rgba(0,20,42,.27);
+  color: var(--ink);
+  backdrop-filter: blur(14px);
+}
+.hero-process-card .card-body { gap: 16px; padding: 25px; }
+.hero-process-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.hero-process-kicker { color: var(--teal); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.hero-process-heading h2 { margin: 8px 0 0; color: var(--primary); font-size: 23px; line-height: 1.2; letter-spacing: -.04em; }
+.hero-process-badge { height: 25px; border: 0; border-radius: 999px; padding: 0 10px; font-size: 9px; font-weight: 800; letter-spacing: .1em; }
+.hero-process-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.hero-process-list li { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 11px; padding: 11px 0; border-bottom: 1px solid #e9f0f5; }
+.hero-process-list li:last-child { border-bottom: 0; }
+.hero-process-number { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 50%; color: var(--primary); background: #e9f5f6; font-size: 10px; font-weight: 800; }
+.hero-process-list li > span:last-child { display: grid; gap: 2px; }
+.hero-process-list strong { color: var(--ink); font-size: 13px; line-height: 1.35; }
+.hero-process-list small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.hero-process-link { display: inline-flex; align-items: center; gap: 8px; color: var(--primary); font-size: 12px; font-weight: 750; text-decoration: none; }
+.hero-process-link span { color: var(--teal); transition: transform .2s ease; }
+.hero-process-link:hover span { transform: translateX(3px); }
+
+@media (max-width: 1100px) {
+  .hero-process-card { right: 32px; width: 315px; }
+  .hero-process-card .card-body { gap: 10px; padding: 20px; }
+  .hero-content h1 { max-width: 560px; font-size: clamp(40px, 4.8vw, 54px); }
+  .hero-content > p { max-width: 410px; }
+}
+
+@media (max-width: 900px) {
+  .hero-process-card { display: none; }
+  .hero-content h1 { max-width: 700px; }
+  .hero-content > p { max-width: 540px; }
+}
+
 /* Let each landing section occupy a viewport while allowing longer content to grow. */
 @media (min-width: 761px) {
   main > section:not(.feature-strip) {

@@ -11,8 +11,8 @@ require __DIR__ . '/partials/header.php';
           <div class="hero-overlay" aria-hidden="true"></div>
           <div class="hero-content">
             <span class="hero-kicker"><span></span> POLITEKNIK NEGERI JAKARTA</span>
-            <h1>Every milestone<br>deserves a <em>clearer path.</em></h1>
-            <p>SIDANG membantu setiap orang yang terlibat tetap memahami langkah berikutnya dalam perjalanan seminar proposal dan skripsi.</p>
+            <h1>Seminar dan sidang,<br>dalam satu <em>alur jelas.</em></h1>
+            <p>Kelola bimbingan, jadwal, dan tindak lanjut seminar proposal hingga sidang skripsi dalam satu alur yang mudah diikuti.</p>
             <a class="btn button button-light" href="<?= $baseUrl ?>/auth">Masuk ke SIDANG <span aria-hidden="true">→</span></a>
           </div>
         </article>
@@ -21,8 +21,8 @@ require __DIR__ . '/partials/header.php';
           <div class="hero-overlay hero-overlay-warm" aria-hidden="true"></div>
           <div class="hero-content">
             <span class="hero-kicker"><span></span> BERSAMA DALAM PROSES</span>
-            <h1>Progress is better<br>when it is <em>shared.</em></h1>
-            <p>Dari mahasiswa hingga komite, informasi yang sama membantu percakapan dimulai dari pemahaman yang sama.</p>
+            <h1>Proses lebih ringan<br>saat semua pihak <em>terhubung.</em></h1>
+            <p>Mahasiswa, dosen, dan komite dapat mengikuti informasi yang relevan untuk menjaga koordinasi tetap jelas.</p>
             <a class="btn button button-light" href="<?= $baseUrl ?>/tentang">Kenali latar belakangnya <span aria-hidden="true">→</span></a>
           </div>
         </article>
@@ -31,12 +31,30 @@ require __DIR__ . '/partials/header.php';
           <div class="hero-overlay hero-overlay-soft" aria-hidden="true"></div>
           <div class="hero-content">
             <span class="hero-kicker"><span></span> RUANG UNTUK FOKUS</span>
-            <h1>Clarity makes room<br>for better <em>work.</em></h1>
-            <p>Biarkan informasi proses tersusun rapi, agar perhatian dapat kembali pada persiapan, bimbingan, dan karya terbaikmu.</p>
+            <h1>Informasi tertata,<br>agar kamu fokus <em>berkarya.</em></h1>
+            <p>Temukan jadwal, catatan bimbingan, dan revisi dengan lebih mudah agar kamu bisa fokus pada persiapan berikutnya.</p>
             <a class="btn button button-light" href="<?= $baseUrl ?>/fitur">Lihat dukungan yang tersedia <span aria-hidden="true">→</span></a>
           </div>
         </article>
       </div>
+      <aside class="card card-border hero-process-card" aria-label="Tahapan akademik yang didukung SIDANG">
+        <div class="card-body">
+          <div class="hero-process-heading">
+            <div>
+              <span class="hero-process-kicker">ALUR AKADEMIK</span>
+              <h2>Dari proposal<br>hingga sidang</h2>
+            </div>
+            <span class="badge badge-primary hero-process-badge">SIDANG</span>
+          </div>
+          <ol class="hero-process-list">
+            <li><span class="hero-process-number">01</span><span><strong>Bimbingan proposal</strong><small>Susun ide bersama pembimbing</small></span></li>
+            <li><span class="hero-process-number">02</span><span><strong>Seminar proposal</strong><small>Siapkan tahapan seminar</small></span></li>
+            <li><span class="hero-process-number">03</span><span><strong>Bimbingan skripsi</strong><small>Pantau catatan dan revisi</small></span></li>
+            <li><span class="hero-process-number">04</span><span><strong>Sidang skripsi</strong><small>Lanjutkan hingga tahap akhir</small></span></li>
+          </ol>
+          <a class="hero-process-link" href="<?= $baseUrl ?>/fitur">Jelajahi fitur <span aria-hidden="true">→</span></a>
+        </div>
+      </aside>
       <div class="hero-carousel-controls" aria-label="Kontrol carousel">
         <button class="hero-carousel-button" type="button" data-carousel-previous aria-label="Pesan sebelumnya">←</button>
         <div class="hero-carousel-dots" role="tablist" aria-label="Pilih pesan hero">
