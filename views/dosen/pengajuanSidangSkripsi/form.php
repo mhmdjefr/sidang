@@ -7,6 +7,9 @@ $slug    = $slug ?? 'dosen/pengajuan-sidang-skripsi';
 $rows    = $rows ?? [];
 
 $show = fn($v) => ($v === null || $v === '') ? '-' : htmlspecialchars((string) $v);
+$formatDate = static fn($value) => $value
+    ? date('d/m/Y', strtotime((string) $value))
+    : 'menunggu finalisasi proposal';
 ?>
 
 <?php foreach ($rows as $item): ?>
@@ -64,6 +67,10 @@ $show = fn($v) => ($v === null || $v === '') ? '-' : htmlspecialchars((string) $
                             <span class="fw-semibold">Bimbingan Skripsi</span>
                             <span class="text-muted"><?= (int) ($item['total_bimbingan'] ?? 0) ?> Pertemuan Terlaksana</span>
                         </div>
+                        <div class="rounded-2 border bg-light px-3 py-2 mt-2 d-flex justify-content-between align-items-center gap-2">
+                            <span class="fw-semibold">Pengajuan sidang dibuka</span>
+                            <span class="text-muted"><?= htmlspecialchars($formatDate($item['tanggal_layak_skripsi'] ?? null)) ?></span>
+                        </div>
 
                         <?php if (!empty($item['catatan'])): ?>
                             <div class="mt-3">
@@ -107,6 +114,21 @@ $show = fn($v) => ($v === null || $v === '') ? '-' : htmlspecialchars((string) $
 
                     <?php if (($item['status'] ?? 'menunggu') === 'menunggu'): ?>
                         <div class="d-flex gap-2">
+                            <?php if (empty($item['layak_diterima'])): ?>
+                                <span class="text-warning-emphasis small align-self-center">
+                                    Belum dapat diterima
+                                </span>
+                            <?php else: ?>
+                                <button type="button" class="btn px-3 js-detail-action"
+                                        style="color: #fff; background-color: var(--success); border-color: var(--success);"
+                                        data-action="accept"
+                                        data-detail-modal="#<?= htmlspecialchars($mid) ?>"
+                                        data-id="<?= htmlspecialchars($item['id']) ?>"
+                                        data-nama="<?= htmlspecialchars($item['nama'] ?? '') ?>"
+                                        data-nim="<?= htmlspecialchars($item['nim'] ?? '') ?>">
+                                    Terima
+                                </button>
+                            <?php endif; ?>
                             <button type="button" class="btn px-3 js-detail-action"
                                     style="color: #fff; background-color: var(--danger); border-color: var(--danger);"
                                     data-action="reject"
@@ -115,15 +137,6 @@ $show = fn($v) => ($v === null || $v === '') ? '-' : htmlspecialchars((string) $
                                     data-nama="<?= htmlspecialchars($item['nama'] ?? '') ?>"
                                     data-nim="<?= htmlspecialchars($item['nim'] ?? '') ?>">
                                 Tolak
-                            </button>
-                            <button type="button" class="btn px-3 js-detail-action"
-                                    style="color: #fff; background-color: var(--success); border-color: var(--success);"
-                                    data-action="accept"
-                                    data-detail-modal="#<?= htmlspecialchars($mid) ?>"
-                                    data-id="<?= htmlspecialchars($item['id']) ?>"
-                                    data-nama="<?= htmlspecialchars($item['nama'] ?? '') ?>"
-                                    data-nim="<?= htmlspecialchars($item['nim'] ?? '') ?>">
-                                Terima
                             </button>
                         </div>
                     <?php endif; ?>

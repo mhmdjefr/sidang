@@ -236,7 +236,9 @@ class PengajuanSkripsiDosenModel
                        COALESCE(NULLIF(pb.judul, ''), t.nama, '') AS judul,
                        COALESCE(pb.sub_judul, '') AS sub_judul,
                        COALESCE(pb.abstrak, '') AS abstrak,
-                       COALESCE(pb.studi_kasus, '') AS studi_kasus";
+                       COALESCE(pb.studi_kasus, '') AS studi_kasus,
+                       fn_tanggal_layak_skripsi(m.id) AS tanggal_layak_skripsi,
+                       CURDATE() AS tanggal_hari_ini";
     }
 
     public function countAll($dosenId = null, $search = '')
@@ -271,7 +273,7 @@ class PengajuanSkripsiDosenModel
 
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         foreach ($rows as &$row) {
-            $row['total_bimbingan'] = (int) $row['total_bimbingan'];
+            $row = $this->normalizeRow($row);
         }
         unset($row);
 
@@ -294,8 +296,7 @@ class PengajuanSkripsiDosenModel
             return null;
         }
 
-        $row['total_bimbingan'] = (int) $row['total_bimbingan'];
-        return $row;
+        return $this->normalizeRow($row);
     }
 
     public function terima($mahasiswaId, $dosenId = null)
@@ -313,6 +314,20 @@ class PengajuanSkripsiDosenModel
         $row = $this->getById($mahasiswaId, $dosenId);
         if (!$row || $row['status'] !== 'menunggu') {
             return false;
+        }
+
+        if ($status === 'disetujui' && empty($row['layak_diterima'])) {
+            $tanggalBuka = $row['tanggal_layak_skripsi'];
+            if ($tanggalBuka !== null) {
+                throw new RuntimeException(
+                    'Pengajuan sidang skripsi baru dapat diterima pada '
+                    . (new DateTimeImmutable($tanggalBuka))->format('d/m/Y') . '.'
+                );
+            }
+
+            throw new RuntimeException(
+                'Tanggal kelayakan sidang skripsi belum tersedia. Pastikan kelulusan Seminar Proposal sudah difinalisasi.'
+            );
         }
 
         $effectiveDosenId = $dosenId !== null ? (int) $dosenId : $this->getActivePembimbingId($mahasiswaId);
@@ -420,5 +435,19 @@ class PengajuanSkripsiDosenModel
         $id = $stmt->fetchColumn();
 
         return $id === false ? null : (int) $id;
+    }
+
+    private function normalizeRow(array $row)
+    {
+        $tanggalLayak = $row['tanggal_layak_skripsi'] !== null
+            ? (string) $row['tanggal_layak_skripsi']
+            : null;
+        $row['total_bimbingan'] = (int) $row['total_bimbingan'];
+        $row['layak_diterima'] = $tanggalLayak !== null
+            && $tanggalLayak <= (string) $row['tanggal_hari_ini'];
+        $row['tanggal_layak_skripsi'] = $tanggalLayak;
+        unset($row['tanggal_hari_ini']);
+
+        return $row;
     }
 }

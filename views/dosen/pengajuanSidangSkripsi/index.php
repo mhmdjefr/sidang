@@ -26,6 +26,9 @@ $subText = [
 $searchPlaceholder = 'Cari nama mahasiswa, NIM, prodi, atau judul...';
 $itemLabel         = 'Mahasiswa';
 $modalFormId       = 'modalForm' . $modalName;
+$formatDate        = static fn($value) => $value
+    ? date('d/m/Y', strtotime((string) $value))
+    : 'menunggu finalisasi proposal';
 
 // ====================================================================
 // DATA DARI CONTROLLER (semua punya nilai bawaan yang aman)
@@ -148,15 +151,21 @@ if (is_file($formFile)) {
                                             <td class="py-2 text-center">
                                                 <?php if (($row['status'] ?? 'menunggu') === 'menunggu'): ?>
                                                     <div class="d-flex justify-content-center gap-2 flex-wrap">
-                                                        <button type="button" class="btn btn-sm px-3 js-accept-btn"
-                                                                style="color: #fff; background-color: var(--success); border-color: var(--success);"
-                                                                data-id="<?= htmlspecialchars($row['id']) ?>"
-                                                                data-nama="<?= htmlspecialchars($row['nama'] ?? '') ?>"
-                                                                data-nim="<?= htmlspecialchars($row['nim'] ?? '') ?>"
-                                                                data-bs-toggle="modal"
-                                                                data-bs-target="#modalTerimaPengajuan">
-                                                            Terima
-                                                        </button>
+                                                        <?php if (!empty($row['layak_diterima'])): ?>
+                                                            <button type="button" class="btn btn-sm px-3 js-accept-btn"
+                                                                    style="color: #fff; background-color: var(--success); border-color: var(--success);"
+                                                                    data-id="<?= htmlspecialchars($row['id']) ?>"
+                                                                    data-nama="<?= htmlspecialchars($row['nama'] ?? '') ?>"
+                                                                    data-nim="<?= htmlspecialchars($row['nim'] ?? '') ?>"
+                                                                    data-bs-toggle="modal"
+                                                                    data-bs-target="#modalTerimaPengajuan">
+                                                                Terima
+                                                            </button>
+                                                        <?php else: ?>
+                                                            <span class="small text-warning-emphasis align-self-center">
+                                                                Dibuka <?= htmlspecialchars($formatDate($row['tanggal_layak_skripsi'] ?? null)) ?>
+                                                            </span>
+                                                        <?php endif; ?>
                                                         <button type="button" class="btn btn-sm px-3 js-reject-btn"
                                                                 style="color: #fff; background-color: var(--danger); border-color: var(--danger);"
                                                                 data-id="<?= htmlspecialchars($row['id']) ?>"
