@@ -85,7 +85,7 @@ class PenilaianProposalModel
                     SELECT bm2.id
                       FROM bimbingan_mahasiswa bm2
                      WHERE bm2.mahasiswa_id = ps.mahasiswa_id
-                       AND bm2.status = 'aktif'
+                       AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
                      ORDER BY bm2.id DESC
                      LIMIT 1
                )

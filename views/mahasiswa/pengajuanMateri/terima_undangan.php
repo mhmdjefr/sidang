@@ -50,7 +50,7 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
                         Sub Judul Anda <span class="text-danger">*</span>
                     </label>
                     <input type="text" id="field-sub_judul" name="sub_judul" class="form-control"
-                           placeholder="Masukkan sub judul penelitian Anda..." required>
+                           maxlength="255" placeholder="Masukkan sub judul penelitian Anda..." required>
                 </div>
 
                 <?php for ($i = 1; $i <= 3; $i++): ?>
@@ -80,18 +80,34 @@ $e = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     </div>
 </div>
 <script>
-    document.getElementById('formTerimaEmail').addEventListener('submit', function (e) {
-        var vals = Array.from(document.querySelectorAll('.js-dosen-pick'))
-            .map(function (s) { return s.value; })
-            .filter(Boolean);
-        var err = document.getElementById('dosenErrMsg');
-        if (vals.length === 3 && new Set(vals).size < 3) {
-            e.preventDefault();
-            err.classList.remove('d-none');
-        } else {
-            err.classList.add('d-none');
+    (function () {
+        var selects = Array.from(document.querySelectorAll('.js-dosen-pick'));
+        function syncDosenPick() {
+            var chosen = selects.map(function (s) { return s.value; }).filter(Boolean);
+            selects.forEach(function (select) {
+                var current = select.value;
+                Array.prototype.forEach.call(select.options, function (opt) {
+                    if (!opt.value) return;
+                    var used = opt.value !== current && chosen.indexOf(opt.value) !== -1;
+                    opt.hidden = used;
+                    opt.disabled = used;
+                });
+            });
         }
-    });
+        selects.forEach(function (s) { s.addEventListener('change', syncDosenPick); });
+        syncDosenPick();
+
+        document.getElementById('formTerimaEmail').addEventListener('submit', function (e) {
+            var vals = selects.map(function (s) { return s.value; }).filter(Boolean);
+            var err = document.getElementById('dosenErrMsg');
+            if (vals.length === 3 && new Set(vals).size < 3) {
+                e.preventDefault();
+                err.classList.remove('d-none');
+            } else {
+                err.classList.add('d-none');
+            }
+        });
+    })();
 </script>
 </body>
 </html>

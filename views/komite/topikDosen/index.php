@@ -45,7 +45,7 @@ require_once __DIR__ . '/../../layout/header.php';
             <?php if ($proposals === []): ?>
                 <div class="text-center p-5 border rounded">
                     <i class="bi bi-inbox text-muted" style="font-size: 2.5rem;" aria-hidden="true"></i>
-                    <p class="mt-3 mb-0 text-muted">Belum ada usulan topik dosen.</p>
+                    <p class="mt-3 mb-0 text-muted">Belum ada topik dosen.</p>
                 </div>
             <?php else: ?>
                 <div class="border rounded overflow-hidden">
@@ -71,7 +71,7 @@ require_once __DIR__ . '/../../layout/header.php';
                                         <td class="py-2"><?= $e($proposal['dosen_nama'] ?? '-') ?></td>
                                         <td class="py-2 text-center"><?= $e($formatDate($proposal['created_at'] ?? null)) ?></td>
                                         <td class="py-2 text-center">
-                                            <?php if ($status === 'disetujui'): ?>
+                                            <?php if ($status === 'aktif'): ?>
                                                 <span class="badge rounded-pill badge-aktif fw-semibold">
                                                     <i class="bi bi-circle-fill" style="font-size: .5rem;" aria-hidden="true"></i> Disetujui
                                                 </span>

@@ -18,7 +18,7 @@ class ManajemenBimbinganModel
         return "
             FROM dosen d
             JOIN bimbingan_mahasiswa bm
-              ON bm.dosen_id = d.id AND bm.status = 'aktif'
+              ON bm.dosen_id = d.id AND bm.status <> 'selesai'
             JOIN mahasiswa m ON m.id = bm.mahasiswa_id
         ";
     }
@@ -101,7 +101,7 @@ class ManajemenBimbinganModel
             LEFT JOIN kelas kls ON kls.id = m.kelas_id
             LEFT JOIN kelompok kel ON kel.id = eligible.kelompok_id
             LEFT JOIN bimbingan_mahasiswa bm
-              ON bm.mahasiswa_id = m.id AND bm.status = 'aktif'
+              ON bm.mahasiswa_id = m.id AND bm.status <> 'selesai'
             ORDER BY m.nama ASC, m.id ASC
         ";
         $stmt = $this->conn->prepare($sql);
@@ -138,7 +138,7 @@ class ManajemenBimbinganModel
 
             $stmt = $this->conn->prepare(
                 "INSERT INTO bimbingan_mahasiswa (mahasiswa_id, dosen_id, status)
-                 VALUES (?, ?, 'aktif')"
+                 VALUES (?, ?, 'diajukan')"
             );
             foreach ($mahasiswaIds as $mahasiswaId) {
                 $stmt->execute([$mahasiswaId, (int) $dosenId]);
@@ -171,7 +171,7 @@ class ManajemenBimbinganModel
             $stmt = $this->conn->prepare("
                 SELECT mahasiswa_id
                 FROM bimbingan_mahasiswa
-                WHERE dosen_id = ? AND status = 'aktif'
+                WHERE dosen_id = ? AND status <> 'selesai'
                 ORDER BY mahasiswa_id
             ");
             $stmt->execute([(int) $dosenId]);
@@ -193,7 +193,7 @@ class ManajemenBimbinganModel
                 $stmt = $this->conn->prepare("
                     UPDATE bimbingan_mahasiswa
                        SET status = 'selesai'
-                     WHERE dosen_id = ? AND status = 'aktif'
+                     WHERE dosen_id = ? AND status <> 'selesai'
                        AND mahasiswa_id IN ({$placeholders})
                 ");
                 $stmt->execute(array_merge([(int) $dosenId], $mahasiswaDilepas));
@@ -202,7 +202,7 @@ class ManajemenBimbinganModel
             if ($mahasiswaBaru) {
                 $stmt = $this->conn->prepare(
                     "INSERT INTO bimbingan_mahasiswa (mahasiswa_id, dosen_id, status)
-                     VALUES (?, ?, 'aktif')"
+                     VALUES (?, ?, 'diajukan')"
                 );
                 foreach ($mahasiswaBaru as $mahasiswaId) {
                     $stmt->execute([$mahasiswaId, (int) $dosenId]);
@@ -241,7 +241,7 @@ class ManajemenBimbinganModel
                 GROUP BY pp.mahasiswa_id
             ) accepted ON accepted.mahasiswa_id = m.id
             LEFT JOIN kelompok kel ON kel.id = accepted.kelompok_id
-            WHERE bm.dosen_id = ? AND bm.status = 'aktif'
+            WHERE bm.dosen_id = ? AND bm.status <> 'selesai'
             ORDER BY m.nama ASC, m.id ASC
         ";
         $stmt = $this->conn->prepare($sql);
@@ -274,7 +274,7 @@ class ManajemenBimbinganModel
                   SELECT 1
                   FROM bimbingan_mahasiswa bm
                   WHERE bm.mahasiswa_id = pp.mahasiswa_id
-                    AND bm.status = 'aktif'
+                    AND bm.status <> 'selesai'
               )
         ";
         $stmt = $this->conn->prepare($sql);

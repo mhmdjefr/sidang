@@ -20,7 +20,8 @@ class DosenModel
         return "SELECT d.id, d.nip, d.nama, d.kuota_bimbingan,
                        (SELECT COUNT(*)
                           FROM bimbingan_mahasiswa bm
-                         WHERE bm.dosen_id = d.id AND bm.status = 'aktif') AS jumlah_bimbingan_aktif,
+                         WHERE bm.dosen_id = d.id
+                           AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')) AS jumlah_bimbingan_aktif,
                        a.email,
                        a.status,
                        COALESCE((SELECT GROUP_CONCAT(

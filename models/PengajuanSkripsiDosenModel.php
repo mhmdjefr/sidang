@@ -89,7 +89,7 @@ class PengajuanSkripsiDosenModel
                             FROM bimbingan_mahasiswa bm
                            WHERE bm.mahasiswa_id = m.id
                              AND bm.dosen_id = :dosen_id
-                             AND bm.status = 'aktif'
+                             AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                       )";
             $params[':dosen_id'] = (int) $dosenId;
         }
@@ -183,7 +183,7 @@ class PengajuanSkripsiDosenModel
                             FROM bimbingan_mahasiswa bm
                            WHERE bm.mahasiswa_id = m.id
                              AND bm.dosen_id = :dosen_id
-                             AND bm.status = 'aktif'
+                             AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                       )";
             $params[':dosen_id'] = (int) $dosenId;
         }
@@ -412,7 +412,8 @@ class PengajuanSkripsiDosenModel
         $stmt = $this->db->prepare(
             "SELECT dosen_id
                FROM bimbingan_mahasiswa
-              WHERE mahasiswa_id = ? AND status = 'aktif'
+              WHERE mahasiswa_id = ?
+                AND LOWER(TRIM(status)) NOT IN ('', 'diajukan', 'selesai')
               ORDER BY id DESC
               LIMIT 1"
         );

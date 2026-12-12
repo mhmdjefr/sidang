@@ -313,7 +313,7 @@ class JadwalPengujiModel
                       FROM peserta_sidang dosen_peserta
                       JOIN bimbingan_mahasiswa dosen_bimbingan
                         ON dosen_bimbingan.mahasiswa_id = dosen_peserta.mahasiswa_id
-                       AND dosen_bimbingan.status = 'aktif'
+                       AND LOWER(TRIM(dosen_bimbingan.status)) NOT IN ('', 'diajukan', 'selesai')
                      WHERE dosen_peserta.sidang_id = s.id
                        AND dosen_bimbingan.dosen_id = :advisor_dosen_id
                 )";
@@ -359,7 +359,7 @@ class JadwalPengujiModel
           LEFT JOIN dosen panel_d ON panel_d.id = panel_pj.dosen_id
           LEFT JOIN bimbingan_mahasiswa pembimbing_bm
                  ON pembimbing_bm.mahasiswa_id = m.id
-                AND pembimbing_bm.status = 'aktif'
+                AND LOWER(TRIM(pembimbing_bm.status)) NOT IN ('', 'diajukan', 'selesai')
           LEFT JOIN dosen pembimbing_d ON pembimbing_d.id = pembimbing_bm.dosen_id
               WHERE {$roleCondition}
                 AND {$dateCondition}

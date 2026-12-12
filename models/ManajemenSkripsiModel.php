@@ -64,6 +64,7 @@ class ManajemenSkripsiModel
                      THEN 0 ELSE 1 END AS topik_sendiri,
 
                 pp.pembahasan_id,
+                pmb.judul AS judul_pembahasan,
                 pmb.sub_judul,
                 pmb.abstrak,
                 pmb.studi_kasus,
@@ -132,7 +133,7 @@ class ManajemenSkripsiModel
         if ($search !== null && $search !== '') {
             $where .= " AND (
                 m.nama LIKE ? OR m.nim LIKE ? OR kel.nama_kelompok LIKE ?
-                OR t.nama LIKE ? OR pmb.sub_judul LIKE ?
+                OR t.nama LIKE ? OR pmb.judul LIKE ? OR pmb.sub_judul LIKE ?
                 OR EXISTS (
                     SELECT 1
                     FROM pendaftaran_pembahasan pp_cari
@@ -141,11 +142,11 @@ class ManajemenSkripsiModel
                     LEFT JOIN topik t_cari ON t_cari.id = pmb_cari.topik_id
                     WHERE pp_cari.pendaftaran_id = p.id
                       AND (m_cari.nama LIKE ? OR m_cari.nim LIKE ?
-                           OR pmb_cari.sub_judul LIKE ? OR t_cari.nama LIKE ?)
+                           OR pmb_cari.judul LIKE ? OR pmb_cari.sub_judul LIKE ? OR t_cari.nama LIKE ?)
                 )
             )";
             $like   = '%' . $search . '%';
-            $params = array_fill(0, 9, $like);
+            $params = array_fill(0, 11, $like);
         }
 
         return [$where, $params];
@@ -286,7 +287,8 @@ class ManajemenSkripsiModel
             SELECT d.id, d.nama, d.nip
             FROM bimbingan_mahasiswa bm
             JOIN dosen d ON d.id = bm.dosen_id
-            WHERE bm.mahasiswa_id = ? AND bm.status = 'aktif'
+            WHERE bm.mahasiswa_id = ?
+              AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
             ORDER BY d.nama ASC, d.id ASC
         ");
         $stmt->execute([(int) $row['mahasiswa_id']]);

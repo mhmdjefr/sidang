@@ -36,7 +36,8 @@ class PengajuanSidangModel
                  LEFT JOIN kelas kls ON kls.id = m.kelas_id
                  LEFT JOIN bimbingan_mahasiswa bm ON bm.id = (
                         SELECT bm2.id FROM bimbingan_mahasiswa bm2
-                         WHERE bm2.mahasiswa_id = ps.mahasiswa_id AND bm2.status = 'aktif'
+                         WHERE bm2.mahasiswa_id = ps.mahasiswa_id
+                           AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
                          ORDER BY bm2.id DESC LIMIT 1)
                  LEFT JOIN dosen d ON d.id = bm.dosen_id
                  LEFT JOIN pendaftaran_pembahasan pp ON pp.pendaftaran_id = ps.pendaftaran_id AND pp.mahasiswa_id = m.id

@@ -188,7 +188,7 @@ class ManajemenBimbinganSemproModel
                 WHERE b.tahap = 'proposal'
                 GROUP BY b.mahasiswa_id
             ) bg ON bg.mahasiswa_id = m.id
-            WHERE bm.status = 'aktif'
+            WHERE LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
         ";
     }
 

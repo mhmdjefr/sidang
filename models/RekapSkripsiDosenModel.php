@@ -78,7 +78,7 @@ class RekapSkripsiDosenModel
                             FROM bimbingan_mahasiswa bm
                            WHERE bm.mahasiswa_id = ps.mahasiswa_id
                              AND bm.dosen_id = :dosen_id
-                             AND bm.status = 'aktif'
+                             AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                       )";
             $params[':dosen_id'] = (int) $dosenId;
         }

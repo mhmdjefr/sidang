@@ -91,6 +91,7 @@ if (is_file($formFile)) {
                                         <th class="py-2">Nama Mahasiswa &amp; NIM</th>
                                         <th class="py-2">Prodi &amp; Kelas</th>
                                         <th class="py-2">Judul Skripsi</th>
+                                        <th class="py-2 text-center">Status</th>
                                         <th class="py-2 text-center">Detail</th>
                                     </tr>
                                 </thead>
@@ -102,6 +103,7 @@ if (is_file($formFile)) {
                                         $judulShort = mb_strlen($judulTampil) > 36
                                             ? mb_substr($judulTampil, 0, 36) . '...'
                                             : $judulTampil;
+                                        $statusBimbingan = strtolower(trim((string) ($mhs['status_bimbingan'] ?? '')));
                                         $judulDetail = trim(($mhs['topik'] !== '' ? $mhs['topik'] . ' - ' : '') . $judulTampil);
                                         $anggotaJson = $e(json_encode(
                                             $mhs['anggota'] ?? [],
@@ -122,6 +124,21 @@ if (is_file($formFile)) {
                                                 <div class="cell-ellipsis" title="<?= $e($judulTampil) ?>">
                                                     <?= $e($judulShort) ?>
                                                 </div>
+                                            </td>
+                                            <td class="py-2 text-center">
+                                                <?php if ($statusBimbingan === 'diajukan'): ?>
+                                                    <form method="post"
+                                                          action="<?= $e(BASE_URL . '/' . $slug . '/' . (int) $mhs['mahasiswa_id'] . '/accept') ?>"
+                                                          class="m-0">
+                                                        <button type="submit" class="btn btn-success btn-sm">
+                                                            <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Terima
+                                                        </button>
+                                                    </form>
+                                                <?php elseif ($statusBimbingan !== '' && $statusBimbingan !== 'selesai'): ?>
+                                                    <span class="badge rounded-pill badge-aktif fw-semibold">Diterima</span>
+                                                <?php else: ?>
+                                                    <span class="text-muted small">Belum ada status</span>
+                                                <?php endif; ?>
                                             </td>
                                             <td class="py-2 text-center">
                                                 <button type="button" class="btn btn-lihat btn-sm px-3"

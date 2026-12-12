@@ -19,13 +19,13 @@ $rows = $rows ?? [];
 $columns = [
         'mahasiswa' => 'Mahasiswa',
         'tanggal'   => 'Tanggal',
-        'judul'     => 'Topik/Judul',        
+        'judul_pembahasan' => 'Judul Penelitian',
 ];
 
 $widths = [
     'mahasiswa' => 24,
     'tanggal'   => 14,
-    'judul'     => 24,
+    'judul_pembahasan' => 24,
 ];
 
 $mahasiswaCell = function ($row) {
@@ -43,8 +43,8 @@ $subText = [
 
 // Kunci data yang dikirim ke modal Detail saat klik "Lihat".
 $detailFields = [
-        'mahasiswa', 'nim', 'program_studi', 'kelas', 'nama_kelompok', 'tanggal', 'judul',
-        'topik_dosen', 'topik_usulan', 'sub_judul', 'abstrak', 'studi_kasus',
+        'mahasiswa', 'nim', 'program_studi', 'kelas', 'nama_kelompok', 'tanggal',
+        'topik_dosen', 'topik_usulan', 'judul_pembahasan', 'sub_judul', 'abstrak', 'studi_kasus',
         'anggota', 'dosen', 'referensi',
 ];
 

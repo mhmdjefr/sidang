@@ -31,8 +31,13 @@ class PengajuanMateri
         $flash = $_SESSION['flash'] ?? null;
         unset($_SESSION['flash']);
 
-        // Jika sudah ada pengajuan di DB (dan bukan klik Ajukan Ulang saat ditolak)
-        $isAjukanUlang = (($_GET['ulang'] ?? '') === '1')
+        // Jika sudah ada pengajuan di DB (dan bukan klik Ajukan Ulang / konfirmasi ulang saat ditolak)
+        $isConfirmFromRejected = $existing !== null
+            && ($existing['status_pendaftaran'] ?? '') === 'ditolak'
+            && (($_GET['step'] ?? '') === 'confirm')
+            && is_array($_SESSION['pengajuan_materi_draft'] ?? null);
+
+        $isAjukanUlang = ((($_GET['ulang'] ?? '') === '1') || $isConfirmFromRejected)
             && $existing !== null
             && ($existing['status_pendaftaran'] ?? '') === 'ditolak';
 
@@ -54,8 +59,7 @@ class PengajuanMateri
             return;
         }
 
-        $topikModel = $this->load->model('TopikDosen');
-        $topikList = $topikModel->getApprovedTopicProposals();
+        $topikList = $this->model->getTopikDosenList();
         $mahasiswaList = $this->model->getAvailableMahasiswa($mahasiswaId);
 
         $draft = $_SESSION['pengajuan_materi_draft'] ?? null;
@@ -122,10 +126,14 @@ class PengajuanMateri
         $anggotaRaw = $_POST['anggota_ids'] ?? [];
         $anggotaIds = array_values(array_unique(array_filter(array_map('intval', (array) $anggotaRaw))));
 
-        $topikUsulanId = filter_var($_POST['topik_usulan_id'] ?? null, FILTER_VALIDATE_INT);
-        $topikUsulanId = $topikUsulanId !== false && $topikUsulanId > 0 ? (int) $topikUsulanId : 0;
-        $topikModel = $this->load->model('TopikDosen');
-        $selection = $topikModel->getApprovedSelection($topikUsulanId);
+        $topikDosenId = filter_var($_POST['topik_dosen_id'] ?? null, FILTER_VALIDATE_INT);
+        $topikDosenId = $topikDosenId !== false && $topikDosenId > 0 ? (int) $topikDosenId : 0;
+        $topikUsulan = isset($_POST['topik_usulan']) && is_string($_POST['topik_usulan'])
+            ? trim($_POST['topik_usulan'])
+            : '';
+        $selection = $topikDosenId > 0
+            ? $this->model->getApprovedTopikDosenSelection($topikDosenId)
+            : null;
         $topikId = $selection !== null ? (int) $selection['topik_id'] : 0;
         $judul = isset($_POST['judul']) && is_string($_POST['judul'])
             ? trim($_POST['judul'])
@@ -160,7 +168,8 @@ class PengajuanMateri
         $draft = [
             'dosen_ids'               => $dosenIds,
             'anggota_ids'             => $anggotaIds,
-            'topik_usulan_id'         => $topikUsulanId,
+            'topik_dosen_id'          => $topikDosenId,
+            'topik_usulan'            => $topikUsulan,
             'topik_id'                => $topikId,
             'judul'                   => $judul,
             'sub_judul'               => $subJudul,
@@ -173,19 +182,31 @@ class PengajuanMateri
 
         // Validasi
         $errors = [];
-        if (in_array(0, $dosenIds, true)) {
+        if (count(array_filter($dosenIds, static function ($id) {
+            return $id > 0;
+        })) !== 3) {
             $errors[] = 'Semua 3 pilihan dosen pembimbing wajib dipilih.';
         } elseif (count(array_unique($dosenIds)) < 3) {
             $errors[] = 'Ketiga pilihan dosen pembimbing harus berbeda.';
         }
 
-        if ($selection === null) {
-            $errors[] = 'Pilih topik yang sudah disetujui komite.';
+        if ($topikDosenId === 0 && $topikUsulan === '') {
+            $errors[] = 'Topik dari dosen atau topik usulan wajib diisi salah satunya.';
+        } elseif ($topikDosenId > 0 && $topikUsulan !== '') {
+            $errors[] = 'Pilih salah satu saja: topik dari dosen atau topik usulan.';
+        } elseif ($topikDosenId > 0 && $selection === null) {
+            $errors[] = 'Topik dari dosen sudah tidak tersedia. Silakan pilih topik lain.';
+        }
+        if ($topikUsulan !== '' && (function_exists('mb_strlen') ? mb_strlen($topikUsulan, 'UTF-8') : strlen($topikUsulan)) > 120) {
+            $errors[] = 'Topik usulan maksimal 120 karakter.';
         }
         if ($judul === '') {
             $errors[] = 'Judul penelitian wajib diisi.';
         } elseif ((function_exists('mb_strlen') ? mb_strlen($judul, 'UTF-8') : strlen($judul)) > 255) {
             $errors[] = 'Judul penelitian maksimal 255 karakter.';
+        }
+        if ((function_exists('mb_strlen') ? mb_strlen($subJudul, 'UTF-8') : strlen($subJudul)) > 255) {
+            $errors[] = 'Sub judul penelitian maksimal 255 karakter.';
         }
         if ($abstrak === '') {
             $errors[] = 'Abstrak ringkas wajib diisi.';
@@ -215,7 +236,9 @@ class PengajuanMateri
 
         if (!empty($errors)) {
             $_SESSION['flash'] = ['type' => 'danger', 'message' => implode(' ', $errors)];
-            header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-materi');
+            $existing = $this->model->getExistingPengajuan((int) $mhs['id']);
+            $ulangQuery = ($existing !== null && ($existing['status_pendaftaran'] ?? '') === 'ditolak') ? '?ulang=1' : '';
+            header('Location: ' . BASE_URL . '/mahasiswa/pengajuan-materi' . $ulangQuery);
             exit();
         }
 
@@ -330,7 +353,12 @@ class PengajuanMateri
                     if ($subJudul === '') {
                         throw new \RuntimeException('Sub judul wajib diisi sebelum menerima undangan.');
                     }
-                    if (in_array(0, $dosenIds, true) || count(array_unique($dosenIds)) < 3) {
+                    if ((function_exists('mb_strlen') ? mb_strlen($subJudul, 'UTF-8') : strlen($subJudul)) > 255) {
+                        throw new \RuntimeException('Sub judul maksimal 255 karakter.');
+                    }
+                    if (count(array_filter($dosenIds, static function ($id) {
+                        return $id > 0;
+                    })) !== 3 || count(array_unique($dosenIds)) < 3) {
                         throw new \RuntimeException('Wajib memilih 3 dosen pembimbing yang berbeda.');
                     }
                     $memberData = [
@@ -502,7 +530,16 @@ class PengajuanMateri
     private function buildAccSteps(array $existing)
     {
         $statusPend = strtolower((string) ($existing['status_pendaftaran'] ?? 'diajukan'));
-        $hasPembimbing = !empty($existing['pembimbing_aktif']);
+        $pembimbing = is_array($existing['pembimbing'] ?? null) ? $existing['pembimbing'] : [];
+        $hasPembimbing = $pembimbing !== [];
+        $hasPembimbingApproval = false;
+        foreach ($pembimbing as $assignment) {
+            $status = strtolower(trim((string) ($assignment['status'] ?? '')));
+            if ($status !== '' && !in_array($status, ['diajukan', 'selesai'], true)) {
+                $hasPembimbingApproval = true;
+                break;
+            }
+        }
 
         // Step 1: Verifikasi Pendaftaran (Komite)
         if ($statusPend === 'diterima') {
@@ -524,11 +561,14 @@ class PengajuanMateri
             $s2 = ['state' => 'pending', 'badge' => 'MENUNGGU'];
         }
 
-        // Step 3: Surat Persetujuan Bimbingan
-        if ($statusPend === 'diterima' && $hasPembimbing) {
-            $s3 = ['state' => 'done', 'badge' => 'TERBIT'];
+        // Step 3: Persetujuan Dosen Pembimbing
+        if ($statusPend === 'diterima' && $hasPembimbingApproval) {
+            $s3 = ['state' => 'done', 'badge' => 'DISETUJUI'];
         } else {
-            $s3 = ['state' => 'pending', 'badge' => 'MENUNGGU'];
+            $s3 = [
+                'state' => $statusPend === 'diterima' && $hasPembimbing ? 'active' : 'pending',
+                'badge' => 'MENUNGGU',
+            ];
         }
 
         return [
@@ -548,8 +588,8 @@ class PengajuanMateri
             ],
             [
                 'num'      => 3,
-                'title'    => 'Surat Persetujuan Bimbingan',
-                'subtitle' => 'Pemberitahuan resmi prodi',
+                'title'    => 'Persetujuan Dosen Pembimbing',
+                'subtitle' => 'Dosen Pembimbing',
                 'state'    => $s3['state'],
                 'badge'    => $s3['badge'],
             ],

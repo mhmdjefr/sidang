@@ -222,6 +222,28 @@ class MahasiswaSeederComponent extends Seeder
                 'semester'          => 8,
                 'status_mahasiswa' => 'aktif',
             ],
+            [
+                'akun_id'          => $this->idOf('akun', 'username', 'demo.mhs2507411013'),
+                'tipe_profil'      => 'mahasiswa',
+                'nim'              => '2507411013',
+                'nama'             => 'Maya Sari',
+                'program_studi_id' => $ti,
+                'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $ti, 'nama' => 'Reguler A']),
+                'angkatan'         => 2023,
+                'semester'          => 8,
+                'status_mahasiswa' => 'aktif',
+            ],
+            [
+                'akun_id'          => $this->idOf('akun', 'username', 'demo.mhs2507411014'),
+                'tipe_profil'      => 'mahasiswa',
+                'nim'              => '2507411014',
+                'nama'             => 'Nadia Kusuma',
+                'program_studi_id' => $tmj,
+                'kelas_id'         => $this->idWhere('kelas', ['program_studi_id' => $tmj, 'nama' => 'Reguler B']),
+                'angkatan'         => 2023,
+                'semester'         => 8,
+                'status_mahasiswa' => 'aktif',
+            ],
         ], false);
 
         // data_pribadi_mahasiswa: PK-nya mahasiswa_id (tanpa kolom id), updated_at terisi otomatis.
@@ -285,6 +307,16 @@ class MahasiswaSeederComponent extends Seeder
                 'alamat'        => 'Jl. Kalimalang No. 52, Bekasi, Jawa Barat',
                 'nomor_telepon' => '081234560012',
                 'tanggal_lahir' => '2005-04-03',
+            ],
+            '2507411013' => [
+                'alamat'        => 'Jl. Pesona Khayangan No. 11, Depok, Jawa Barat',
+                'nomor_telepon' => '081234560013',
+                'tanggal_lahir' => '2004-04-08',
+            ],
+            '2507411014' => [
+                'alamat'        => 'Jl. Raya Sawangan No. 25, Depok, Jawa Barat',
+                'nomor_telepon' => '081234560014',
+                'tanggal_lahir' => '2004-09-21',
             ],
         ];
 

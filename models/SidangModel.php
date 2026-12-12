@@ -339,7 +339,8 @@ class SidangModel
                     m.nama AS mahasiswa, m.nim,
                     pr.nama AS prodi, kls.nama AS kelas,
                     (SELECT bm.dosen_id FROM bimbingan_mahasiswa bm
-                      WHERE bm.mahasiswa_id = pds.mahasiswa_id AND bm.status = 'aktif'
+                      WHERE bm.mahasiswa_id = pds.mahasiswa_id
+                        AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                       ORDER BY bm.id DESC LIMIT 1) AS pembimbing_id
                FROM pendaftaran_sidang pds
                JOIN pendaftaran p ON p.id = pds.pendaftaran_id
@@ -393,7 +394,8 @@ class SidangModel
                     COALESCE(kls.nama, '') AS kelas,
                     (SELECT bm.dosen_id
                        FROM bimbingan_mahasiswa bm
-                      WHERE bm.mahasiswa_id = m.id AND bm.status = 'aktif'
+                      WHERE bm.mahasiswa_id = m.id
+                        AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                    ORDER BY bm.id DESC LIMIT 1) AS pembimbing_id
                FROM pendaftaran_sidang pds
                JOIN pendaftaran p ON p.id = pds.pendaftaran_id AND p.status = 'diterima'
@@ -449,7 +451,8 @@ class SidangModel
         $stmt = $this->db->prepare(
             "SELECT DISTINCT dosen_id
                FROM bimbingan_mahasiswa
-              WHERE status = 'aktif' AND mahasiswa_id IN ($placeholders)"
+              WHERE LOWER(TRIM(status)) NOT IN ('', 'diajukan', 'selesai')
+                AND mahasiswa_id IN ($placeholders)"
         );
         $stmt->execute($mahasiswaIds);
         $pembimbingIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
@@ -793,7 +796,7 @@ class SidangModel
                     SELECT bm2.id
                       FROM bimbingan_mahasiswa bm2
                      WHERE bm2.mahasiswa_id = ps.mahasiswa_id
-                       AND bm2.status = 'aktif'
+                       AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
                      ORDER BY bm2.id DESC
                      LIMIT 1
                  )
@@ -849,7 +852,8 @@ class SidangModel
                     pr.nama AS program_studi, kls.nama AS kelas,
                     (SELECT bm.dosen_id
                        FROM bimbingan_mahasiswa bm
-                      WHERE bm.mahasiswa_id = m.id AND bm.status = 'aktif'
+                      WHERE bm.mahasiswa_id = m.id
+                        AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                    ORDER BY bm.id DESC LIMIT 1) AS pembimbing_id
                FROM peserta_sidang ps
                JOIN mahasiswa m ON m.id = ps.mahasiswa_id

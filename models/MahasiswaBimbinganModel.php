@@ -36,7 +36,7 @@ class MahasiswaBimbinganModel
                JOIN bimbingan_mahasiswa bm
                  ON bm.mahasiswa_id = m.id
                 AND bm.dosen_id = :dosen_id
-                AND bm.status = 'aktif'
+                AND bm.status <> 'selesai'
               WHERE m.id = :mahasiswa_id
                 AND m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')
               LIMIT 1"
@@ -50,18 +50,87 @@ class MahasiswaBimbinganModel
         return $nim === false ? null : (string) $nim;
     }
 
-    public function countStudents($dosenId, $search = '')
+    public function acceptPendingAssignment($dosenId, $mahasiswaId)
     {
-        [$fromWhere, $params] = $this->fromWhere($dosenId, $search);
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT id
+                   FROM bimbingan_mahasiswa
+                  WHERE dosen_id = :dosen_id
+                    AND mahasiswa_id = :mahasiswa_id
+                    AND LOWER(TRIM(status)) = 'diajukan'
+                  ORDER BY id DESC
+                  LIMIT 1
+                  FOR UPDATE"
+            );
+            $stmt->execute([
+                ':dosen_id' => (int) $dosenId,
+                ':mahasiswa_id' => (int) $mahasiswaId,
+            ]);
+            $assignmentId = $stmt->fetchColumn();
+            if ($assignmentId === false) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $stmtExisting = $this->db->prepare(
+                "SELECT id
+                   FROM bimbingan_mahasiswa
+                  WHERE mahasiswa_id = :mahasiswa_id
+                    AND id <> :assignment_id
+                    AND LOWER(TRIM(status)) NOT IN ('', 'diajukan', 'selesai')
+                  LIMIT 1
+                  FOR UPDATE"
+            );
+            $stmtExisting->execute([
+                ':mahasiswa_id' => (int) $mahasiswaId,
+                ':assignment_id' => (int) $assignmentId,
+            ]);
+            if ($stmtExisting->fetchColumn() !== false) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $stmtUpdate = $this->db->prepare(
+                "UPDATE bimbingan_mahasiswa
+                    SET status = 'aktif'
+                  WHERE id = :assignment_id
+                    AND LOWER(TRIM(status)) = 'diajukan'"
+            );
+            $stmtUpdate->execute([':assignment_id' => (int) $assignmentId]);
+            $accepted = $stmtUpdate->rowCount() === 1;
+            $this->db->commit();
+
+            return $accepted;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    public function countStudents($dosenId, $search = '', $includePending = false)
+    {
+        [$fromWhere, $params] = $this->fromWhere($dosenId, $search, $includePending);
         $stmt = $this->db->prepare('SELECT COUNT(*)' . $fromWhere);
         $stmt->execute($params);
 
         return (int) $stmt->fetchColumn();
     }
 
-    public function getStudents($dosenId, $search = '', $sort = '', $limit = 10, $offset = 0, $includeReferences = false)
+    public function getStudents(
+        $dosenId,
+        $search = '',
+        $sort = '',
+        $limit = 10,
+        $offset = 0,
+        $includeReferences = false,
+        $includePending = false
+    )
     {
-        [$fromWhere, $params] = $this->fromWhere($dosenId, $search);
+        [$fromWhere, $params] = $this->fromWhere($dosenId, $search, $includePending);
         $orderBy = $this->sorts[$sort] ?? $this->sorts['nama_asc'];
         $stmt = $this->db->prepare(
             "SELECT m.id AS mahasiswa_id,
@@ -88,7 +157,8 @@ class MahasiswaBimbinganModel
                     COALESCE(bg.proposal_selesai, 0) AS proposal_selesai,
                     COALESCE(bg.skripsi_selesai, 0) AS skripsi_selesai,
                     COALESCE(bg.total_selesai, 0) AS total_selesai,
-                    aturan.minimal_bimbingan
+                    aturan.minimal_bimbingan,
+                    bm.status AS status_bimbingan
                {$fromWhere}
               ORDER BY {$orderBy}
               LIMIT :limit OFFSET :offset"
@@ -293,7 +363,7 @@ class MahasiswaBimbinganModel
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    private function fromWhere($dosenId, $search)
+    private function fromWhere($dosenId, $search, $includePending = false)
     {
         $fromWhere = " FROM bimbingan_mahasiswa bm
                        JOIN mahasiswa m ON m.id = bm.mahasiswa_id
@@ -326,8 +396,10 @@ class MahasiswaBimbinganModel
                                 WHEN COALESCE(bg.has_skripsi, 0) = 1 THEN 'skripsi'
                                 ELSE 'proposal'
                             END
-                      WHERE bm.dosen_id = :dosen_id
-                        AND bm.status = 'aktif'";
+                      WHERE bm.dosen_id = :dosen_id";
+        $fromWhere .= $includePending
+            ? " AND bm.status <> 'selesai'"
+            : " AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')";
         $params = [
             ':dosen_id' => (int) $dosenId,
             ':logbook_dosen_id' => (int) $dosenId,
@@ -365,7 +437,7 @@ class MahasiswaBimbinganModel
                   FROM bimbingan_mahasiswa bm
                   JOIN mahasiswa m ON m.id = bm.mahasiswa_id
                  WHERE bm.dosen_id = {$dosenIdPlaceholder}
-                   AND bm.status = 'aktif'
+                   AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                    AND m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')";
     }
 }

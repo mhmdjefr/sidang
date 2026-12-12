@@ -229,7 +229,7 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                                         <div class="mb-3">
                                             <label class="pm-label">Sub Judul Anda <span class="text-danger">*</span></label>
                                             <input type="text" name="sub_judul" class="form-control form-control-sm"
-                                                   placeholder="Masukkan sub judul penelitian Anda..." required>
+                                                   maxlength="255" placeholder="Masukkan sub judul penelitian Anda..." required>
                                         </div>
 
                                         <?php for ($idx = 1; $idx <= 3; $idx++): ?>
@@ -261,8 +261,23 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
             </div>
             <script>
                 document.querySelectorAll('.js-invite-accept-form').forEach(function (form) {
+                    var selects = Array.from(form.querySelectorAll('.js-inv-dosen'));
+                    function syncInviteDosen() {
+                        var chosen = selects.map(function (s) { return s.value; }).filter(Boolean);
+                        selects.forEach(function (select) {
+                            var current = select.value;
+                            Array.prototype.forEach.call(select.options, function (opt) {
+                                if (!opt.value) return;
+                                var used = opt.value !== current && chosen.indexOf(opt.value) !== -1;
+                                opt.hidden = used;
+                                opt.disabled = used;
+                            });
+                        });
+                    }
+                    selects.forEach(function (s) { s.addEventListener('change', syncInviteDosen); });
+                    syncInviteDosen();
+
                     form.addEventListener('submit', function (e) {
-                        var selects = Array.from(form.querySelectorAll('.js-inv-dosen'));
                         var vals = selects.map(function (s) { return s.value; }).filter(Boolean);
                         var errEl = form.querySelector('.js-inv-dosen-err');
                         if (vals.length === 3 && new Set(vals).size < 3) {
@@ -349,7 +364,8 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
         $viewDosen = array_map(static fn($d) => $d['nama'] ?? '-', $existing['dosen_pilihan'] ?? []);
         $viewAnggota = $existing['anggota'] ?? [];
         $pmb = $existing['pembahasan'] ?? [];
-        $viewTopikNama = $pmb['topik_nama'] ?? '-';
+        $viewTopikDosen = !empty($pmb['topik_dari_dosen']) ? ($pmb['topik_nama'] ?? '-') : '-';
+        $viewTopikUsulan = empty($pmb['topik_dari_dosen']) ? ($pmb['topik_nama'] ?? '-') : '-';
         $viewJudul = $pmb['judul'] ?? '-';
         $viewSubJudul = $pmb['sub_judul'] ?? '-';
         $viewAbstrak = $pmb['abstrak'] ?? '-';
@@ -360,7 +376,8 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
         $viewDosen = array_map(static fn($id) => $dosenMap[(int) $id] ?? '-', $draft['dosen_ids'] ?? []);
         $selectedIds = array_values(array_unique(array_merge([(int) $mahasiswa['id']], array_map('intval', $draft['anggota_ids'] ?? []))));
         $viewAnggota = array_map(static fn($id) => $mhsMap[(int) $id] ?? ['nama' => '-', 'nim' => '-'], $selectedIds);
-        $viewTopikNama = $topikMap[(int) ($draft['topik_usulan_id'] ?? 0)] ?? '-';
+        $viewTopikDosen = $topikMap[(int) ($draft['topik_dosen_id'] ?? $draft['topik_usulan_id'] ?? 0)] ?? '-';
+        $viewTopikUsulan = trim((string) ($draft['topik_usulan'] ?? '')) ?: '-';
         $viewJudul = $draft['judul'] ?? '-';
         $viewSubJudul = $draft['sub_judul'] ?? '-';
         $viewAbstrak = $draft['abstrak'] ?? '-';
@@ -372,7 +389,7 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
 
     <?php if ($step === 'form'): ?>
         <!-- TAHAP 1: MENGISI DATA -->
-        <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/preview') ?>" class="d-flex flex-column gap-3">
+        <form method="POST" action="<?= $e(BASE_URL . '/' . $slug . '/preview') ?>" class="d-flex flex-column gap-3 js-pengajuan-form">
             <div class="row g-3">
                 <!-- Card 1: Dosen Pembimbing & Kelompok -->
                 <div class="col-12 col-lg-6">
@@ -389,8 +406,8 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                                 $selectedVal = (int) ($selDosen[$idx] ?? 0);
                         ?>
                         <div class="mb-3">
-                            <label class="pm-label" for="<?= $field ?>">Pilihan Dosen Pembimbing</label>
-                            <select class="form-select form-select-sm rounded-3" name="<?= $field ?>" id="<?= $field ?>" required>
+                            <label class="pm-label" for="<?= $field ?>">Pilihan Dosen Pembimbing <?= $idx + 1 ?> <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-sm rounded-3 js-pengajuan-dosen" name="<?= $field ?>" id="<?= $field ?>" required>
                                 <option value="">Pilih Dosen <?= $idx + 1 ?></option>
                                 <?php foreach ($dosenList as $d): ?>
                                     <option value="<?= (int) $d['id'] ?>" <?= $selectedVal === (int) $d['id'] ? 'selected' : '' ?>>
@@ -400,9 +417,12 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                             </select>
                         </div>
                         <?php endfor; ?>
+                        <div class="text-danger small mb-3 d-none js-dosen-error">
+                            Ketiga pilihan dosen pembimbing harus berbeda.
+                        </div>
 
                         <div>
-                            <label class="pm-label">Nama Anggota</label>
+                            <label class="pm-label">Anggota Kelompok (Opsional)</label>
                             <div class="position-relative mb-2">
                                 <div class="input-group input-group-sm">
                                     <input type="text"
@@ -439,6 +459,7 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                                     </div>
                                 <?php endforeach; ?>
                             </div>
+                            <div class="form-text">Opsional: tambahkan mahasiswa lain jika ingin membentuk kelompok.</div>
                         </div>
                     </div>
                 </div>
@@ -452,10 +473,10 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                         </div>
 
                         <div class="mb-3">
-                            <label class="pm-label" for="topik_usulan_id">Topik yang disetujui komite <span class="text-danger">*</span></label>
-                            <?php $selTopik = (int) ($draft['topik_usulan_id'] ?? 0); ?>
-                            <select class="form-select form-select-sm rounded-3" name="topik_usulan_id" id="topik_usulan_id" required>
-                                <option value="">Pilih topik penelitian...</option>
+                            <label class="pm-label" for="topik_dosen_id">Topik dari Dosen <span class="text-danger">*</span></label>
+                            <?php $selTopik = (int) ($draft['topik_dosen_id'] ?? $draft['topik_usulan_id'] ?? 0); ?>
+                            <select class="form-select form-select-sm rounded-3" name="topik_dosen_id" id="topik_dosen_id">
+                                <option value="">Pilih topik dari dosen...</option>
                                 <?php foreach ($topikList as $t): ?>
                                     <option value="<?= (int) $t['id'] ?>" <?= $selTopik === (int) $t['id'] ? 'selected' : '' ?>>
                                         <?= $e($t['nama_topik']) ?> - <?= $e($t['dosen_nama']) ?>
@@ -465,32 +486,38 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                         </div>
 
                         <div class="mb-3">
+                            <label class="pm-label" for="topik_usulan">Topik Usulan <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm rounded-3" name="topik_usulan" id="topik_usulan"
+                                   maxlength="120" placeholder="Tuliskan topik usulan Anda"
+                                   value="<?= $e($draft['topik_usulan'] ?? '') ?>">
+                            <div class="form-text">Wajib diisi salah satu: pilih topik dari dosen atau tuliskan topik usulan.</div>
+                            <div class="text-danger small mt-1 d-none js-topik-error"></div>
+                        </div>
+
+                        <div class="mb-3">
                             <label class="pm-label" for="judul">Judul Penelitian <span class="text-danger">*</span></label>
                             <input type="text" class="form-control form-control-sm rounded-3" name="judul" id="judul"
                                    maxlength="255" placeholder="Tuliskan judul penelitian Anda"
                                    value="<?= $e($draft['judul'] ?? '') ?>" required>
-                            <?php if ($topikList === []): ?>
-                                <div class="form-text text-danger">Belum ada topik yang disetujui. Silakan coba kembali setelah komite melakukan approval.</div>
-                            <?php endif; ?>
                         </div>
 
                         <div class="mb-3">
-                            <label class="pm-label" for="sub_judul">Sub Judul</label>
+                            <label class="pm-label" for="sub_judul">Sub Judul (Opsional)</label>
                             <input type="text" class="form-control form-control-sm rounded-3" name="sub_judul" id="sub_judul"
-                                   placeholder="Masukkan subjudul"
+                                   maxlength="255" placeholder="Masukkan subjudul (opsional)"
                                    value="<?= $e($draft['sub_judul'] ?? '') ?>">
                         </div>
 
                         <div class="mb-3">
-                            <label class="pm-label" for="abstrak">Abstrak Ringkas</label>
+                            <label class="pm-label" for="abstrak">Abstrak Ringkas <span class="text-danger">*</span></label>
                             <textarea class="form-control form-control-sm rounded-3" name="abstrak" id="abstrak" rows="4"
                                       placeholder="Tuliskan latar belakang, tujuan, dan metode penelitian..." required><?= $e($draft['abstrak'] ?? '') ?></textarea>
                         </div>
 
                         <div>
-                            <label class="pm-label" for="studi_kasus">Studi Kasus</label>
+                            <label class="pm-label" for="studi_kasus">Studi Kasus (Opsional)</label>
                             <input type="text" class="form-control form-control-sm rounded-3" name="studi_kasus" id="studi_kasus"
-                                   placeholder="Lokasi / Objek penelitian (contoh: PT XYZ)"
+                                   placeholder="Lokasi / Objek penelitian (opsional, contoh: PT XYZ)"
                                    value="<?= $e($draft['studi_kasus'] ?? '') ?>">
                         </div>
                     </div>
@@ -640,13 +667,18 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
                     <div class="mb-3">
                         <div class="pm-label">Topik dari Dosen</div>
                         <div class="pm-readonly-box d-flex justify-content-between align-items-center">
-                            <span><?= $e($viewTopikNama) ?></span>
+                            <span><?= $e($viewTopikDosen) ?></span>
                             <i class="bi bi-chevron-down text-muted small"></i>
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <div class="pm-label">Topik / Judul Usulan</div>
+                        <div class="pm-label">Topik Usulan</div>
+                        <div class="pm-readonly-box"><?= $e($viewTopikUsulan) ?></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="pm-label">Judul Penelitian</div>
                         <div class="pm-readonly-box"><?= $e($viewJudul) ?></div>
                     </div>
 
@@ -747,8 +779,73 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
     const searchInput = document.getElementById('memberSearchInput');
     const resultsBox  = document.getElementById('memberSearchResults');
     const listEl      = document.getElementById('selectedMembersList');
+    const form        = document.querySelector('.js-pengajuan-form');
+    const topikDosen  = document.getElementById('topik_dosen_id');
+    const topikUsulan = document.getElementById('topik_usulan');
+    const topikError  = document.querySelector('.js-topik-error');
+    const memberError = document.querySelector('.js-member-error');
+    const dosenError  = document.querySelector('.js-dosen-error');
 
-    if (!searchInput || !resultsBox || !listEl) return;
+    if (!searchInput || !resultsBox || !listEl || !form || !topikDosen || !topikUsulan) return;
+
+    const dosenSelects = Array.from(form.querySelectorAll('.js-pengajuan-dosen'));
+    function syncDosenOptions() {
+        const chosen = dosenSelects.map(function (s) { return s.value; }).filter(Boolean);
+        dosenSelects.forEach(function (select) {
+            const current = select.value;
+            Array.prototype.forEach.call(select.options, function (option) {
+                if (!option.value) return;
+                const usedElsewhere = option.value !== current && chosen.indexOf(option.value) !== -1;
+                option.hidden = usedElsewhere;
+                option.disabled = usedElsewhere;
+            });
+        });
+        if (dosenError) dosenError.classList.add('d-none');
+    }
+    dosenSelects.forEach(function (select) {
+        select.addEventListener('change', syncDosenOptions);
+    });
+    syncDosenOptions();
+
+    topikDosen.addEventListener('change', function () {
+        if (this.value) topikUsulan.value = '';
+        if (topikError) topikError.classList.add('d-none');
+    });
+    topikUsulan.addEventListener('input', function () {
+        if (this.value.trim()) topikDosen.value = '';
+        if (topikError) topikError.classList.add('d-none');
+    });
+
+    form.addEventListener('submit', function (event) {
+        const hasTopikDosen = topikDosen.value !== '';
+        const hasTopikUsulan = topikUsulan.value.trim() !== '';
+        const dosenIds = dosenSelects
+            .map(function (select) { return select.value; })
+            .filter(Boolean);
+        const hasDosenBerbeda = dosenIds.length === 3 && new Set(dosenIds).size === 3;
+        let invalid = false;
+
+        if (hasTopikDosen === hasTopikUsulan) {
+            event.preventDefault();
+            invalid = true;
+            if (topikError) {
+                topikError.textContent = hasTopikDosen
+                    ? 'Pilih salah satu saja: topik dari dosen atau topik usulan.'
+                    : 'Topik dari dosen atau topik usulan wajib diisi salah satunya.';
+                topikError.classList.remove('d-none');
+            }
+            topikDosen.focus();
+        }
+        if (!hasDosenBerbeda) {
+            event.preventDefault();
+            invalid = true;
+            if (dosenError) dosenError.classList.remove('d-none');
+        } else if (dosenError) {
+            dosenError.classList.add('d-none');
+        }
+
+        if (invalid) event.stopPropagation();
+    });
 
     function getSelectedIds() {
         return Array.from(listEl.querySelectorAll('input[name="anggota_ids[]"]'))
@@ -801,6 +898,7 @@ $isReadOnly = ($step === 'confirm' || $step === 'status');
 
         searchInput.value = '';
         resultsBox.style.display = 'none';
+        if (memberError) memberError.classList.add('d-none');
     }
 
     function renderResults(q) {

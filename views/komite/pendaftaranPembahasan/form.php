@@ -206,8 +206,12 @@ $formatProdiKelas = function ($row) use ($singkatanProdi) {
                                 <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['topik_dosen'] ?? '') ?></div>
                             </div>
                             <div>
-                                <div class="form-label fw-semibold small">Topik / Judul Usulan</div>
+                                <div class="form-label fw-semibold small">Topik Usulan</div>
                                 <div class="rounded-2 border bg-light px-3 py-2 fw-semibold"><?= $show($item['topik_usulan'] ?? '') ?></div>
+                            </div>
+                            <div>
+                                <div class="form-label fw-semibold small">Judul Penelitian</div>
+                                <div class="rounded-2 border bg-light px-3 py-2"><?= $show($item['judul_pembahasan'] ?? '') ?></div>
                             </div>
                             <?php if (!$isKelompok): ?>
                                 <div>

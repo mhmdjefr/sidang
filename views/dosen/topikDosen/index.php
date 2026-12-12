@@ -74,7 +74,7 @@ require_once __DIR__ . '/../../layout/header.php';
                                         </td>
                                         <td class="py-2 text-center"><?= $e($formatDate($proposal['created_at'] ?? null)) ?></td>
                                         <td class="py-2 text-center">
-                                            <?php if ($status === 'disetujui'): ?>
+                                            <?php if ($status === 'aktif'): ?>
                                                 <span class="badge rounded-pill badge-aktif fw-semibold">
                                                     <i class="bi bi-circle-fill" style="font-size: .5rem;" aria-hidden="true"></i> Disetujui
                                                 </span>

@@ -158,7 +158,7 @@ class BimbinganModel
                    JOIN bimbingan_mahasiswa bm
                      ON bm.mahasiswa_id = b.mahasiswa_id
                     AND bm.dosen_id = j.dosen_id
-                    AND bm.status = 'aktif'
+                    AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                     SET l.status = :status,
                         l.catatan_dosen = :catatan,
                         l.waktu_verifikasi = CURRENT_TIMESTAMP
@@ -255,7 +255,7 @@ class BimbinganModel
                       FROM bimbingan_mahasiswa bm
                      WHERE bm.mahasiswa_id = :mahasiswa_supervisi
                        AND bm.dosen_id = j.dosen_id
-                       AND bm.status = 'aktif'
+                       AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                 )
                 AND NOT EXISTS (
                     SELECT 1
@@ -350,7 +350,7 @@ class BimbinganModel
                         LEFT JOIN topik t ON t.id = pb.topik_id
                        {$extraJoin}
                       WHERE bm.dosen_id = :dosen_id
-                        AND bm.status = 'aktif'
+                        AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                         AND m.status_mahasiswa IN ('aktif', 'pengajuan_proposal', 'pengajuan_skripsi')";
         $params = [':dosen_id' => (int) $dosenId];
 

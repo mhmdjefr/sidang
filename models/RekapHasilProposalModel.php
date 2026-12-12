@@ -190,7 +190,7 @@ class RekapHasilProposalModel
                FROM bimbingan_mahasiswa bm
                JOIN dosen d ON d.id = bm.dosen_id
               WHERE bm.mahasiswa_id = :mahasiswa_id
-                AND bm.status = 'aktif'
+                AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
               ORDER BY bm.id DESC
               LIMIT 1"
         );

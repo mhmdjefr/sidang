@@ -105,7 +105,8 @@ class NotificationMailer
                JOIN akun a ON a.id = m.akun_id
                LEFT JOIN pembahasan pb ON pb.id = pp.pembahasan_id
                LEFT JOIN bimbingan_mahasiswa bm
-                 ON bm.mahasiswa_id = m.id AND bm.status = 'aktif'
+                 ON bm.mahasiswa_id = m.id
+                AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                LEFT JOIN dosen d ON d.id = bm.dosen_id
               WHERE pp.pendaftaran_id = ?
               ORDER BY m.nama ASC, m.id ASC"

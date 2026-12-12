@@ -182,7 +182,7 @@ class ManajemenBimbinganSkripsiModel
                 WHERE b.tahap = 'skripsi'
                 GROUP BY b.mahasiswa_id
             ) bg ON bg.mahasiswa_id = m.id
-            WHERE bm.status = 'aktif'
+            WHERE LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
               AND EXISTS (
                   SELECT 1
                     FROM peserta_sidang ps_prop

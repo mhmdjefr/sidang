@@ -33,7 +33,7 @@ class PenilaianSkripsiModel
                       JOIN bimbingan_mahasiswa bm ON bm.mahasiswa_id = ps.mahasiswa_id
                      WHERE ps.sidang_id = s.id
                        AND bm.dosen_id = pj.dosen_id
-                       AND bm.status = 'aktif'
+                       AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                 )"
             : '';
         $stmt = $this->db->prepare(
@@ -88,7 +88,7 @@ class PenilaianSkripsiModel
                     SELECT bm2.id
                       FROM bimbingan_mahasiswa bm2
                      WHERE bm2.mahasiswa_id = ps.mahasiswa_id
-                       AND bm2.status = 'aktif'
+                       AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
                      ORDER BY bm2.id DESC
                      LIMIT 1
                )
@@ -276,7 +276,7 @@ class PenilaianSkripsiModel
                           JOIN bimbingan_mahasiswa bm ON bm.mahasiswa_id = ps.mahasiswa_id
                          WHERE ps.sidang_id = s.id
                            AND bm.dosen_id = pj.dosen_id
-                           AND bm.status = 'aktif'
+                           AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                     )"
                 : '';
             $stmt = $this->db->prepare(
@@ -566,7 +566,7 @@ class PenilaianSkripsiModel
                    SELECT bm.dosen_id
                      FROM bimbingan_mahasiswa bm
                     WHERE bm.mahasiswa_id = ps.mahasiswa_id
-                      AND bm.status = 'aktif'
+                      AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                     ORDER BY bm.id DESC
                     LIMIT 1
                )
@@ -683,7 +683,7 @@ class PenilaianSkripsiModel
                       FROM bimbingan_mahasiswa bm
                      WHERE bm.mahasiswa_id = ps.mahasiswa_id
                        AND bm.dosen_id = pj.dosen_id
-                       AND bm.status = 'aktif'
+                       AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                 )"
             : '';
         $stmt = $this->db->prepare(
@@ -754,7 +754,7 @@ class PenilaianSkripsiModel
                       JOIN bimbingan_mahasiswa bm ON bm.mahasiswa_id = ps.mahasiswa_id
                      WHERE ps.sidang_id = s.id
                        AND bm.dosen_id = pj.dosen_id
-                       AND bm.status = 'aktif'
+                       AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                 )"
             : '';
         $stmt = $this->db->prepare(
@@ -1036,7 +1036,7 @@ class PenilaianSkripsiModel
                          WHERE ps.id = :mentor_peserta_sidang_id
                            AND ps.sidang_id = s.id
                            AND bm.dosen_id = pj.dosen_id
-                           AND bm.status = 'aktif'
+                           AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                     )
                 )
               GROUP BY pj.id, pj.peran_penguji"
@@ -1092,7 +1092,7 @@ class PenilaianSkripsiModel
                           FROM bimbingan_mahasiswa bm
                          WHERE bm.mahasiswa_id = :mahasiswa_id
                            AND bm.dosen_id = pj.dosen_id
-                           AND bm.status = 'aktif'
+                           AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                     )
                 )
               ORDER BY FIELD(
@@ -1291,7 +1291,7 @@ class PenilaianSkripsiModel
                       JOIN bimbingan_mahasiswa bm ON bm.mahasiswa_id = ps.mahasiswa_id
                      WHERE ps.sidang_id = s.id
                        AND bm.dosen_id = pj.dosen_id
-                       AND bm.status = 'aktif'
+                       AND LOWER(TRIM(bm.status)) NOT IN ('', 'diajukan', 'selesai')
                 )"
             : '';
         $where = " WHERE s.jenis_sidang = 'skripsi'

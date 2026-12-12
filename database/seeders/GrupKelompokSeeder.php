@@ -123,7 +123,7 @@ class BimbinganMahasiswaSeederComponent extends Seeder
             $rows[] = [
                 'mahasiswa_id' => $this->idOf('mahasiswa', 'nim', $nim),
                 'dosen_id'     => $dosenId,
-                'status'       => 'aktif',
+                'status'       => 'diterima',
             ];
         }
 
