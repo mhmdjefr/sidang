@@ -25,14 +25,16 @@ $activePage = $activePage ?? 'beranda';
       </div>
     </div>
     <nav class="navbar navigation header-inner" aria-label="Navigasi utama">
-      <a class="brand" href="<?= $baseUrl ?>/" aria-label="SIDANG, beranda">
-        <img class="brand-logo" src="<?= $baseUrl ?>/assets/img/logoTIK.png" alt="">
-        <span class="brand-copy">
-          <strong>SIDANG</strong>
-          <span>Sistem Penilaian Sempro dan Skripsi</span>
-        </span>
-      </a>
-      <div class="nav-actions">
+      <div class="navbar-start">
+        <a class="brand" href="<?= $baseUrl ?>/" aria-label="SIDANG, beranda">
+          <img class="brand-logo" src="<?= $baseUrl ?>/assets/img/logoTIK.png" alt="">
+          <span class="brand-copy">
+            <strong>SIDANG</strong>
+            <span>Sistem Penilaian Sempro dan Skripsi</span>
+          </span>
+        </a>
+      </div>
+      <div class="navbar-end nav-actions">
         <a class="nav-link<?= $activePage === 'beranda' ? ' active' : '' ?>" href="<?= $baseUrl ?>/"<?= $activePage === 'beranda' ? ' aria-current="page"' : '' ?>>Beranda</a>
         <a class="nav-link<?= $activePage === 'tentang' ? ' active' : '' ?>" href="<?= $baseUrl ?>/tentang"<?= $activePage === 'tentang' ? ' aria-current="page"' : '' ?>>Tentang</a>
         <a class="nav-link<?= $activePage === 'fitur' ? ' active' : '' ?>" href="<?= $baseUrl ?>/fitur"<?= $activePage === 'fitur' ? ' aria-current="page"' : '' ?>>Fitur</a>

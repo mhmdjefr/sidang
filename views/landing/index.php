@@ -89,19 +89,25 @@ require __DIR__ . '/partials/header.php';
         </div>
         <div class="value-grid">
           <article class="card card-border value-card">
-            <span>01</span>
-            <h3>Lebih mudah menyiapkan diri</h3>
-            <p>Informasi proses, jadwal, dan tindak lanjut berada pada tempat yang sama sehingga mahasiswa dapat mempersiapkan langkah berikutnya dengan lebih jelas.</p>
+            <div class="card-body">
+              <div class="value-card-top"><span class="badge badge-soft badge-primary">01</span><span class="value-card-label">PERSIAPAN</span></div>
+              <h3 class="card-title">Lebih mudah menyiapkan diri</h3>
+              <p>Informasi proses, jadwal, dan tindak lanjut berada pada tempat yang sama sehingga mahasiswa dapat mempersiapkan langkah berikutnya dengan lebih jelas.</p>
+            </div>
           </article>
           <article class="card card-border value-card">
-            <span>02</span>
-            <h3>Koordinasi yang lebih terbuka</h3>
-            <p>Mahasiswa, dosen, dan komite melihat informasi sesuai tanggung jawabnya, sehingga komunikasi dapat berangkat dari data yang sama.</p>
+            <div class="card-body">
+              <div class="value-card-top"><span class="badge badge-soft badge-primary">02</span><span class="value-card-label">KOORDINASI</span></div>
+              <h3 class="card-title">Koordinasi yang lebih terbuka</h3>
+              <p>Mahasiswa, dosen, dan komite melihat informasi sesuai tanggung jawabnya, sehingga komunikasi dapat berangkat dari data yang sama.</p>
+            </div>
           </article>
           <article class="card card-border value-card">
-            <span>03</span>
-            <h3>Riwayat yang lebih rapi</h3>
-            <p>Catatan penting dan hasil proses terdokumentasi untuk membantu pengguna kembali melihat apa yang telah dikerjakan.</p>
+            <div class="card-body">
+              <div class="value-card-top"><span class="badge badge-soft badge-primary">03</span><span class="value-card-label">DOKUMENTASI</span></div>
+              <h3 class="card-title">Riwayat yang lebih rapi</h3>
+              <p>Catatan penting dan hasil proses terdokumentasi untuk membantu pengguna kembali melihat apa yang telah dikerjakan.</p>
+            </div>
           </article>
         </div>
       </div>
