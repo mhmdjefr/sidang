@@ -12,6 +12,7 @@ pnpm-debug.log*
 # ── Environment, Credentials & Local Config ──────────────
 # Local Docker/app settings
 .env
+.agents
 .env.*
 config/database.local.php
 config.local.php
