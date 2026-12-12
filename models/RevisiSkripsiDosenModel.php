@@ -412,8 +412,17 @@ class RevisiSkripsiDosenModel
         return $row;
     }
 
-    public function getCatatanRevisi($pesertaSidangId)
+    public function getCatatanRevisi($pesertaSidangId, $onlySubmitted = false)
     {
+        $submittedFilter = $onlySubmitted
+            ? "AND EXISTS (
+                    SELECT 1
+                      FROM penilaian_skripsi_terkunci pst
+                     WHERE pst.sidang_id = r.sidang_id
+                       AND pst.peserta_sidang_id = r.peserta_sidang_id
+                       AND pst.penguji_sidang_id = r.penguji_sidang_id
+                )"
+            : '';
         $stmt = $this->db->prepare(
             "SELECT r.id,
                     r.catatan,
@@ -426,6 +435,7 @@ class RevisiSkripsiDosenModel
                JOIN dosen d ON d.id = pj.dosen_id
               WHERE r.peserta_sidang_id = :peserta_id
                 AND TRIM(COALESCE(r.catatan, '')) <> ''
+                {$submittedFilter}
               ORDER BY r.id ASC"
         );
         $stmt->bindValue(':peserta_id', (int) $pesertaSidangId, PDO::PARAM_INT);

@@ -33,7 +33,7 @@ class RevisiSkripsi
         if ($hasSidang) {
             $pesertaSidangId = (int) ($rekap['header']['peserta_sidang_id'] ?? 0);
             if ($pesertaSidangId > 0) {
-                $catatan       = $this->revisiDosenModel->getCatatanRevisi($pesertaSidangId);
+                $catatan       = $this->revisiDosenModel->getCatatanRevisi($pesertaSidangId, true);
                 $revisiAlat    = $catatan['alat'] ?? [];
                 $revisiLaporan = $catatan['laporan'] ?? [];
             }

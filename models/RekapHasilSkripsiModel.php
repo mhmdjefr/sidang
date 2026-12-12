@@ -94,21 +94,37 @@ class RekapHasilSkripsiModel
                     d.nama,
                     d.nip,
                     COUNT(pn.id) AS jumlah_nilai,
-                    SUM(pn.nilai * kn.bobot) AS jumlah_berbobot,
-                    SUM(CASE WHEN pn.id IS NOT NULL THEN kn.bobot ELSE 0 END) AS total_bobot
+                    SUM(pn.nilai) AS nilai_total
                FROM penguji_sidang pj
                JOIN dosen d ON d.id = pj.dosen_id
                LEFT JOIN penilaian_sidang pn
                  ON pn.penguji_sidang_id = pj.id
                 AND pn.peserta_sidang_id = :peserta_sidang_id
-               LEFT JOIN kriteria_nilai kn ON kn.id = pn.kriteria_nilai_id
               WHERE pj.sidang_id = :sidang_id
+                AND (
+                    pj.peran_penguji <> 'pembimbing'
+                    OR EXISTS (
+                        SELECT 1
+                          FROM bimbingan_mahasiswa bm
+                         WHERE bm.mahasiswa_id = :mahasiswa_id
+                           AND bm.dosen_id = pj.dosen_id
+                           AND bm.id = (
+                               SELECT bm2.id
+                                 FROM bimbingan_mahasiswa bm2
+                                WHERE bm2.mahasiswa_id = bm.mahasiswa_id
+                                  AND LOWER(TRIM(bm2.status)) NOT IN ('', 'diajukan', 'selesai')
+                                ORDER BY bm2.id DESC
+                                LIMIT 1
+                           )
+                    )
+                )
               GROUP BY pj.id, pj.peran_penguji, d.id, d.nama, d.nip
               ORDER BY FIELD(pj.peran_penguji, 'ketua_penguji', 'anggota_1', 'anggota_2', 'pembimbing', 'penguji_1', 'penguji_2', 'penguji_3'), pj.id ASC"
         );
         $stmtPenguji->execute([
             ':peserta_sidang_id' => $pesertaSidangId,
             ':sidang_id'         => $sidangId,
+            ':mahasiswa_id'      => $mahasiswaId,
         ]);
 
         $isFinalized   = !empty($header['waktu_finalisasi']);
@@ -118,17 +134,12 @@ class RekapHasilSkripsiModel
 
         foreach ($stmtPenguji->fetchAll(PDO::FETCH_ASSOC) as $pj) {
             $peran      = (string) $pj['peran_penguji'];
-            $totalBobot = (float) ($pj['total_bobot'] ?? 0);
-            $hasScore   = ((int) $pj['jumlah_nilai'] > 0) && $totalBobot > 0;
-            $nilai      = $hasScore ? round(((float) $pj['jumlah_berbobot']) / $totalBobot, 1) : null;
+            $hasScore   = (int) $pj['jumlah_nilai'] > 0;
+            $nilai      = $hasScore ? round((float) $pj['nilai_total'], 1) : null;
 
             if ($peran === 'pembimbing') {
                 $nilaiPembimbingFromTable = $nilai;
                 continue;
-            }
-
-            if ($nilai !== null) {
-                $pengujiScores[] = $nilai;
             }
 
             $slot = match ($peran) {
@@ -139,6 +150,9 @@ class RekapHasilSkripsiModel
             };
             if ($slot === null) {
                 continue;
+            }
+            if ($nilai !== null) {
+                $pengujiScores[$slot] = $nilai;
             }
             $label = match ($peran) {
                 'ketua_penguji', 'penguji_1' => 'Ketua Sidang',
@@ -156,8 +170,8 @@ class RekapHasilSkripsiModel
             ];
         }
 
-        $nrp = !empty($pengujiScores)
-            ? round(array_sum($pengujiScores) / count($pengujiScores), 1)
+        $nrp = count($pengujiScores) === 3
+            ? round(array_sum($pengujiScores) / 3, 1)
             : null;
 
         // 2. Dosen Pembimbing aktif
@@ -186,8 +200,8 @@ class RekapHasilSkripsiModel
 
         // Nilai pembimbing (NB) dan Nilai Akhir Skripsi (NS)
         $nilaiAkhirStored = ($header['nilai_akhir'] !== null) ? round((float) $header['nilai_akhir'], 1) : null;
-        $nb = $nilaiPembimbingFromTable ?? $nilaiAkhirStored;
-        $ns = $nilaiAkhirStored ?? (($nrp !== null && $nb !== null) ? round(0.65 * $nrp + 0.35 * $nb, 1) : $nrp);
+        $nb = $nilaiPembimbingFromTable;
+        $ns = $nilaiAkhirStored ?? (($nrp !== null && $nb !== null) ? round((2 * $nrp + $nb) / 3, 1) : null);
 
         $dewanList = [
             $pengujiMap['penguji_1'] ?? ['role' => 'Ketua Sidang', 'nama' => '-', 'nip' => '', 'nilai' => null, 'validated' => false],
