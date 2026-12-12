@@ -198,7 +198,7 @@ if (is_file($formFile)) {
                         data-bs-target="#modalTambahLogbook"
                         <?= !$advisor ? 'disabled' : '' ?>>
                     <i class="bi bi-plus-lg"></i>
-                    <span>Tambah Logbook Bimbingan</span>
+                    <span>Tambah Logbook di Luar Jadwal</span>
                 </button>
             </div>
 
@@ -265,6 +265,17 @@ if (is_file($formFile)) {
                                 <?php endif; ?>
 
                                 <div class="d-flex justify-content-end gap-2 flex-wrap">
+                                    <?php if (empty($session['has_logbook'])): ?>
+                                        <button type="button"
+                                                class="btn btn-success px-4"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalTambahLogbook"
+                                                data-bimbingan-id="<?= (int) $session['bimbingan_id'] ?>"
+                                                data-tanggal="<?= $e($session['tanggal_jadwal']) ?>"
+                                                data-session-no="<?= (int) $session['no'] ?>">
+                                            Isi Logbook
+                                        </button>
+                                    <?php endif; ?>
                                     <button type="button"
                                             class="btn btn-sidang px-4"
                                             data-bs-toggle="modal"

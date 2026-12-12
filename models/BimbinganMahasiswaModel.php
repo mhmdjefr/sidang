@@ -465,6 +465,7 @@ class BimbinganMahasiswaModel
                 'tanggal_kartu' => $dates['card'],
                 'tanggal_pendek' => $dates['short'],
                 'tanggal_lengkap' => $dates['full'],
+                'tanggal_jadwal' => $row['tanggal_jadwal'],
                 'waktu' => $row['jam_mulai'] . ' - ' . $row['jam_selesai'] . ' WIB',
                 'tempat' => $row['tempat'] ?: 'Lokasi belum ditentukan',
                 'nama_dosen' => $row['nama_dosen'],
@@ -480,7 +481,7 @@ class BimbinganMahasiswaModel
         return $sessions;
     }
 
-    public function createLogbookForMahasiswa($mahasiswaId, $tahap, $tanggal, $materiPembahasan, $capaian)
+    public function createLogbookForMahasiswa($mahasiswaId, $tahap, $tanggal, $materiPembahasan, $capaian, $bimbinganId = null)
     {
         $this->assertStage($tahap);
         $this->assertStageEligible($mahasiswaId, $tahap);
@@ -494,29 +495,59 @@ class BimbinganMahasiswaModel
 
         $this->db->beginTransaction();
         try {
-            // 1. Cari sesi bimbingan milik mahasiswa pada tanggal tsb yang belum punya logbook
-            $findBimb = $this->db->prepare(
-                "SELECT b.id
-                   FROM bimbingan b
-                   JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
-                  WHERE b.mahasiswa_id = :mahasiswa_id
-                    AND b.tahap = :tahap
-                    AND j.tanggal = :tanggal
-                    AND b.status NOT IN ('ditolak', 'dibatalkan')
-                    AND NOT EXISTS (
-                        SELECT 1
-                          FROM logbook_mahasiswa l
-                         WHERE l.bimbingan_id = b.id
-                    )
-                  ORDER BY b.id DESC
-                  LIMIT 1"
-            );
-            $findBimb->execute([
-                ':mahasiswa_id' => (int) $mahasiswaId,
-                ':tahap' => $tahap,
-                ':tanggal' => $tanggal,
-            ]);
-            $bimbinganId = $findBimb->fetchColumn();
+            if ($bimbinganId !== null) {
+                $findBimb = $this->db->prepare(
+                    "SELECT b.id
+                       FROM bimbingan b
+                       JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                      WHERE b.id = :bimbingan_id
+                        AND b.mahasiswa_id = :mahasiswa_id
+                        AND b.tahap = :tahap
+                        AND j.tanggal = :tanggal
+                        AND b.status NOT IN ('ditolak', 'dibatalkan')
+                        AND NOT EXISTS (
+                            SELECT 1
+                              FROM logbook_mahasiswa l
+                             WHERE l.bimbingan_id = b.id
+                        )
+                      FOR UPDATE"
+                );
+                $findBimb->execute([
+                    ':bimbingan_id' => (int) $bimbinganId,
+                    ':mahasiswa_id' => (int) $mahasiswaId,
+                    ':tahap' => $tahap,
+                    ':tanggal' => $tanggal,
+                ]);
+                $foundBimbinganId = $findBimb->fetchColumn();
+                if ($foundBimbinganId === false) {
+                    throw new RuntimeException('Sesi bimbingan tidak ditemukan atau logbook sudah pernah diajukan.');
+                }
+                $bimbinganId = (int) $foundBimbinganId;
+            } else {
+                // Cari sesi pada tanggal yang dipilih, atau buat sesi ad-hoc bila tidak ada.
+                $findBimb = $this->db->prepare(
+                    "SELECT b.id
+                       FROM bimbingan b
+                       JOIN jadwal_bimbingan j ON j.id = b.jadwal_bimbingan_id
+                      WHERE b.mahasiswa_id = :mahasiswa_id
+                        AND b.tahap = :tahap
+                        AND j.tanggal = :tanggal
+                        AND b.status NOT IN ('ditolak', 'dibatalkan')
+                        AND NOT EXISTS (
+                            SELECT 1
+                              FROM logbook_mahasiswa l
+                             WHERE l.bimbingan_id = b.id
+                        )
+                      ORDER BY b.id DESC
+                      LIMIT 1"
+                );
+                $findBimb->execute([
+                    ':mahasiswa_id' => (int) $mahasiswaId,
+                    ':tahap' => $tahap,
+                    ':tanggal' => $tanggal,
+                ]);
+                $bimbinganId = $findBimb->fetchColumn();
+            }
 
             if ($bimbinganId === false) {
                 $findRevision = $this->db->prepare(

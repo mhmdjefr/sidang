@@ -111,6 +111,18 @@ class BimbinganProposal
         $tanggal = trim((string) ($_POST['tanggal_bimbingan'] ?? ''));
         $materi  = trim((string) ($_POST['materi_pembahasan'] ?? ''));
         $capaian = trim((string) ($_POST['capaian'] ?? ''));
+        $rawBimbinganId = $_POST['bimbingan_id'] ?? '';
+        if (!is_scalar($rawBimbinganId)) {
+            $this->redirectWithFlash($page, 'danger', 'Sesi bimbingan yang dipilih tidak valid.');
+        }
+        $rawBimbinganId = trim((string) $rawBimbinganId);
+        $bimbinganId = null;
+        if ($rawBimbinganId !== '') {
+            $bimbinganId = filter_var($rawBimbinganId, FILTER_VALIDATE_INT);
+            if ($bimbinganId === false || $bimbinganId < 1) {
+                $this->redirectWithFlash($page, 'danger', 'Sesi bimbingan yang dipilih tidak valid.');
+            }
+        }
 
         if ($tanggal === '' || $materi === '' || $capaian === '') {
             $this->redirectWithFlash($page, 'danger', 'Semua bidang bertanda bintang wajib diisi.');
@@ -122,7 +134,14 @@ class BimbinganProposal
         }
 
         try {
-            $this->model->createLogbookForMahasiswa($mahasiswaId, $page['tahap'], $tanggal, $materi, $capaian);
+            $this->model->createLogbookForMahasiswa(
+                $mahasiswaId,
+                $page['tahap'],
+                $tanggal,
+                $materi,
+                $capaian,
+                $bimbinganId
+            );
         } catch (PDOException $e) {
             $message = ($e->getCode() === '45000' && !empty($e->errorInfo[2]))
                 ? $e->errorInfo[2]

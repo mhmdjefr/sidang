@@ -108,8 +108,12 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
 
             <form action="<?= $e(BASE_URL . '/mahasiswa/' . $page['route'] . '/store') ?>" method="POST" class="d-flex flex-column overflow-hidden">
                 <input type="hidden" name="action_type" value="logbook">
+                <input type="hidden" name="bimbingan_id" id="field-bimbingan-id" value="">
 
                 <div class="modal-body bg-white scroll-thin">
+                    <div id="logbook-session-context" class="alert alert-info d-none">
+                        Logbook untuk Bimbingan Ke-<strong id="logbook-session-number"></strong> pada <strong id="logbook-session-date"></strong>.
+                    </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold small text-primary" for="field-tanggal-bimbingan">
                             Tanggal Bimbingan <span class="text-danger">*</span>
@@ -221,6 +225,27 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
 </div>
 
 <script>
+document.getElementById('modalTambahLogbook')?.addEventListener('show.bs.modal', function (event) {
+    const trigger = event.relatedTarget;
+    const bimbinganId = trigger?.dataset.bimbinganId || '';
+    const dateField = document.getElementById('field-tanggal-bimbingan');
+    const sessionField = document.getElementById('field-bimbingan-id');
+    const sessionContext = document.getElementById('logbook-session-context');
+
+    sessionField.value = bimbinganId;
+    if (bimbinganId) {
+        dateField.value = trigger.dataset.tanggal || dateField.defaultValue;
+        dateField.readOnly = true;
+        document.getElementById('logbook-session-number').textContent = trigger.dataset.sessionNo || '';
+        document.getElementById('logbook-session-date').textContent = dateField.value;
+        sessionContext.classList.remove('d-none');
+    } else {
+        dateField.value = dateField.defaultValue;
+        dateField.readOnly = false;
+        sessionContext.classList.add('d-none');
+    }
+});
+
 document.getElementById('modalPerbaikiLogbook')?.addEventListener('show.bs.modal', function (event) {
     const trigger = event.relatedTarget;
     if (!trigger) return;
