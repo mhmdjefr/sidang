@@ -27,6 +27,7 @@ credentials.php
 # ── IDE & Editor ──────────────────────────────────────────
 /.idea/
 /.vscode/
+.agents
 *.sublime-project
 *.sublime-workspace
 .project
