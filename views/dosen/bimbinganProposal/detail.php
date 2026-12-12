@@ -183,7 +183,10 @@ if (is_file($formFile)) {
     </div>
 
     <?php if (!$student['logbook']): ?>
-        <div class="bp-empty">Belum ada logbook <?= $e(strtolower($bimbinganLabel)) ?> dari mahasiswa ini.</div>
+        <div class="bp-empty">
+            Belum ada logbook <?= $e(strtolower($bimbinganLabel)) ?> yang diajukan mahasiswa ini.
+            Pengajuan sesi bimbingan dapat dilihat pada menu Jadwal Pembimbing. Logbook akan tampil di sini setelah mahasiswa mengisi dan mengajukannya setelah sesi berlangsung.
+        </div>
     <?php endif; ?>
 
     <?php foreach ($student['logbook'] as $entry): ?>

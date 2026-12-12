@@ -51,19 +51,25 @@ $e        = $e ?? static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UT
                         <div class="card border bg-white shadow-sm rounded-3 p-4">
                             <h6 class="fw-bold text-primary mb-3">Hasil Bimbingan Skripsi</h6>
 
-                            <div class="mb-3">
-                                <div class="small text-secondary mb-1">Uraian Bimbingan &amp; Catatan Diskusi</div>
-                                <div class="bg-light border rounded-3 p-3 small text-dark text-break">
-                                    <?= $session['diskusi'] !== '' ? nl2br($e($session['diskusi'])) : '<span class="text-muted">Belum ada uraian bimbingan yang dicatat.</span>' ?>
+                            <?php if (empty($session['has_logbook'])): ?>
+                                <div class="alert alert-info mb-0">
+                                    Logbook belum diajukan. Isi logbook setelah sesi bimbingan berlangsung.
                                 </div>
-                            </div>
+                            <?php else: ?>
+                                <div class="mb-3">
+                                    <div class="small text-secondary mb-1">Uraian Bimbingan &amp; Catatan Diskusi</div>
+                                    <div class="bg-light border rounded-3 p-3 small text-dark text-break">
+                                        <?= $session['diskusi'] !== '' ? nl2br($e($session['diskusi'])) : '<span class="text-muted">Belum ada uraian bimbingan yang dicatat.</span>' ?>
+                                    </div>
+                                </div>
 
-                            <div>
-                                <div class="small text-secondary mb-1">Rencana pencapaian</div>
-                                <div class="bg-light border rounded-3 p-3 small text-dark text-break">
-                                    <?= $session['rencana'] !== '' ? nl2br($e($session['rencana'])) : '<span class="text-muted">Belum ada rencana pencapaian yang dicatat.</span>' ?>
+                                <div>
+                                    <div class="small text-secondary mb-1">Rencana pencapaian</div>
+                                    <div class="bg-light border rounded-3 p-3 small text-dark text-break">
+                                        <?= $session['rencana'] !== '' ? nl2br($e($session['rencana'])) : '<span class="text-muted">Belum ada rencana pencapaian yang dicatat.</span>' ?>
+                                    </div>
                                 </div>
-                            </div>
+                            <?php endif; ?>
 
                             <?php if (($session['catatan_dosen'] ?? '') !== ''): ?>
                                 <div class="mt-3">

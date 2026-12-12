@@ -241,6 +241,12 @@ if (is_file($formFile)) {
 
                                     <?php if ($statusRaw === 'menunggu'): ?>
                                         <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Menunggu Review</span>
+                                    <?php elseif ($statusRaw === 'menunggu_konfirmasi_jadwal'): ?>
+                                        <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Menunggu Konfirmasi Jadwal</span>
+                                    <?php elseif ($statusRaw === 'dijadwalkan'): ?>
+                                        <span class="badge badge-terjadwal fw-semibold px-3 py-2 rounded-2">Terjadwal</span>
+                                    <?php elseif ($statusRaw === 'logbook_belum_diisi'): ?>
+                                        <span class="badge bg-secondary-subtle text-secondary fw-semibold px-3 py-2 rounded-2">Logbook Belum Diisi</span>
                                     <?php elseif ($statusRaw === 'revisi'): ?>
                                         <span class="badge bg-warning-subtle text-warning-emphasis fw-semibold px-3 py-2 rounded-2">Perlu Perbaikan</span>
                                     <?php elseif ($statusRaw === 'ditolak'): ?>
@@ -249,7 +255,7 @@ if (is_file($formFile)) {
                                 </div>
 
                                 <div class="bg-light border rounded-3 p-3 mb-3">
-                                    <div class="small text-secondary mb-1">Ringkasan Logbook:</div>
+                                    <div class="small text-secondary mb-1"><?= !empty($session['has_logbook']) ? 'Ringkasan Logbook:' : 'Status Sesi:' ?></div>
                                     <div class="small text-dark"><?= $e($preview) ?></div>
                                 </div>
 

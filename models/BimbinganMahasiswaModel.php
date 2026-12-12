@@ -421,24 +421,40 @@ class BimbinganMahasiswaModel
 
         $statusLabels = [
             'menunggu' => 'Menunggu Review',
+            'menunggu_konfirmasi_jadwal' => 'Menunggu Konfirmasi Jadwal',
+            'dijadwalkan' => 'Terjadwal',
             'disetujui' => 'Disetujui',
             'ditolak' => 'Ditolak',
             'revisi' => 'Perlu Perbaikan',
+            'logbook_belum_diisi' => 'Logbook Belum Diisi',
         ];
         $sessions = [];
 
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $index => $row) {
             $dates = $this->formatIndonesianDateParts($row['tanggal_jadwal']);
             $hasLogbook = $row['logbook_id'] !== null;
+            $bookingStatus = strtolower((string) $row['bimbingan_status']);
             $statusRaw = $hasLogbook
                 ? strtolower((string) $row['logbook_status'])
-                : (strtolower((string) $row['bimbingan_status']) === 'selesai' ? 'disetujui' : 'menunggu');
+                : ($bookingStatus === 'menunggu'
+                    ? 'menunggu_konfirmasi_jadwal'
+                    : ($bookingStatus === 'selesai' ? 'logbook_belum_diisi' : $bookingStatus));
             $materi = trim((string) ($row['materi_pembahasan'] ?? ''));
             $capaian = trim((string) ($row['capaian'] ?? ''));
             $catatanDosen = trim((string) ($row['catatan_dosen'] ?? ''));
-            $ringkasan = $materi !== ''
-                ? $materi
-                : ($catatanDosen !== '' ? $catatanDosen : 'Sesi bimbingan telah diajukan. Tambahkan logbook setelah pelaksanaan bimbingan.');
+            if ($materi !== '') {
+                $ringkasan = $materi;
+            } elseif ($catatanDosen !== '') {
+                $ringkasan = $catatanDosen;
+            } elseif (!$hasLogbook && $bookingStatus === 'menunggu') {
+                $ringkasan = 'Pengajuan sesi bimbingan menunggu konfirmasi jadwal. Logbook diisi setelah sesi berlangsung.';
+            } elseif (!$hasLogbook && $bookingStatus === 'selesai') {
+                $ringkasan = 'Sesi bimbingan selesai. Silakan isi logbook.';
+            } elseif (!$hasLogbook) {
+                $ringkasan = 'Sesi bimbingan telah dijadwalkan. Logbook diisi setelah sesi berlangsung.';
+            } else {
+                $ringkasan = '';
+            }
 
             $sessions[] = [
                 'uid' => $hasLogbook ? 'log-' . (int) $row['logbook_id'] : 'bimb-' . (int) $row['bimbingan_id'],
